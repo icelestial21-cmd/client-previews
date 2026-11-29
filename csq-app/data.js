@@ -141,3 +141,21 @@ window.CSQ = {
     { name: "YOU", qp: 0 }, { name: "RuckAndRoll", qp: 131 }, { name: "SixLoveSteve", qp: 118 }, { name: "BajanBallerz", qp: 97 }
   ]
 };
+
+/* ---------- Live sync: replace sample sections with real CSQ Platform data (live-data.js) ---------- */
+(() => {
+  const L = window.CSQ_LIVE, C = window.CSQ; if (!L) return;
+  const SPORT_IMG = { Football: "sport-football", Cricket: "sport-cricket", Dominoes: "christmas-domino-league-2026", Netball: "sport-volleyball", Athletics: "sport-track", Rugby: "sport-rugby" };
+  const ago = iso => { const h = Math.max(1, Math.round((Date.now() - new Date(iso)) / 36e5)); return h < 24 ? h + "h" : Math.round(h / 24) < 7 ? Math.round(h / 24) + "d" : Math.round(h / 168) + "w"; };
+  C.live = true; C.synced = L.synced; C.rate = L.rate;
+  // Quest Points rules from qp_rules (stored in tenths of a point)
+  C.earn = { checkin: 10, championship: 25, international: 50, quiz: 2.5, daily: 2.5, post: 2, reply: 1, review: 3, referral: 10, referralCheckin: 25, streak7: 10, streak30: 50, bonus3: 20 };
+  C.events = L.events; C.leagues = L.leagues; C.vault = L.vault; C.badges = L.badges; C.quiz = L.quiz;
+  C.pulse = L.pulse.map(p => ({ id: p.id, title: p.title, sport: p.sport, img: "img/" + (SPORT_IMG[p.sport] || "hero-fans") + ".jpg", mins: 1, body: [p.body], at: p.at }));
+  C.posts = L.threads.map((t, i) => ({ id: 100 + i, user: "Match thread", sport: "Football", text: t.t.replace("/", ": "), likes: t.up, replies: t.c, ago: ago(t.at), thread: true }));
+  const counts = {}; L.events.forEach(e => counts[e.sport] = (counts[e.sport] || 0) + 1);
+  C.sports = ["All", ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
+  C.leaderboard = [{ name: "IslandRunnerJA", qp: 62.5 }, { name: "SixLoveSteve", qp: 51 }, { name: "DeeJayBounce", qp: 37.5 }, { name: "YOU", qp: 0 }, { name: "RuckAndRoll", qp: 20 }, { name: "NetballQueenJA", qp: 12.5 }, { name: "BajanBallerz", qp: 7.5 }];
+  // Samples remain for sections with no live listings yet: stays, trails, opportunities, partner stores, CSQ Store
+  ["stays", "opps", "partnerItems", "merch"].forEach(k => C[k].forEach(x => x.sample = true));
+})();

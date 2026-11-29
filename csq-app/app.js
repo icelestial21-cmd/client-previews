@@ -8,20 +8,21 @@
   /* ---------- state ---------- */
   const fresh = () => ({
     name: "Quest Fan", handle: "questfan", parish: "Kingston",
-    balance: 692, lifetime: 692, week: 102, streak: 6,
-    going: ["rugby-7s-final"], tickets: [], checkins: [], quizDay: "", pulseRead: [],
+    balance: 186, lifetime: 186, week: 22.5, streak: 6,
+    going: ["2nd-annual-christmas-domino-league-caribbean-classic-vs-route-27-eb465a45"], tickets: [], checkins: [], quizDay: "", pulseRead: [],
     likes: [], myPosts: [], reserved: [], redeemed: [], orders: [], follow: ["jdca-domino"],
     alerts: { events: true, leagues: true, rewards: true, opps: false },
     ccy: "JMD", seenBell: false, welcomed: false, installDismissed: false, savedTrails: [], replies: {}, lockerSport: "For you",
     activity: [
-      { what: "Checked in: Corporate T20 group stage", qp: 50, when: "6 days ago" },
-      { what: "Daily quiz streak: 7 days", qp: 10, when: "1 week ago" },
-      { what: "Bought tickets: Netball Super Series", qp: 25, when: "2 weeks ago" }
+      { what: "Checked in to an event", qp: 10, when: "6 days ago" },
+      { what: "7-day streak", qp: 10, when: "1 week ago" },
+      { what: "Daily quiz: correct answer", qp: 2.5, when: "1 week ago" }
     ]
   });
+  const KEYV = "csq-app-demo-v3";
   let S;
-  try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = fresh(); }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEYV) || "{}")); } catch { S = fresh(); }
+  const save = () => { try { localStorage.setItem(KEYV, JSON.stringify(S)); } catch {} };
 
   /* ---------- helpers ---------- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,7 +39,28 @@
   };
   const other = (j, u) => { if (j == null) j = Math.round(u * D.rate); if (u == null) u = j / D.rate; return S.ccy === "JMD" ? "≈ " + usd(Math.round(u)) : "≈ " + jmd(j); };
   const ev = id => D.events.find(e => e.id === id);
+  /* Real event times: computed from ISO timestamps in Jamaica time */
+  const TZ = "America/Jamaica";
+  const ymd = d => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const todayJA = ymd(new Date());
+  D.events.forEach(e => {
+    const st = new Date(e.at), en = e.end ? new Date(e.end) : new Date(st.getTime() + 3 * 36e5);
+    e.d = Math.round((new Date(ymd(st)) - new Date(todayJA)) / 864e5);
+    e.time = st.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+    e.live = Date.now() >= st.getTime() && Date.now() <= en.getTime();
+    e.past = Date.now() > en.getTime();
+  });
+  D.events = D.events.filter(e => !e.past);
+  const FX = { JMD: D.rate, USD: 1, XCD: 2.7, TTD: 6.78 };
+  const fmtAmt = (amt, cur) => cur === "JMD" ? money(amt) : cur === "USD" ? money(null, amt) : cur + " " + amt.toLocaleString("en-US");
+  const priced = e => (e.tiers || []).filter(t => t.amt > 0);
+  const evPrice = e => e.free ? "Free entry" : priced(e).length ? "From " + fmtAmt(Math.min(...priced(e).map(t => t.amt)), priced(e)[0].cur) : "Price TBA";
+  const fmtQP = n => (Math.round(n * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const imgBg = e => `style="background-image:url('${e.img}'),url('${e.fb || e.img}')"`;
+  const goingTxt = (e, on) => { const n = e.going + (on ? 1 : 0); return n ? n.toLocaleString() + " going" : "Be the first to go"; };
   const lg = id => D.leagues.find(l => l.id === id);
+  const lgBg = l => `style="background-image:url('${l.img}'),url('${l.fb || "img/hero-league.jpg"}')"`;
+  const fmtWhen = iso => new Date(iso).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }) + " · " + new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
   const rankOf = lt => { let r = D.ranks[0], n = null; D.ranks.forEach((x, i) => { if (lt >= x.min) { r = x; n = D.ranks[i + 1] || null; } }); return { r, n }; };
   const initials = s => s.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const code = () => Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -54,7 +76,7 @@
     cal: "calendar-blank", reset: "arrow-counter-clockwise", wa: "whatsapp-logo", install: "download-simple", plus: "plus", minus: "minus", map: "map-trifold", edit: "pencil-simple" };
   const ic = (n, cls = "", fill = false) => `<svg class="ph ${cls}" viewBox="0 0 256 256" aria-hidden="true">${PH[(PMAP[n] || n) + (fill ? "-fill" : "")] || PH[PMAP[n] || n] || ""}</svg>`;
   const E = (n, size = 24, cls = "") => `<img class="emo ${cls}" src="icons/${n}.svg" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">`;
-  const SPORT_EMO = { All: "sparkles", Football: "soccer-ball", Cricket: "cricket-game", Netball: "person-bouncing-ball", Rugby: "rugby-football", Athletics: "running-shoe", Basketball: "basketball", Volleyball: "volleyball", Domino: "game-die", Golf: "flag-in-hole", Fan: "megaphone" };
+  const SPORT_EMO = { All: "sparkles", Football: "soccer-ball", Cricket: "cricket-game", Netball: "person-bouncing-ball", Rugby: "rugby-football", "Rugby Union": "rugby-football", Athletics: "running-shoe", Basketball: "basketball", Volleyball: "volleyball", Domino: "game-die", Dominoes: "game-die", Golf: "flag-in-hole", Fan: "megaphone", "Multi-Sport Event": "sports-medal", "Drift Racing": "racing-car", "Drag Racing": "racing-car", Rally: "racing-car", Marathon: "running-shoe", "Road Racing": "running-shoe", "Track & Field": "person-running", "Horse Racing": "horse-racing", Polo: "horse-racing", "Tackle/Flag Football": "american-football", "Mixed Martial Arts (MMA)": "boxing-glove", "Road Cycling": "person-biking", Cycling: "bicycle", Chess: "chess-pawn", Tennis: "tennis", Triathlon: "person-swimming", "Pool / Billiards": "pool-8-ball", "Lawn Bowls": "bowling" };
   const bg = src => `style="background-image:url('${src}')"`;
 
   /* ---------- feedback ---------- */
@@ -64,10 +86,10 @@
     S.balance += n; S.lifetime += n; S.week += n;
     S.activity.unshift({ what, qp: n, when: "Just now" });
     save(); syncTop();
-    const b = $("#burst"); b.textContent = "+" + n + " QP"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+    const b = $("#burst"); b.textContent = "+" + fmtQP(n) + " QP"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
     const p = $(".qp-pill"); p.classList.add("bump"); setTimeout(() => p.classList.remove("bump"), 250);
   };
-  const syncTop = () => { $("#qpTop").textContent = S.balance.toLocaleString("en-US"); $("#bellDot").hidden = S.seenBell; };
+  const syncTop = () => { $("#qpTop").textContent = fmtQP(S.balance); $("#bellDot").hidden = S.seenBell; };
 
   /* ---------- sheet ---------- */
   const sheet = $("#sheet"), scrim = $("#scrim");
@@ -85,20 +107,20 @@
 
   /* ---------- shared pieces ---------- */
   const evCard = e => {
-    const price = e.free ? "Free entry" : "From " + money(Math.min(...e.tiers.map(t => t.jmd)));
+    const price = evPrice(e);
     return `<a class="ev-card" href="#event/${e.id}">
-      <div class="img" ${bg(e.img)}><span class="tag">${esc(e.sport)}</span>${e.live && e.d === 0 ? '<span class="live"><i class="live-dot"></i>LIVE</span>' : ""}</div>
+      <div class="img" ${imgBg(e)}><span class="tag">${esc(e.sport)}</span>${e.live ? '<span class="live"><i class="live-dot"></i>ON NOW</span>' : ""}</div>
       <div class="body"><div class="when">${dayLabel(e.d)} · ${e.time}</div>
       <div class="h3 ell">${esc(e.title)}</div>
-      <div class="small mut ell">${esc(e.venue)}, ${esc(e.parish)}</div>
-      <div class="going"><span class="faces"><i></i><i></i><i></i></span>${(e.going + (S.going.includes(e.id) ? 1 : 0)).toLocaleString()} going · <b style="color:var(--ink)">${price}</b></div></div></a>`;
+      <div class="small mut ell">${esc(e.venue)}${e.parish ? ", " + esc(e.parish) : e.island && e.island !== "Jamaica" ? ", " + esc(e.island) : ""}</div>
+      <div class="going"><span class="faces"><i></i><i></i><i></i></span>${goingTxt(e, S.going.includes(e.id))} · <b style="color:var(--ink)">${price}</b></div></div></a>`;
   };
   const evRow = e => {
     const on = S.going.includes(e.id);
-    const price = e.free ? "Free entry" : "From " + money(Math.min(...e.tiers.map(t => t.jmd)));
-    return `<div class="ev-row"><a class="th" href="#event/${e.id}" ${bg(e.img)} aria-label="${esc(e.title)}">${e.live && e.d === 0 ? '<span class="live">LIVE</span>' : ""}</a>
+    const price = evPrice(e);
+    return `<div class="ev-row"><a class="th" href="#event/${e.id}" ${imgBg(e)} aria-label="${esc(e.title)}">${e.live ? '<span class="live">ON NOW</span>' : ""}</a>
       <a class="grow" href="#event/${e.id}"><div class="h3">${esc(e.title)}</div>
-      <div class="meta">${e.time} · ${esc(e.venue)}${e.island !== "Jamaica" ? " · " + esc(e.island) : ""}</div>
+      <div class="meta">${e.time} · ${esc(e.venue)}${e.island && e.island !== "Jamaica" ? " · " + esc(e.island) : ""}</div>
       <div class="price">${price}</div></a>
       <button class="going-btn" data-act="going" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? "You're going" : "I'm going"}">${ic("heart", "", on)}</button></div>`;
   };
@@ -110,7 +132,7 @@
   R.home = () => {
     const { r, n } = rankOf(S.lifetime);
     const pct = n ? Math.round((S.lifetime - r.min) / (n.min - r.min) * 100) : 100;
-    const wk = D.events.filter(e => e.d >= 0 && e.d <= 7);
+    let wk = D.events.filter(e => e.d >= 0 && e.d <= 7); if (wk.length < 5) wk = D.events.slice(0, 8);
     const qi = D.quiz[today.getDate() % D.quiz.length];
     const quizDone = S.quizDay === today.toDateString();
     const hr = new Date().getHours();
@@ -119,8 +141,8 @@
     <div class="hello"><p>${greet}</p><h1>${esc(S.name.split(" ")[0])}, ready to quest?</h1></div>
     <a class="wallet" href="#me" aria-label="Quest Points wallet">
       <div class="lbl">${E("glowing-star", 18)} Quest Points</div>
-      <div class="num">${S.balance.toLocaleString()}<small>QP</small></div>
-      <div class="rank-row"><span><b style="color:#fff">${r.name}</b></span><span>${n ? (n.min - S.lifetime).toLocaleString() + " QP to " + n.name : "Top rank"}</span></div>
+      <div class="num">${fmtQP(S.balance)}<small>QP</small></div>
+      <div class="rank-row"><span><b style="color:#fff">${r.name}</b></span><span>${n ? fmtQP(n.min - S.lifetime) + " QP to " + n.name : "Top rank"}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="wallet-foot">
         <div class="mini">${E("fire", 22)}<b>${S.streak} days</b>Streak</div>
@@ -163,7 +185,7 @@
     const ids = [...new Set([...S.tickets.map(t => t.eventId), ...S.going])];
     const e = ids.map(ev).filter(x => x && x.d >= 0).sort((a, b) => a.d - b.d)[0];
     if (!e) return "";
-    const start = dateFor(e.d); const [hh, mm] = e.time.replace(/ (AM|PM)/, "").split(":").map(Number); start.setHours((hh % 12) + (/PM/.test(e.time) ? 12 : 0), mm);
+    const start = new Date(e.at);
     const ms = Math.max(0, start - Date.now()); const dd = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
     const has = S.tickets.some(t => t.eventId === e.id);
     return `<section class="sec"><div class="sec-h"><h2 class="h2">Next up</h2><span class="small mut">${has ? "Ticket ready" : "You're going"}</span></div>
@@ -178,7 +200,7 @@
       <img src="icon-192.png" alt="" width="40" height="40"><div class="grow"><b>Get the CSQ app</b><div class="small mut">Add it to your home screen in two taps.</div></div>
       <button class="btn btn-teal" data-act="install" style="min-height:38px;padding:0 14px;font-size:13.5px">Add</button>
       <button class="x-mini" data-act="install-dismiss" aria-label="Dismiss">${ic("x")}</button></div></section>`;
-  const storyRow = p => `<a class="story" href="#pulse/${p.id}"><div class="th" ${bg(p.img)}></div><div class="grow"><span class="tag">${p.sport}</span><div class="h3" style="margin-top:5px">${esc(p.title)}</div><div class="small mut">${p.mins} min read${S.pulseRead.includes(p.id) ? " · Read ✓" : " · +" + D.earn.pulse + " QP"}</div></div></a>`;
+  const storyRow = p => `<a class="story" href="#pulse/${p.id}"><div class="th" ${bg(p.img)}></div><div class="grow"><span class="tag">${p.sport}</span><div class="h3" style="margin-top:5px">${esc(p.title)}</div><div class="small mut">${p.mins} min read${S.pulseRead.includes(p.id) ? " · Read ✓" : ""}</div></div></a>`;
   const weeklyPos = () => { const arr = D.leaderboard.map(x => x.name === "YOU" ? { ...x, qp: S.week } : x).sort((a, b) => b.qp - a.qp); return arr.findIndex(x => x.name === "YOU") + 1; };
 
   let evFilter = { sport: "All", when: "all", q: "" };
@@ -205,67 +227,74 @@
     const on = S.going.includes(e.id);
     const myT = S.tickets.filter(t => t.eventId === e.id);
     const checked = S.checkins.includes(e.id);
-    const near = D.stays.filter(s => e.island === "Jamaica" ? ["kws", "mbl"].includes(s.id) : e.island === "Barbados" ? s.id === "bgh" : s.id === "pos");
+    const near = !e.island ? [] : D.stays.filter(s => e.island === "Jamaica" ? ["kws", "mbl"].includes(s.id) : e.island.startsWith("Barbados") ? s.id === "bgh" : e.island.startsWith("Trinidad") ? s.id === "pos" : false);
+    const tba = !e.free && !priced(e).length;
     const league = e.league && lg(e.league);
     return `
-    <div class="hero" ${bg(e.img)}>${back("#events", "Events")}
-      <div class="hb"><span class="tag">${esc(e.sport)}</span>${e.live && e.d === 0 ? ' <span class="tag red"><i class="live-dot"></i> Live now</span>' : ""}<h1>${esc(e.title)}</h1></div></div>
+    <div class="hero" ${imgBg(e)}>${back("#events", "Events")}
+      <div class="hb"><span class="tag">${esc(e.sport)}</span>${e.live ? ' <span class="tag red"><i class="live-dot"></i> On now</span>' : ""}<h1>${esc(e.title)}</h1></div></div>
     <div class="facts">
       <div class="fact"><span>When</span><b>${dayLabel(e.d)}, ${e.time}</b></div>
       <div class="fact"><span>Where</span><b>${esc(e.venue)}</b></div>
-      <div class="fact"><span>Parish / city</span><b>${esc(e.parish)}, ${esc(e.island)}</b></div>
-      <div class="fact"><span>Going</span><b>${(e.going + (on ? 1 : 0)).toLocaleString()} fans</b></div>
+      <div class="fact"><span>${e.parish ? "Parish" : "Country"}</span><b>${e.parish ? esc(e.parish) + ", " : ""}${esc(e.island || "To be confirmed")}</b></div>
+      <div class="fact"><span>Going</span><b>${(n => n ? n + (n === 1 ? " fan" : " fans") : "Be the first")(e.going + (on ? 1 : 0))}</b></div>
     </div>
-    ${e.live && e.d === 0 ? `<div class="scoreboard"><div class="top-l"><span class="row" style="gap:6px"><i class="live-dot"></i>LIVE</span><span id="clock">${e.live.clock}</span></div>
-      <div class="score-grid"><div class="team">${esc(e.live.home)}</div><div class="sc" id="liveScore">${e.live.hs} – ${e.live.as}</div><div class="team">${esc(e.live.away)}</div></div></div>` : ""}
     ${e.d === 0 ? `<div class="checkin">${E("round-pushpin", 36)}<div class="grow"><div class="h3">${checked ? "Checked in ✓" : "You're at the venue?"}</div><div class="small mut">${checked ? "+" + D.earn.checkin + " QP added to your wallet." : "Scan the venue QR or show your Quest code to earn " + D.earn.checkin + " QP."}</div></div>${checked ? "" : `<button class="btn btn-gold" data-act="checkin" data-id="${e.id}" style="min-height:40px;padding:0 14px">Check in</button>`}</div>`
       : `<div class="checkin" style="border-style:solid;background:#fff;border-color:var(--line)">${E("glowing-star", 34)}<div class="grow"><div class="h3">Earn ${D.earn.checkin} QP on the day</div><div class="small mut">Check-in opens 2 hours before the start.</div></div></div>`}
-    <section class="sec"><h2 class="h2" style="margin-bottom:8px">About</h2><p style="color:var(--text)">${esc(e.desc)}</p><p class="small mut" style="margin-top:6px">Organized by ${esc(e.organizer)}</p></section>
-    ${e.watch ? `<button class="watch" data-act="watch" data-id="${e.id}">${E("television", 32)}<div class="grow" style="text-align:left"><div class="h3">Can't make it? Watch on ${esc(e.watch)}</div><div class="small mut">External broadcast link</div></div>${ic("chev", "chev")}</button>` : ""}
+    <section class="sec"><h2 class="h2" style="margin-bottom:8px">About</h2><p style="color:var(--text)">${esc(e.desc || `${e.title}${e.venue !== "Venue to be confirmed" ? " at " + e.venue : ""}. Listed on Caribbean Sports Quest by the organizer.`)}</p></section>
+    ${e.stream ? `<button class="watch" data-act="watch" data-id="${e.id}">${E("television", 32)}<div class="grow" style="text-align:left"><div class="h3">Can't make it? Watch the live stream</div><div class="small mut">Streaming on ${e.stream === "youtube" ? "YouTube" : e.stream === "tiktok" ? "TikTok" : esc(e.stream)}</div></div>${ic("chev", "chev")}</button>` : ""}
     ${myT.length ? `<section class="sec"><h2 class="h2" style="margin-bottom:10px">Your tickets</h2></section>${myT.map(ticketHtml).join("")}` : ""}
     ${e.free ? "" : `<section class="sec"><div class="sec-h"><h2 class="h2">Tickets</h2><div class="ccy" role="group" aria-label="Currency">${["JMD", "USD"].map(c => `<button data-act="ccy" data-c="${c}" aria-pressed="${S.ccy === c}">${c}</button>`).join("")}</div></div>
-      <div class="card" style="padding:2px 14px">${e.tiers.map(t => `<div class="tier"><div class="grow"><div class="h3">${esc(t.name)}</div><div class="small mut">${other(t.jmd)}</div></div><b style="color:var(--ink)">${money(t.jmd)}</b></div>`).join("")}</div>
-      <p class="small mut" style="margin-top:6px">Online checkout is charged in USD at the CSQ rate of J$${D.rate} = US$1.</p></section>`}
-    ${league ? `<section class="sec"><a class="lg-row" style="margin:0" href="#league/${league.id}"><div class="th" ${bg(league.img)}></div><div class="grow"><div class="small mut">Part of</div><div class="h3">${esc(league.name)}</div></div>${ic("chev", "", false).replace('class="ph "', 'class="ph" style="width:16px;height:16px;color:var(--dim)"')}</a></section>` : ""}
+      <div class="card" style="padding:2px 14px">${(e.tiers.length ? e.tiers : [{ name: "General Admission", amt: 0, cur: "JMD" }]).map(t => `<div class="tier"><div class="grow"><div class="h3">${esc(t.name)}</div><div class="small mut">${t.amt > 0 ? (["JMD", "USD"].includes(t.cur) ? other(t.cur === "JMD" ? t.amt : null, t.cur === "USD" ? t.amt : null) : "≈ " + usd(Math.round(t.amt / FX[t.cur]))) : "The organizer hasn't set a price yet"}</div></div><b style="color:var(--ink)">${t.amt > 0 ? fmtAmt(t.amt, t.cur) : "TBA"}</b></div>`).join("")}</div>
+      <p class="small mut" style="margin-top:6px">${tba ? "Tap “Notify me” and we'll tell you when tickets go on sale." : `Online checkout is charged in USD at the CSQ rate of J$${D.rate} = US$1.`}</p></section>`}
+    ${league ? `<section class="sec"><a class="lg-row" style="margin:0" href="#league/${league.id}"><div class="th" ${lgBg(league)}></div><div class="grow"><div class="small mut">Part of</div><div class="h3">${esc(league.name)}</div></div>${ic("chev", "", false).replace('class="ph "', 'class="ph" style="width:16px;height:16px;color:var(--dim)"')}</a></section>` : ""}
     <section class="sec"><div class="sec-h"><h2 class="h2">Stay nearby</h2><a class="link" href="#travel">All stays</a></div><div class="hscroll">${near.map(stayHtml).join("")}</div></section>
     <div class="sticky-cta"><div class="row">
       <button class="btn btn-ghost" data-act="going" data-id="${e.id}" aria-pressed="${on}" style="flex:0 0 auto">${ic("heart", on ? "red" : "", on)}${on ? "Going" : "I'm going"}</button>
       ${e.free ? `<button class="btn btn-teal grow" data-act="share" data-id="${e.id}">${ic("share")}Share with friends</button>`
+        : tba ? `<button class="btn btn-teal grow" data-act="notify" data-id="${e.id}">${ic("bell")}${S.notify && S.notify.includes(e.id) ? "We'll notify you ✓" : "Notify me"}</button>`
         : `<button class="btn btn-cta grow" data-act="buy" data-id="${e.id}">${ic("ticket")}Get tickets</button>`}
     </div></div>`;
   };
 
   const ticketHtml = t => { const e = ev(t.eventId); return `<div class="ticket"><div class="l"><div class="small" style="color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:.04em">${dayLabel(e.d)} · ${e.time}</div><div class="h3">${esc(e.title)}</div><div class="small mut">${t.qty} × ${esc(t.tier)} · ${esc(e.venue)}</div><div class="small" style="margin-top:4px;font-weight:700;color:var(--ink)">#${t.code}</div></div><div class="r">${qrSvg(t.code)}</div></div>`; };
   const qrSvg = seed => { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; let cells = ""; const n = 13; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const corner = (x < 4 && y < 4) || (x > 8 && y < 4) || (x < 4 && y > 8); if (corner) continue; h = (h * 1103515245 + 12345) >>> 0; if (h & 0x10000) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`; } const fin = (x, y) => `<rect x="${x + .5}" y="${y + .5}" width="3" height="3" fill="none" stroke="#13495d" stroke-width="1"/><rect x="${x + 1.5}" y="${y + 1.5}" width="1" height="1"/>`; return `<svg viewBox="0 0 13 13" style="fill:#13495d;stroke:none" aria-label="Ticket QR code">${cells}${fin(0, 0)}${fin(9, 0)}${fin(0, 9)}</svg>`; };
-  const stayHtml = (s, full) => `<div class="stay"${full ? ' style="width:auto"' : ""}><div class="img" ${bg(s.img)}><span class="tag">${esc(s.tag)}</span></div><div class="b"><div class="h3 ell">${esc(s.name)}</div><div class="small mut ell">${esc(s.near)}</div><div class="row" style="margin-top:8px;justify-content:space-between"><span><b style="color:var(--ink)">${money(s.jmd)}</b><span class="small mut"> /night</span></span><button class="link" data-act="stay" data-id="${s.id}">Check dates</button></div></div></div>`;
+  const stayHtml = (s, full) => `<div class="stay"${full ? ' style="width:auto"' : ""}><div class="img" ${bg(s.img)}><span class="tag">Sample · ${esc(s.tag)}</span></div><div class="b"><div class="h3 ell">${esc(s.name)}</div><div class="small mut ell">${esc(s.near)}</div><div class="row" style="margin-top:8px;justify-content:space-between"><span><b style="color:var(--ink)">${money(s.jmd)}</b><span class="small mut"> /night</span></span><button class="link" data-act="stay" data-id="${s.id}">Check dates</button></div></div></div>`;
 
   let lgTab = {};
+  const STAGE = { regular: "In progress", completed: "Completed", registration: "Registration open" };
   R.leagues = () => {
     const f = D.leagues[0];
+    const nf = f.fixtures[0];
     return `
     <div class="hello"><p>Leagues &amp; Tournaments</p><h1>Follow your league</h1></div>
-    <a class="lg-feature" href="#league/${f.id}"><div class="img" ${bg(f.img)}></div><div class="b"><span class="tag gold">Featured · ${esc(f.season)}</span><h3>${esc(f.name)}</h3><div class="small" style="color:rgba(255,255,255,.75)">Leader: ${esc(f.table[0][0])} · ${f.table[0][4]} pts · Next matchday ${dayLabel(f.fixtures[0].d).toLowerCase()}</div></div></a>
+    <a class="lg-feature" href="#league/${f.id}"><div class="img" ${lgBg(f)}></div><div class="b"><span class="tag gold">Featured · ${STAGE[f.stage] || f.stage}</span><h3>${esc(f.name)}</h3><div class="small" style="color:rgba(255,255,255,.78)">${f.teams.length} teams${f.divisions.length ? " · " + f.divisions.join(" & ") : ""}${nf ? " · First game " + fmtWhen(nf.at) : ""}</div></div></a>
     <section class="sec"><h2 class="h2" style="margin-bottom:10px">All leagues</h2></section>
-    ${D.leagues.map(l => `<a class="lg-row" href="#league/${l.id}"><div class="th" ${bg(l.img)}></div><div class="grow"><div class="h3">${esc(l.name)}</div><div class="small mut">${esc(l.sport)} · ${esc(l.season)} · ${l.table.length} teams</div></div>${S.follow.includes(l.id) ? '<span class="tag ok">Following</span>' : ic("chev", "", false).replace('class="ph "', 'class="ph" style="width:16px;height:16px;color:var(--dim)"')}</a>`).join("")}
+    ${D.leagues.map(l => `<a class="lg-row" href="#league/${l.id}"><div class="th" ${lgBg(l)}></div><div class="grow"><div class="h3">${esc(l.name)}</div><div class="small mut">${E(SPORT_EMO[l.sport] || "trophy", 14, "inl-emo")} ${esc(l.sport)} · ${STAGE[l.stage] || l.stage} · ${l.teams.length} teams</div></div>${S.follow.includes(l.id) ? '<span class="tag ok">Following</span>' : ic("chev", "", false).replace('class="ph "', 'class="ph" style="width:16px;height:16px;color:var(--dim)"')}</a>`).join("")}
     <section class="sec"><div class="card" style="padding:14px"><div class="row" style="gap:10px;margin-bottom:2px">${E("trophy", 32)}<div class="h3">Run a league or tournament?</div></div><p class="small mut" style="margin:4px 0 10px">Organizers get their own section to post fixtures, enter results and update tables for any sport.</p><button class="btn btn-teal btn-block" data-act="organizer">Become an organizer</button></div></section>`;
   };
 
   R.league = id => {
     const l = lg(id); if (!l) return R.leagues();
-    const tab = lgTab[id] || "table";
+    const tabs = [l.table && ["table", "Table"], l.fixtures.length && ["fixtures", "Fixtures"], l.results.length && ["results", "Results"], ["teams", "Teams"]].filter(Boolean);
+    const tab = lgTab[id] && tabs.some(t => t[0] === lgTab[id]) ? lgTab[id] : tabs[0][0];
     const fol = S.follow.includes(id);
+    const sc = (h, a_) => h == null ? "Played" : `${h} – ${a_}`;
     const body = tab === "table"
-      ? `<div class="card" style="padding:4px 10px"><table class="tbl"><thead><tr><th>#</th><th>Team</th>${l.cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${l.table.map((r, i) => `<tr class="${i < 2 ? "lead-row" : ""}"><td>${i + 1}</td><td>${esc(r[0])}</td>${r.slice(1).map((v, j) => `<td class="${j === r.length - 2 ? "pts" : ""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+      ? `<div class="card" style="padding:4px 10px"><table class="tbl"><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${l.table.map((r, i) => `<tr class="${i < 2 && r[1] ? "lead-row" : ""}"><td>${i + 1}</td><td>${esc(r[0])}</td>${r.slice(1).map((v, j) => `<td class="${j === 5 ? "pts" : ""}">${j === 4 && v > 0 ? "+" + v : v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${l.stage === "regular" && !l.table.some(r => r[1]) ? '<p class="small mut" style="margin-top:8px">Table fills in as results are entered. 3 points for a win.</p>' : ""}`
       : tab === "fixtures"
-        ? `<div class="card" style="padding:2px 14px">${l.fixtures.map(f => `<div class="fx"><span class="h">${esc(f.h)}</span><span class="mid"><b>${f.t.replace(" ", "")}</b><small>${dayLabel(f.d)}</small></span><span>${esc(f.a)}</span></div>`).join("")}</div>`
-        : `<div class="card" style="padding:2px 14px">${l.results.map(f => `<div class="fx"><span class="h">${esc(f.h)}</span><span class="mid"><b>${f.hs} – ${f.as}</b><small>${dayLabel(f.d)} · FT</small></span><span>${esc(f.a)}</span></div>`).join("")}</div>`;
-    const evs = D.events.filter(e => e.league === id);
+        ? `<div class="card" style="padding:2px 14px">${l.fixtures.map(f => `<div class="fx"><span class="h">${esc(f.h)}</span><span class="mid"><b>${new Date(f.at).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).replace(" ", "")}</b><small>${new Date(f.at).toLocaleDateString("en-GB", { timeZone: TZ, day: "numeric", month: "short" })}</small></span><span>${esc(f.a)}</span></div>${f.h === "TBD" ? `<div class="small mut" style="margin:-6px 0 8px;text-align:center">${esc(f.r)}${f.div ? " · " + esc(f.div) : ""}</div>` : ""}`).join("")}</div>`
+        : tab === "results"
+          ? `<div class="card" style="padding:2px 14px">${l.results.map(f => `<div class="fx"><span class="h">${esc(f.h)}</span><span class="mid"><b>${sc(f.hs, f.as_)}</b><small>${new Date(f.at).toLocaleDateString("en-GB", { timeZone: TZ, day: "numeric", month: "short" })} · FT</small></span><span>${esc(f.a)}</span></div>`).join("")}</div>`
+          : `<div class="card" style="padding:4px 14px">${l.teams.map(t => `<div class="act"><span>${esc(t)}</span></div>`).join("")}</div>`;
+    const evs = D.events.filter(e => e.league === id).slice(0, 3);
     return `
-    <div class="hero" ${bg(l.img)} style="height:220px">${back("#leagues", "Leagues")}<div class="hb"><span class="tag">${esc(l.sport)} · ${esc(l.season)}</span><h1>${esc(l.name)}</h1></div></div>
-    <div class="sec" style="padding-top:14px"><div class="row"><div class="grow small mut">Organized by ${esc(l.organizer)}</div><button class="btn ${fol ? "btn-ghost" : "btn-teal"}" data-act="follow" data-id="${id}" style="min-height:38px;font-size:13.5px">${fol ? "Following ✓" : "Follow"}</button></div></div>
-    <div class="tabs-in" role="tablist">${[["table", "Table"], ["fixtures", "Fixtures"], ["results", "Results"]].map(([k, t]) => `<button role="tab" aria-selected="${tab === k}" data-act="lgtab" data-id="${id}" data-k="${k}">${t}</button>`).join("")}</div>
+    <div class="hero" ${lgBg(l)} style="height:220px">${back("#leagues", "Leagues")}<div class="hb"><span class="tag">${esc(l.sport)} · ${STAGE[l.stage] || l.stage}</span><h1>${esc(l.name)}</h1></div></div>
+    ${l.summary ? `<section class="sec"><p style="color:var(--text)">${esc(l.summary)}</p></section>` : ""}
+    <div class="sec" style="padding-top:14px"><div class="row"><div class="grow small mut">${l.starts ? new Date(l.starts).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " – " + new Date(l.ends).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""}${l.divisions.length ? "<br>" + l.divisions.join(" · ") : ""}</div><button class="btn ${fol ? "btn-ghost" : "btn-teal"}" data-act="follow" data-id="${id}" style="min-height:38px;font-size:13.5px">${fol ? "Following ✓" : "Follow"}</button></div></div>
+    <div class="tabs-in" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${tab === k}" data-act="lgtab" data-id="${id}" data-k="${k}">${t}</button>`).join("")}</div>
     <section class="sec" style="padding-top:14px">${body}</section>
-    ${evs.length ? `<section class="sec"><h2 class="h2" style="margin-bottom:10px">Next event</h2></section>${evs.map(evRow).join("")}` : ""}`;
+    ${evs.length ? `<section class="sec"><h2 class="h2" style="margin-bottom:10px">Upcoming games</h2></section>${evs.map(evRow).join("")}` : ""}`;
   };
 
   R.rewards = () => {
@@ -273,33 +302,31 @@
     return `
     <div class="hello"><p>Spend and climb</p><h1>Rewards</h1></div>
     <section class="sec" style="padding-top:12px"><div class="league-card"><div class="row"><div class="league-badge">${E("trophy", 30)}</div><div class="grow"><div class="h3">Gold league · Week 48</div><div class="small mut">Top 3 move up to Diamond. Resets Monday.</div></div><span class="tag gold">#${weeklyPos()}</span></div>
-      <table class="tbl" style="margin-top:8px"><tbody>${board.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(x.name)}${x.me ? " (you)" : ""}</td><td class="pts">${x.qp} QP</td></tr>`).join("")}</tbody></table></div></section>
+      <table class="tbl" style="margin-top:8px"><tbody>${board.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(x.name)}${x.me ? " (you)" : ""}</td><td class="pts">${fmtQP(x.qp)} QP</td></tr>`).join("")}</tbody></table></div></section>
 
-    <section class="sec"><div class="sec-h"><h2 class="h2">Reward Vault</h2><span class="small mut">Balance <b style="color:var(--gold-strong)">${S.balance.toLocaleString()} QP</b></span></div>
-      <div class="hscroll">${D.vault.map(v => { const got = S.redeemed.includes(v.id), can = S.balance >= v.qp; return `<div class="vault-card"><div class="img" ${bg(v.img)}></div><div class="b"><div class="h3" style="font-size:14px">${esc(v.name)}</div><div class="small mut">${esc(v.note)}</div><div class="cost">${E("glowing-star", 16)}${v.qp.toLocaleString()} QP</div><button class="btn ${got ? "btn-ghost" : can ? "btn-gold" : "btn-ghost"}" data-act="redeem" data-id="${v.id}" ${got ? "disabled" : ""}>${got ? "Redeemed ✓" : can ? "Redeem" : (v.qp - S.balance).toLocaleString() + " QP to go"}</button></div></div>`; }).join("")}</div></section>
+    <section class="sec"><div class="sec-h"><h2 class="h2">Reward Vault</h2><span class="small mut">Balance <b style="color:var(--gold-strong)">${fmtQP(S.balance)} QP</b></span></div>
+      <div class="hscroll">${D.vault.map(v => { const got = S.redeemed.includes(v.id), can = S.balance >= v.qp; return `<div class="vault-card"><div class="img" ${bg(v.img)}></div><div class="b"><div class="h3" style="font-size:14px">${esc(v.name)}</div><div class="small mut">${esc(v.note)}</div>${v.stock ? `<div class="small" style="color:var(--red);font-weight:600">${v.stock} available</div>` : ""}<div class="cost">${E("glowing-star", 16)}${v.qp.toLocaleString()} QP</div><button class="btn ${got ? "btn-ghost" : can ? "btn-gold" : "btn-ghost"}" data-act="redeem" data-id="${v.id}" ${got ? "disabled" : ""}>${got ? "Requested ✓" : can ? "Redeem" : fmtQP(v.qp - S.balance) + " QP to go"}</button></div></div>`; }).join("")}</div></section>
 
     <section class="sec"><div class="sec-h"><h2 class="h2">CSQ Store</h2><div class="ccy" role="group" aria-label="Currency">${["JMD", "USD"].map(c => `<button data-act="ccy" data-c="${c}" aria-pressed="${S.ccy === c}">${c}</button>`).join("")}</div></div>
       <div class="prod-grid">${D.merch.map(m => `<button class="prod" data-act="product" data-id="${m.id}"><div class="img" ${bg(m.img)}><span class="tag">CSQ</span></div><div class="b"><div class="nm">${esc(m.name)}</div><div class="pr">${money(null, m.usd)}<small>${other(null, m.usd)}</small></div></div></button>`).join("")}</div></section>
 
     <section class="sec"><div class="sec-h"><h2 class="h2">Partner stores</h2><button class="link" data-act="becomepartner">Become a partner</button></div>
-      <p class="small mut" style="margin:-4px 0 10px">Reserve online, pay and collect in store.</p>
+      <p class="small mut" style="margin:-4px 0 10px">Reserve online, pay and collect in store. Sample items until partner stores are approved.</p>
       <div class="prod-grid">${D.partnerItems.map(p => { const st = D.partners.find(x => x.id === p.partner); const r = S.reserved.includes(p.id); return `<button class="prod" data-act="reserve" data-id="${p.id}"><div class="img" ${bg(p.img)}><span class="tag gold">${r ? "Reserved ✓" : "Reserve"}</span></div><div class="b"><div class="nm">${esc(p.name)}</div><div class="small mut ell">${esc(st.name)}</div><div class="pr">${money(p.jmd)}</div></div></button>`; }).join("")}</div></section>`;
   };
 
   R.me = () => {
     const { r, n } = rankOf(S.lifetime);
     const pct = n ? Math.round((S.lifetime - r.min) / (n.min - r.min) * 100) : 100;
-    const badges = [
-      ["First check-in", "round-pushpin", true], ["7-day streak", "fire", true], ["Ticket holder", "admission-tickets", S.tickets.length > 0],
-      ["Quiz whiz", "light-bulb", !!S.quizDay], ["Island hopper", "globe-showing-americas", S.going.some(id => ev(id) && ev(id).island !== "Jamaica")],
-      ["Locker voice", "megaphone", S.myPosts.length > 0], ["Collector", "wrapped-gift", S.redeemed.length > 0], ["Legend", "crown", S.lifetime >= 1500]
-    ];
+    const ck = S.checkins.length + 7;
+    const earned = { first_quest: true, road_warrior: ck >= 10, super_fan: ck >= 50, caribbean_explorer: new Set(S.checkins.map(id => ev(id) && ev(id).island).filter(Boolean).concat("Jamaica")).size >= 3, quiz_master: false, community_builder: false, streak_week: S.streak >= 7, streak_month: S.streak >= 30, season_regular: false, team_super_fan: false };
+    const badges = D.badges.map(b => [b.name, b.emo, !!earned[b.key], b.desc]);
     return `
     <div class="prof"><div class="avatar">${initials(S.name)}</div><div class="grow"><h2>${esc(S.name)}</h2><div class="small" style="color:rgba(255,255,255,.75)">@${esc(S.handle)} · ${esc(S.parish)}</div>
       <div class="small" style="margin-top:6px"><span class="tag gold">${r.name}</span></div></div>
       <button class="icon-btn" data-act="editprofile" aria-label="Edit profile" style="color:#fff">${ic("user")}</button></div>
-    <div class="stats3"><div><b>${S.lifetime.toLocaleString()}</b><span>Lifetime QP</span></div><div><b>${S.streak}🔥</b><span>Day streak</span></div><div><b>${S.going.length}</b><span>Going</span></div></div>
-    <section class="sec"><div class="card" style="padding:14px"><div class="row" style="justify-content:space-between"><span class="h3">${r.name}</span><span class="small mut">${n ? (n.min - S.lifetime).toLocaleString() + " QP to " + n.name : "Top rank"}</span></div><div class="bar" style="background:var(--teal-soft)"><i style="width:${pct}%"></i></div>
+    <div class="stats3"><div><b>${fmtQP(S.lifetime)}</b><span>Lifetime QP</span></div><div><b>${S.streak}🔥</b><span>Day streak</span></div><div><b>${S.going.length}</b><span>Going</span></div></div>
+    <section class="sec"><div class="card" style="padding:14px"><div class="row" style="justify-content:space-between"><span class="h3">${r.name}</span><span class="small mut">${n ? fmtQP(n.min - S.lifetime) + " QP to " + n.name : "Top rank"}</span></div><div class="bar" style="background:var(--teal-soft)"><i style="width:${pct}%"></i></div>
       <div class="small mut" style="margin-top:8px">Ranks: ${D.ranks.map(x => x.name === r.name ? `<b style="color:var(--ink)">${x.name}</b>` : x.name).join(" → ")}</div></div></section>
 
     <section class="sec"><div class="sec-h"><h2 class="h2">My tickets</h2><a class="link" href="#events/tickets">Buy tickets</a></div></section>
@@ -309,9 +336,9 @@
     ${S.orders.length || S.reserved.length ? `<section class="sec"><h2 class="h2" style="margin-bottom:10px">Orders &amp; reservations</h2><div class="list">${S.orders.map(o => { const m = D.merch.find(x => x.id === o.id); return `<div class="li">${E("shopping-bags", 26)}<span class="grow"><b>${esc(m.name)}</b> · ${o.size}<br><span class="small mut">Order #${o.no || "CSQ1042"} · Processing</span></span></div>`; }).join("")}${S.reserved.map(id => { const p = D.partnerItems.find(x => x.id === id), st = D.partners.find(x => x.id === p.partner); return `<div class="li">${E("handshake", 26)}<span class="grow"><b>${esc(p.name)}</b><br><span class="small mut">Reserved at ${esc(st.name)} · held ${st.hold} days</span></span></div>`; }).join("")}</div></section>` : ""}
     <section class="sec"><div class="sec-h"><h2 class="h2">Quest code</h2></div><div class="card" style="padding:14px"><div class="code-box">${questCode}</div><p class="small mut" style="margin-top:8px;text-align:center">Show this to the organizer at the gate to check in and earn Quest Points.</p></div></section>
 
-    <section class="sec"><h2 class="h2" style="margin-bottom:10px">Badges</h2><div class="badges">${badges.map(([t, i, on]) => `<button class="bdg ${on ? "" : "locked"}" data-act="badge" data-t="${t}" data-on="${on}"><i>${E(i, 30)}${on ? "" : `<b class="lk">${ic("lock", "", true)}</b>`}</i>${t}</button>`).join("")}</div></section>
+    <section class="sec"><h2 class="h2" style="margin-bottom:10px">Badges</h2><div class="badges">${badges.map(([t, i, on, desc]) => `<button class="bdg ${on ? "" : "locked"}" data-act="badge" data-t="${esc(desc)}" data-on="${on}"><i>${E(i, 30)}${on ? "" : `<b class="lk">${ic("lock", "", true)}</b>`}</i>${t}</button>`).join("")}</div></section>
 
-    <section class="sec"><h2 class="h2" style="margin-bottom:10px">Recent points</h2><div class="card" style="padding:4px 14px">${S.activity.slice(0, 6).map(a => `<div class="act"><span class="grow">${esc(a.what)}<br><span class="small mut">${a.when}</span></span><b class="${a.qp < 0 ? "neg" : ""}">${a.qp > 0 ? "+" : ""}${a.qp} QP</b></div>`).join("")}</div></section>
+    <section class="sec"><h2 class="h2" style="margin-bottom:10px">Recent points</h2><div class="card" style="padding:4px 14px">${S.activity.slice(0, 6).map(a => `<div class="act"><span class="grow">${esc(a.what)}<br><span class="small mut">${a.when}</span></span><b class="${a.qp < 0 ? "neg" : ""}">${a.qp > 0 ? "+" : ""}${fmtQP(a.qp)} QP</b></div>`).join("")}</div></section>
 
     <section class="sec"><h2 class="h2" style="margin-bottom:10px">Alerts</h2><div class="list">
       ${[["events", "Events I'm going to"], ["leagues", "Leagues I follow"], ["rewards", "New rewards and drops"], ["opps", "Sports Opportunities"]].map(([k, t]) => `<div class="li"><span class="grow">${t}</span><button class="switch" role="switch" aria-checked="${S.alerts[k]}" aria-label="${t}" data-act="alert" data-k="${k}"></button></div>`).join("")}
@@ -335,13 +362,13 @@
       ? `<section class="sec"><div class="card">${D.trails.map(t => `<div class="trail">${E(t.type === "Cycle" ? "person-running" : t.type === "Run" ? "running-shoe" : "sunrise-over-mountains", 30)}<div class="km">${t.km}<small>km</small></div><div class="grow"><div class="h3">${esc(t.name)}</div><div class="small mut">${esc(t.parish)} · ${t.type} · ${t.level}</div></div><button class="link" data-act="trail" data-n="${esc(t.name)}">${S.savedTrails.includes(t.name) ? "Saved ✓" : "Save"}</button></div>`).join("")}</div>
          <p class="small mut" style="margin-top:10px">Tap Save to keep a trail for later. Logging hikes and runs for Quest Points is planned for the next phase.</p></section>`
       : `<section class="sec"><div style="display:grid;gap:12px">${D.stays.map(s => stayHtml(s, true)).join("")}</div>
-         <p class="small mut" style="margin-top:10px">Stays and travel packages come from CSQ travel partners; you book on the partner's site.</p></section>`}`;
+         <p class="small mut" style="margin-top:10px">Sample listings: Local Stays on the platform has no live listings yet. Partners will list here and guests book on the partner's site.</p></section>`}`;
 
   R.opps = () => `
     ${back("#home", "Home")}
-    <div class="hello" style="padding-top:8px"><p>Jobs, trials, scholarships and more</p><h1>Sports Opportunities</h1></div>
+    <div class="hello" style="padding-top:8px"><p>Jobs, trials, scholarships and more</p><h1>Sports Opportunities</h1><p class="small mut" style="margin-top:6px">Sample listings until the first live opportunities are approved.</p></div>
     <section class="sec" style="padding-top:14px"></section>
-    ${D.opps.map(o => `<div class="opp"><div class="row"><span class="tag">${esc(o.type)}</span><span class="grow"></span><span class="small mut">${esc(o.pay)}</span></div><div class="h3" style="margin-top:8px">${esc(o.title)}</div><div class="small mut">${esc(o.org)} · ${esc(o.where)}</div><button class="btn btn-ghost btn-block" style="margin-top:10px;min-height:40px" data-act="apply" data-id="${o.id}">Apply / register</button></div>`).join("")}
+    ${D.opps.map(o => `<div class="opp"><div class="row"><span class="tag">${esc(o.type)}</span><span class="tag gold">Sample</span><span class="grow"></span><span class="small mut">${esc(o.pay)}</span></div><div class="h3" style="margin-top:8px">${esc(o.title)}</div><div class="small mut">${esc(o.org)} · ${esc(o.where)}</div><button class="btn btn-ghost btn-block" style="margin-top:10px;min-height:40px" data-act="apply" data-id="${o.id}">Apply / register</button></div>`).join("")}
     <section class="sec"><button class="btn btn-teal btn-block" data-act="postopp">Post an opportunity</button></section>`;
 
   const postHtml = p => { const liked = S.likes.includes(p.id); return `<div class="post"><div class="u"><span class="av">${initials(p.user)}</span><div class="grow"><b style="font-size:14px">${esc(p.user)}</b><div class="small mut">${p.ago} · ${esc(p.sport)}</div></div></div><p>${esc(p.text)}</p><div class="post-actions"><button data-act="like" data-id="${p.id}" aria-pressed="${liked}">${ic("heart", "", liked)}${p.likes + (liked ? 1 : 0)}</button><button data-act="replyp" data-id="${p.id}">${ic("reply")}${p.replies + ((S.replies[p.id] || []).length)}</button><button data-act="sharepost">${ic("share")}Share</button></div></div>`; };
@@ -349,29 +376,29 @@
     ${back("#home", "Home")}
     <div class="hello" style="padding-top:8px"><p>Fans, athletes and organizers</p><h1>Locker Room</h1></div>
     <form class="composer" id="composer"><label class="sr" for="postText">Write a post</label><input id="postText" placeholder="Hot take? Share it… (+${D.earn.post} QP)" maxlength="240"><button class="btn btn-cta" type="submit" style="min-height:46px">Post</button></form>
-    <div style="padding:0 16px 12px"><div class="chips">${["For you", "Cricket", "Netball", "Rugby", "Domino"].map(c => `<button class="chip" aria-pressed="${S.lockerSport === c}" data-act="lockersport" data-s="${c}">${E(c === "For you" ? "sparkles" : SPORT_EMO[c], 18)}${c}</button>`).join("")}</div></div>
+    <div style="padding:0 16px 12px"><div class="chips">${["For you", "Football", "Cricket", "Dominoes"].map(c => `<button class="chip" aria-pressed="${S.lockerSport === c}" data-act="lockersport" data-s="${c}">${E(c === "For you" ? "sparkles" : SPORT_EMO[c], 18)}${c}</button>`).join("")}</div></div>
     ${[...S.myPosts, ...D.posts].filter(p => S.lockerSport === "For you" || p.sport === S.lockerSport).map(postHtml).join("") || '<p class="empty">No posts here yet. Start the conversation.</p>'}
     <div class="sec" style="padding-top:4px"><div class="card" style="padding:12px 14px;display:flex;gap:10px;align-items:center;border-style:dashed"><span class="tag">Sponsored</span><span class="small mut grow">Your brand here: Locker Room sponsor slot</span></div></div>`;
 
   R.pulse = id => {
     if (id) {
       const p = D.pulse.find(x => x.id === id); if (!p) return R.pulse();
-      if (!S.pulseRead.includes(id)) { S.pulseRead.push(id); setTimeout(() => earn(D.earn.pulse, "Read the Weekly Pulse"), 600); save(); }
-      return `${back("#pulse", "Weekly Pulse")}<article class="article"><div class="img" ${bg(p.img)}></div><span class="tag gold" style="margin-top:14px">${p.sport}</span><h1>${esc(p.title)}</h1><p class="small mut" style="margin-bottom:14px">CSQ Media · ${p.mins} min read</p>${p.body.map(b => `<p>${esc(b)}</p>`).join("")}</article>
+      if (!S.pulseRead.includes(id)) { S.pulseRead.push(id); save(); }
+      return `${back("#pulse", "Weekly Pulse")}<article class="article"><div class="img" ${bg(p.img)}></div><span class="tag gold" style="margin-top:14px">${p.sport}</span><h1>${esc(p.title)}</h1><p class="small mut" style="margin-bottom:14px">Weekly Pulse · ${new Date(p.at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</p>${p.body.map(b => `<p>${esc(b)}</p>`).join("")}</article>
         <section class="sec"><button class="btn btn-ghost btn-block" data-act="sharepost">${ic("share")}Share this story</button></section>`;
     }
-    return `${back("#home", "Home")}<div class="hello" style="padding-top:8px"><p>Read and earn ${D.earn.pulse} QP per story</p><h1>Weekly Pulse</h1></div><section class="sec">${D.pulse.map(storyRow).join("")}</section>`;
+    return `${back("#home", "Home")}<div class="hello" style="padding-top:8px"><p>Match recaps from around the Caribbean</p><h1>Weekly Pulse</h1></div><section class="sec">${D.pulse.map(storyRow).join("")}</section>`;
   };
 
   /* ---------- sheets ---------- */
   const buySheet = id => {
-    const e = ev(id); const qty = e.tiers.map((_, i) => i === 0 ? 1 : 0);
+    const e = ev(id); const tiers = priced(e); const qty = tiers.map((_, i) => i === 0 ? 1 : 0); const cur = tiers[0].cur;
     const draw = () => {
-      const tot = e.tiers.reduce((s, t, i) => s + t.jmd * qty[i], 0); const n = qty.reduce((a, b) => a + b, 0);
+      const tot = tiers.reduce((s, t, i) => s + t.amt * qty[i], 0); const n = qty.reduce((a, b) => a + b, 0); const totUsd = Math.round(tot / FX[cur] * 100) / 100;
       openSheet(`<h2 id="sheetTitle">Get tickets</h2><p class="small mut">${esc(e.title)} · ${dayLabel(e.d)}, ${e.time}</p>
-        <div style="margin-top:8px">${e.tiers.map((t, i) => `<div class="tier"><div class="grow"><div class="h3">${esc(t.name)}</div><div class="small mut">${money(t.jmd)} · ${other(t.jmd)}</div></div><div class="stepper"><button data-act="q-" data-i="${i}" aria-label="Fewer ${esc(t.name)}">−</button><b>${qty[i]}</b><button data-act="q+" data-i="${i}" aria-label="More ${esc(t.name)}">+</button></div></div>`).join("")}</div>
-        <div style="margin-top:12px"><div class="sum"><span>Tickets (${n})</span><span>${jmd(tot)}</span></div><div class="sum"><span>Charged in USD</span><span>${usd(Math.round(tot / D.rate * 100) / 100)}</span></div><div class="sum total"><span>You earn</span><span style="color:var(--gold-strong)">+${D.earn.ticket} QP</span></div></div>
-        <button class="btn btn-cta btn-block" data-act="pay" ${n ? "" : "disabled"} style="margin-top:12px">${ic("lock")}Pay ${usd(Math.round(tot / D.rate * 100) / 100)} (demo)</button>
+        <div style="margin-top:8px">${tiers.map((t, i) => `<div class="tier"><div class="grow"><div class="h3">${esc(t.name)}</div><div class="small mut">${fmtAmt(t.amt, t.cur)}${t.cur === "JMD" ? " · " + other(t.amt) : ""}</div></div><div class="stepper"><button data-act="q-" data-i="${i}" aria-label="Fewer ${esc(t.name)}">−</button><b>${qty[i]}</b><button data-act="q+" data-i="${i}" aria-label="More ${esc(t.name)}">+</button></div></div>`).join("")}</div>
+        <div style="margin-top:12px"><div class="sum"><span>Tickets (${n})</span><span>${cur === "USD" ? usd(tot) : cur + " " + tot.toLocaleString("en-US")}</span></div><div class="sum"><span>Charged in USD</span><span>${usd(totUsd)}</span></div><div class="sum total"><span>On the day</span><span style="color:var(--gold-strong)">Check in for +${D.earn.checkin} QP</span></div></div>
+        <button class="btn btn-cta btn-block" data-act="pay" ${n ? "" : "disabled"} style="margin-top:12px">${ic("lock")}Pay ${usd(totUsd)} (demo)</button>
         <p class="small mut" style="text-align:center;margin-top:8px">Demo checkout: no card is charged.</p>`);
     };
     sheetHandlers = act => {
@@ -379,9 +406,9 @@
       if (act.dataset.act === "q+") { qty[i] = Math.min(10, qty[i] + 1); draw(); }
       if (act.dataset.act === "q-") { qty[i] = Math.max(0, qty[i] - 1); draw(); }
       if (act.dataset.act === "pay") {
-        e.tiers.forEach((t, i) => { if (qty[i]) S.tickets.unshift({ eventId: e.id, tier: t.name, qty: qty[i], code: code() }); });
+        tiers.forEach((t, i) => { if (qty[i]) S.tickets.unshift({ eventId: e.id, tier: t.name, qty: qty[i], code: code() }); });
         if (!S.going.includes(e.id)) S.going.push(e.id);
-        save(); closeSheet(); earn(D.earn.ticket, "Bought tickets: " + e.title); render();
+        save(); closeSheet(); render();
         openSheet(`<div class="sheet-emo">${E("party-popper", 64)}</div><h2 id="sheetTitle">You're in!</h2><p class="mut">Tickets for <b>${esc(e.title)}</b> are saved in <b>Me → My tickets</b> with a QR code for the gate. A confirmation email is on its way.</p>${ticketHtml(S.tickets[0])}<a class="btn btn-teal btn-block" href="#me" data-act="close" style="margin-top:6px">View my tickets</a>`);
       }
     };
@@ -417,20 +444,20 @@
   const bellSheet = () => {
     S.seenBell = true; save(); syncTop();
     openSheet(`<h2 id="sheetTitle">Notifications</h2>
-      <a class="notif" href="#event/night-netball"><i>${E("high-voltage", 24)}</i><div><b>Kingston Night Netball is live</b><div class="small mut">Liguanea Blaze lead 31–27. Check in at the arena for ${D.earn.checkin} QP.</div></div></a>
-      <a class="notif" href="#league/jdca-domino"><i>${E("trophy", 24)}</i><div><b>Domino league: Matchday 6 tomorrow</b><div class="small mut">Grants Pen Kings v Six-Love Crew, 7:00 PM.</div></div></a>
-      <a class="notif" href="#rewards"><i>${E("wrapped-gift", 24)}</i><div><b>New in the Reward Vault</b><div class="small mut">VIP upgrade at Rugby Finals Day: 20 left.</div></div></a>
-      <a class="notif" href="#opps"><i>${E("briefcase", 24)}</i><div><b>Event-day stewards wanted</b><div class="small mut">Rugby Sevens Series, UWI Mona. JMD 6,000 / day.</div></div></a>`);
+      <a class="notif" href="#league/christmas-domino-league-2026"><i>${E("game-die", 24)}</i><div><b>Christmas Domino League starts Monday</b><div class="small mut">Caribbean Classic v Route 27 opens the 2nd Annual league, 7:45 PM.</div></div></a>
+      <a class="notif" href="#event/concacaf-caribbean-cup-portmore-utd-vs-mount-pleasant-first-leg-final-a73425b3"><i>${E("trophy", 24)}</i><div><b>CONCACAF Caribbean Cup final</b><div class="small mut">Portmore United v Mount Pleasant, first leg on Tuesday.</div></div></a>
+      <a class="notif" href="#rewards"><i>${E("wrapped-gift", 24)}</i><div><b>Reward Vault</b><div class="small mut">Discount vouchers from 50 QP. VIP tickets: 10 left.</div></div></a>
+      <a class="notif" href="#event/ronaldinho-friends-vs-the-jamaica-1998-world-cup-squad-2f838919"><i>${E("soccer-ball", 24)}</i><div><b>Ronaldinho &amp; Friends vs the 1998 Reggae Boyz</b><div class="small mut">Sunday 6 December in Kingston. Say you're going.</div></div></a>`);
   };
 
-  const SAMPLE_REPLIES = ["Facts. Can't wait for this one.", "I'll be there with the whole crew 🙌", "Hmm, not so sure. Let's see on the day."];
   const threadSheet = id => {
     const p = [...S.myPosts, ...D.posts].find(x => x.id === id); if (!p) return;
     const mine = S.replies[id] || [];
     openSheet(`<h2 id="sheetTitle">Replies</h2><div class="post" style="margin:8px 0 6px;box-shadow:none"><div class="u"><span class="av">${initials(p.user)}</span><b style="font-size:14px">${esc(p.user)}</b></div><p style="margin-bottom:0">${esc(p.text)}</p></div>
-      <div class="thread">${SAMPLE_REPLIES.slice(0, Math.min(3, p.replies)).map((r, i) => `<div class="reply"><span class="av sm">${["KB", "TJ", "MR"][i]}</span><p>${esc(r)}</p></div>`).join("")}${mine.map(r => `<div class="reply me"><span class="av sm">${initials(S.name)}</span><p>${esc(r)}</p></div>`).join("")}</div>
+      <p class="small mut" style="margin:4px 0 8px">${p.replies ? p.replies + " fan repl" + (p.replies === 1 ? "y" : "ies") + " on caribbeansportsquest.com." : "No replies yet."} Reply here for +${D.earn.reply} QP.</p>
+      <div class="thread">${mine.map(r => `<div class="reply me"><span class="av sm">${initials(S.name)}</span><p>${esc(r)}</p></div>`).join("")}</div>
       <form class="composer" id="replyForm" style="margin:12px 0 0"><label class="sr" for="replyText">Reply</label><input id="replyText" placeholder="Write a reply" maxlength="200"><button class="btn btn-cta" type="submit">Reply</button></form>`);
-    $("#replyForm").addEventListener("submit", ev => { ev.preventDefault(); const t = $("#replyText").value.trim(); if (!t) return; (S.replies[id] = S.replies[id] || []).push(t); save(); threadSheet(id); render(true); });
+    $("#replyForm").addEventListener("submit", ev => { ev.preventDefault(); const t = $("#replyText").value.trim(); if (!t) return; (S.replies[id] = S.replies[id] || []).push(t); save(); earn(D.earn.reply, "Replied in the Locker Room"); threadSheet(id); render(true); });
   };
 
   let deferredInstall = null;
@@ -454,11 +481,11 @@
       <h2 id="sheetTitle">Welcome to your Quest</h2><p class="mut">Every game. Every island. Here's how it works:</p>
       <ul class="how">
         <li>${E("admission-tickets", 34)}<div><b>Find events and get tickets</b><span>Football to dominoes, across the Caribbean.</span></div></li>
-        <li>${E("glowing-star", 34)}<div><b>Earn Quest Points</b><span>Check in at games, answer the daily quiz, read the Pulse.</span></div></li>
-        <li>${E("wrapped-gift", 34)}<div><b>Spend them in the Reward Vault</b><span>Free tickets, merch, VIP upgrades.</span></div></li>
+        <li>${E("glowing-star", 34)}<div><b>Earn Quest Points</b><span>+${D.earn.checkin} QP per check-in, +${D.earn.quiz} for the daily quiz, streak bonuses.</span></div></li>
+        <li>${E("wrapped-gift", 34)}<div><b>Spend them in the Reward Vault</b><span>Vouchers, CSQ merch, VIP tickets, meet and greets.</span></div></li>
       </ul>
-      <button class="btn btn-gold btn-block" data-act="welcome-go">${E("sparkles", 20)} Start my quest · +50 QP</button>
-      <p class="small mut" style="text-align:center;margin-top:8px">App demo by iCelestial · sample data</p></div>`);
+      <button class="btn btn-gold btn-block" data-act="welcome-go">${E("sparkles", 20)} Start my quest</button>
+      <p class="small mut" style="text-align:center;margin-top:8px">App demo by iCelestial · live CSQ events</p></div>`);
   };
 
   /* ---------- actions ---------- */
@@ -466,13 +493,13 @@
     const a = e.target.closest("[data-act]"); if (!a) return;
     const act = a.dataset.act, id = a.dataset.id;
     if (act === "close") { closeSheet(); return; }
-    if (act === "welcome-go") { S.welcomed = true; save(); closeSheet(); earn(50, "Welcome bonus"); render(true); return; }
+    if (act === "welcome-go") { S.welcomed = true; save(); closeSheet(); render(true); return; }
     if (a.closest("#sheet") && sheetHandlers && !["close"].includes(act)) { sheetHandlers(a); if (["q+", "q-", "pay", "size", "order", "doreserve"].includes(act)) return; }
     switch (act) {
       case "going": {
         const i = S.going.indexOf(id);
         if (i > -1) { S.going.splice(i, 1); toast("Removed from your plans"); }
-        else { S.going.push(id); const first = !S.activity.some(x => x.what === "Going: " + ev(id).title); if (first) earn(D.earn.going, "Going: " + ev(id).title); toast("Added to your plans. We'll remind you."); }
+        else { S.going.push(id); toast("Added to your plans. We'll remind you."); }
         save(); render(true); break;
       }
       case "buy": buySheet(id); break;
@@ -490,8 +517,9 @@
         const qi = D.quiz[today.getDate() % D.quiz.length], i = +a.dataset.i;
         const btns = a.parentElement.querySelectorAll("button");
         btns.forEach((b, j) => { b.disabled = true; if (j === qi.c) b.classList.add("right"); });
-        if (i === qi.c) { S.quizDay = today.toDateString(); save(); earn(D.earn.quiz, "Daily quiz: correct answer"); toast("Correct! Come back tomorrow for another."); }
-        else { a.classList.add("wrong"); S.quizDay = today.toDateString(); save(); toast("Not this time. New question tomorrow."); }
+        if (i === qi.c) { S.quizDay = today.toDateString(); save(); earn(D.earn.quiz, "Daily quiz: correct answer"); }
+        else { a.classList.add("wrong"); S.quizDay = today.toDateString(); save(); }
+        a.parentElement.insertAdjacentHTML("afterend", `<p class="small" style="margin-top:10px;color:${i === qi.c ? "var(--ok)" : "var(--red-2)"}"><b>${i === qi.c ? "Correct!" : "Not this time."}</b> ${esc(qi.x || "")} New question tomorrow.</p>`);
         break;
       }
       case "lgtab": lgTab[id] = a.dataset.k; render(true); break;
@@ -516,8 +544,9 @@
       case "stay": { const s = D.stays.find(x => x.id === id); formSheet(s.name, s.near + " · " + money(s.jmd) + " /night", [["in", "Check-in", "date"], ["out", "Check-out", "date"], ["guests", "Guests", "select", ["1", "2", "3", "4"]]], "Check availability", () => toast("Opening the partner's booking page… (demo)")); break; }
       case "trail": { const n = a.dataset.n, i = S.savedTrails.indexOf(n); if (i > -1) S.savedTrails.splice(i, 1); else { S.savedTrails.push(n); toast("Saved: " + n); } save(); render(true); break; }
       case "lockersport": S.lockerSport = a.dataset.s; save(); render(true); break;
-      case "watch": { const e = ev(id); openSheet(`<div class="sheet-emo">${E("television", 60)}</div><h2 id="sheetTitle">Watch on ${esc(e.watch)}</h2><p class="mut">${esc(e.title)} is broadcast by ${esc(e.watch)}. CSQ links you straight to their stream or channel guide.</p><button class="btn btn-cta btn-block" data-act="close" style="margin-top:14px">Open ${esc(e.watch)}</button><p class="small mut" style="text-align:center;margin-top:8px">In the demo this stays here; the live app opens the broadcaster.</p>`); break; }
-      case "badge": toast(a.dataset.on === "true" ? `Badge earned: ${a.dataset.t}` : `Locked: ${{ "Ticket holder": "buy a ticket", "Quiz whiz": "answer the daily quiz", "Island hopper": "plan an event on another island", "Locker voice": "post in the Locker Room", "Collector": "redeem a reward", "Legend": "reach 1,500 lifetime QP" }[a.dataset.t] || "keep questing"} to unlock`); break;
+      case "watch": { const e = ev(id), where = e.stream === "youtube" ? "YouTube" : e.stream === "tiktok" ? "TikTok" : e.stream; openSheet(`<div class="sheet-emo">${E("television", 60)}</div><h2 id="sheetTitle">Live on ${esc(where)}</h2><p class="mut">The organizer streams <b>${esc(e.title)}</b> on ${esc(where)}. CSQ opens the stream when it goes live.</p><button class="btn btn-cta btn-block" data-act="close" style="margin-top:14px">Remind me when it's live</button>`); break; }
+      case "badge": toast((a.dataset.on === "true" ? "Earned: " : "To unlock: ") + a.dataset.t); break;
+      case "notify": { S.notify = S.notify || []; if (!S.notify.includes(id)) { S.notify.push(id); toast("We'll let you know when tickets go on sale"); } save(); render(true); break; }
       case "install": installSheet(); break;
       case "install-dismiss": S.installDismissed = true; save(); render(true); break;
       case "like": { const n = +id, i = S.likes.indexOf(n); if (i > -1) S.likes.splice(i, 1); else S.likes.push(n); save(); render(true); break; }
@@ -540,15 +569,6 @@
     }
   });
   $("#bellBtn").addEventListener("click", bellSheet);
-
-  /* ---------- live score tick ---------- */
-  setInterval(() => {
-    const live = D.events.find(e => e.live && e.d === 0); if (!live) return;
-    if (Math.random() < .5) live.live.hs += Math.random() < .5 ? 1 : 0; else live.live.as += Math.random() < .45 ? 1 : 0;
-    const [q, t] = live.live.clock.split(" · "); let [m, s] = t.split(":").map(Number); s -= 20; if (s < 0) { s += 60; m--; } if (m < 0) m = 14;
-    live.live.clock = q + " · " + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-    const ls = $("#liveScore"), cl = $("#clock"); if (ls) ls.textContent = live.live.hs + " – " + live.live.as; if (cl) cl.textContent = live.live.clock;
-  }, 6000);
 
   /* ---------- router ---------- */
   const TABS = [["home", "home", "Home"], ["events", "cal", "Events"], ["leagues", "trophy", "Leagues"], ["rewards", "gift", "Rewards"], ["me", "user", "Me"]];
