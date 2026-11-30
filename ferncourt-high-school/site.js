@@ -1,0 +1,9 @@
+document.addEventListener("DOMContentLoaded",()=>{const n=document.querySelector(".nav"),b=document.querySelector(".burger");b&&b.addEventListener("click",()=>{const o=n.classList.toggle("open");b.setAttribute("aria-expanded",o)});
+addEventListener("scroll",()=>n&&n.classList.toggle("scrolled",scrollY>24),{passive:true});
+document.querySelectorAll(".chips button").forEach(c=>c.addEventListener("click",()=>{document.querySelectorAll(".chips button").forEach(x=>x.classList.toggle("on",x===c));const f=c.dataset.f;document.querySelectorAll("[data-cat]").forEach(a=>a.hidden=!(f==="All"||a.dataset.cat===f))}));
+document.querySelectorAll("form[data-demo]").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();const k=f.querySelector(".ok");k.hidden=false;k.scrollIntoView({block:"nearest",behavior:"smooth"})}));
+const io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -8% 0px"}):null;
+document.querySelectorAll(".rv").forEach(el=>io?io.observe(el):el.classList.add("in"));
+const fit=()=>document.querySelectorAll(".wordmark").forEach(w=>{w.style.fontSize="100px";const r=w.clientWidth/w.scrollWidth;w.style.fontSize=Math.floor(100*r*.98)+"px"});document.fonts&&document.fonts.ready.then(fit);fit();addEventListener("resize",fit);
+document.querySelectorAll(".tilt").forEach(c=>{c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.setProperty("--rx",(-y*12)+"deg");c.style.setProperty("--ry",(x*14)+"deg");c.style.setProperty("--mx",(x+.5)*100+"%");c.style.setProperty("--my",(y+.5)*100+"%")});c.addEventListener("pointerleave",()=>{c.style.setProperty("--rx","0deg");c.style.setProperty("--ry","0deg")})});
+});
