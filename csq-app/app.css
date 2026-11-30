@@ -395,3 +395,5 @@ img,svg{display:block}
 .pitch-qr span{font-size:13.5px;color:rgba(255,255,255,.7)}
 @media (min-width:960px){.feedback{display:inline-flex}}
 .inl-emo{display:inline-block;vertical-align:-2px;width:14px;height:14px}
+.nx-card{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:16px;background:#fff;border:2px solid var(--line)}
+.nx-card b{font-size:14.5px}

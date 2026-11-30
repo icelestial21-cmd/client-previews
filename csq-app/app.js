@@ -11,8 +11,8 @@
     balance: 186, lifetime: 186, week: 22.5, streak: 6,
     going: ["2nd-annual-christmas-domino-league-caribbean-classic-vs-route-27-eb465a45"], tickets: [], checkins: [], quizDay: "", pulseRead: [],
     likes: [], myPosts: [], reserved: [], redeemed: [], orders: [], follow: ["jdca-domino"],
-    alerts: { events: true, leagues: true, rewards: true, opps: false },
-    ccy: "JMD", seenBell: false, welcomed: false, installDismissed: false, savedTrails: [], replies: {}, lockerSport: "For you",
+    alerts: { events: true, leagues: true, rewards: true, opps: false, quiz: true },
+    ccy: "JMD", seenBell: false, scheduled: [], unread: 1, notifAsked: false, welcomed: false, installDismissed: false, savedTrails: [], replies: {}, lockerSport: "For you",
     activity: [
       { what: "Checked in to an event", qp: 10, when: "6 days ago" },
       { what: "7-day streak", qp: 10, when: "1 week ago" },
@@ -340,13 +340,15 @@
 
     <section class="sec"><h2 class="h2" style="margin-bottom:10px">Recent points</h2><div class="card" style="padding:4px 14px">${S.activity.slice(0, 6).map(a => `<div class="act"><span class="grow">${esc(a.what)}<br><span class="small mut">${a.when}</span></span><b class="${a.qp < 0 ? "neg" : ""}">${a.qp > 0 ? "+" : ""}${fmtQP(a.qp)} QP</b></div>`).join("")}</div></section>
 
-    <section class="sec"><h2 class="h2" style="margin-bottom:10px">Alerts</h2><div class="list">
-      ${[["events", "Events I'm going to"], ["leagues", "Leagues I follow"], ["rewards", "New rewards and drops"], ["opps", "Sports Opportunities"]].map(([k, t]) => `<div class="li"><span class="grow">${t}</span><button class="switch" role="switch" aria-checked="${S.alerts[k]}" aria-label="${t}" data-act="alert" data-k="${k}"></button></div>`).join("")}
+    <section class="sec"><h2 class="h2" style="margin-bottom:10px">Alerts</h2>
+      <div class="nx-card">${E("bell", 34)}<div class="grow"><b>Notifications ${nxPerm() === "granted" ? "on" : "off"}</b><div class="small mut">${nxPerm() === "granted" ? "Reminders and alerts arrive on this phone." : nxPerm() === "denied" ? "Blocked in your settings." : !nxSupported() && ios() && !isStandalone() ? "Add CSQ to your Home Screen to get alerts." : "Get event reminders and ticket alerts."}</div></div>${nxPerm() === "granted" ? `<button class="btn btn-ghost" data-act="nx-test" style="min-height:38px;padding:0 12px;font-size:13px">Send test</button>` : `<button class="btn btn-gold" data-act="nx-ask" style="min-height:38px;padding:0 14px;font-size:13px">Turn on</button>`}</div>
+      <div class="list" style="margin-top:10px">
+      ${[["events", "Events I'm going to"], ["leagues", "Leagues I follow"], ["quiz", "Daily quiz reminder"], ["rewards", "New rewards and drops"], ["opps", "Sports Opportunities"]].map(([k, t]) => `<div class="li"><span class="grow">${t}</span><button class="switch" role="switch" aria-checked="${S.alerts[k]}" aria-label="${t}" data-act="alert" data-k="${k}"></button></div>`).join("")}
     </div></section>
 
     <section class="sec"><div class="list">
       ${isStandalone() ? "" : `<button class="li" data-act="install">${ic("install", "ic")}<span class="grow">Add CSQ to your home screen</span>${ic("chev", "chev")}</button>`}
-      <button class="li" data-act="invite">${ic("share", "ic")}<span class="grow">Invite a friend · you both get 50 QP</span>${ic("chev", "chev")}</button>
+      <button class="li" data-act="invite">${ic("share", "ic")}<span class="grow">Invite a friend · +${D.earn.referral} QP when they join</span>${ic("chev", "chev")}</button>
       <a class="li" href="${WA}" target="_blank" rel="noopener">${ic("wa", "ic")}<span class="grow">Send feedback on this demo</span>${ic("chev", "chev")}</a>
       <a class="li" href="#opps">${ic("brief", "ic")}<span class="grow">Sports Opportunities</span>${ic("chev", "chev")}</a>
       <a class="li" href="#locker">${ic("chat", "ic")}<span class="grow">Locker Room</span>${ic("chev", "chev")}</a>
@@ -442,8 +444,8 @@
   };
 
   const bellSheet = () => {
-    S.seenBell = true; save(); syncTop();
-    openSheet(`<h2 id="sheetTitle">Notifications</h2>
+    S.seenBell = true; S.unread = 0; save(); syncTop(); setBadge();
+    openSheet(`<div class="row" style="justify-content:space-between;padding-right:40px"><h2 id="sheetTitle">Notifications</h2>${nxPerm() === "granted" ? `<button class="link" data-act="nx-test">Send test alert</button>` : `<button class="link" data-act="nx-ask">Turn on alerts</button>`}</div>
       <a class="notif" href="#league/christmas-domino-league-2026"><i>${E("game-die", 24)}</i><div><b>Christmas Domino League starts Monday</b><div class="small mut">Caribbean Classic v Route 27 opens the 2nd Annual league, 7:45 PM.</div></div></a>
       <a class="notif" href="#event/concacaf-caribbean-cup-portmore-utd-vs-mount-pleasant-first-leg-final-a73425b3"><i>${E("trophy", 24)}</i><div><b>CONCACAF Caribbean Cup final</b><div class="small mut">Portmore United v Mount Pleasant, first leg on Tuesday.</div></div></a>
       <a class="notif" href="#rewards"><i>${E("wrapped-gift", 24)}</i><div><b>Reward Vault</b><div class="small mut">Discount vouchers from 50 QP. VIP tickets: 10 left.</div></div></a>
@@ -488,18 +490,84 @@
       <p class="small mut" style="text-align:center;margin-top:8px">App demo by iCelestial · live CSQ events</p></div>`);
   };
 
+  /* ---------- notifications (installed app) ---------- */
+  const NX = { reg: null };
+  const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const nxSupported = () => "Notification" in window && "serviceWorker" in navigator;
+  const nxPerm = () => nxSupported() ? Notification.permission : "unsupported";
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").then(r => { NX.reg = r; }).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "open") location.href = e.data.url; });
+  }
+  const setBadge = () => { try { S.unread ? navigator.setAppBadge && navigator.setAppBadge(S.unread) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch {} };
+  const notify = async (title, body, o = {}) => {
+    if (nxPerm() !== "granted") return false;
+    try {
+      const reg = NX.reg || await navigator.serviceWorker.ready;
+      await reg.showNotification(title, { body, icon: "icon-192.png", badge: "icons/badge-72.png", tag: o.tag, renotify: !!o.tag, vibrate: [80, 40, 80],
+        actions: o.actions, data: { url: o.url || "./#home", eventId: o.eventId } });
+      S.unread = (S.unread || 0) + 1; S.seenBell = false; save(); syncTop(); setBadge();
+      return true;
+    } catch { return false; }
+  };
+  /* Demo reminders fire a few seconds after you ask, so they can be seen straight away. The live app sends them from the server at the real time. */
+  const schedule = (secs, n) => { S.scheduled.push({ due: Date.now() + secs * 1000, ...n }); save(); };
+  const runDue = () => {
+    const now = Date.now(), due = S.scheduled.filter(n => n.due <= now);
+    if (!due.length) return;
+    S.scheduled = S.scheduled.filter(n => n.due > now); save();
+    due.forEach(n => notify(n.title, n.body, n));
+  };
+  setInterval(runDue, 2000);
+  document.addEventListener("visibilitychange", runDue);
+
+  const nxSheet = (why) => {
+    if (!nxSupported() && ios() && !isStandalone()) {
+      openSheet(`<div class="sheet-emo">${E("bell", 60)}</div><h2 id="sheetTitle">Notifications need the app</h2><p class="mut">On iPhone, alerts work once CSQ is on your Home Screen. Add it, open it from the icon, then turn notifications on.</p><button class="btn btn-teal btn-block" data-act="install" style="margin-top:14px">Show me how</button>`);
+      return;
+    }
+    if (!nxSupported()) { toast("This browser doesn't support notifications"); return; }
+    if (nxPerm() === "denied") {
+      openSheet(`<div class="sheet-emo">${E("bell", 60)}</div><h2 id="sheetTitle">Notifications are blocked</h2><p class="mut">Turn them back on in your phone's settings for CSQ (or this site's settings in your browser), then come back here.</p><button class="btn btn-ghost btn-block" data-act="close" style="margin-top:14px">OK</button>`);
+      return;
+    }
+    openSheet(`<div class="sheet-emo">${E("bell", 64)}</div><h2 id="sheetTitle">Never miss a game</h2><p class="mut">${why || "Get a reminder before events you're going to, alerts when tickets go on sale, and your daily quiz."}</p>
+      <ul class="how" style="margin:14px 0">
+        <li>${E("admission-tickets", 30)}<div><b>Event reminders</b><span>The day before, with check-in for +${D.earn.checkin} QP.</span></div></li>
+        <li>${E("trophy", 30)}<div><b>League alerts</b><span>Fixtures and results for leagues you follow.</span></div></li>
+        <li>${E("light-bulb", 30)}<div><b>Daily quiz</b><span>One question a day, +${D.earn.quiz} QP.</span></div></li>
+      </ul>
+      <button class="btn btn-gold btn-block" data-act="nx-enable">${ic("bell")} Turn on notifications</button>
+      <button class="btn btn-ghost btn-block" data-act="close" style="margin-top:10px">Not now</button>`);
+  };
+  const nxEnable = async () => {
+    const r = await Notification.requestPermission().catch(() => "denied");
+    S.notifAsked = true; save(); closeSheet(); render(true);
+    if (r === "granted") { await notify("You're all set", "We'll remind you before your events and when tickets go on sale.", { tag: "welcome", url: "./#me" }); toast("Notifications on"); }
+    else toast("Notifications stay off. You can turn them on in Me → Alerts.");
+  };
+  const remindFor = e => {
+    if (!S.alerts.events) return;
+    schedule(8, { title: (e.d === 0 ? "Today" : e.d === 1 ? "Tomorrow" : dayLabel(e.d)) + ": " + e.title, body: `${e.time} at ${e.venue}. Check in on the day for +${D.earn.checkin} QP.`, tag: "ev-" + e.id, url: "./#event/" + e.id, eventId: e.id,
+      actions: [{ action: "tickets", title: "View event" }, { action: "checkin", title: "Check in" }] });
+  };
+
   /* ---------- actions ---------- */
   document.addEventListener("click", e => {
     const a = e.target.closest("[data-act]"); if (!a) return;
     const act = a.dataset.act, id = a.dataset.id;
     if (act === "close") { closeSheet(); return; }
-    if (act === "welcome-go") { S.welcomed = true; save(); closeSheet(); render(true); return; }
+    if (act === "welcome-go") { S.welcomed = true; save(); closeSheet(); render(true); if (nxPerm() === "default") setTimeout(() => nxSheet(), 400); return; }
     if (a.closest("#sheet") && sheetHandlers && !["close"].includes(act)) { sheetHandlers(a); if (["q+", "q-", "pay", "size", "order", "doreserve"].includes(act)) return; }
     switch (act) {
       case "going": {
         const i = S.going.indexOf(id);
         if (i > -1) { S.going.splice(i, 1); toast("Removed from your plans"); }
-        else { S.going.push(id); toast("Added to your plans. We'll remind you."); }
+        else {
+          S.going.push(id);
+          if (nxPerm() === "granted") { remindFor(ev(id)); toast("Added to your plans. Reminder set (demo: arrives in a few seconds)"); }
+          else { toast("Added to your plans"); if (!S.notifAsked) setTimeout(() => nxSheet("Want a reminder before " + ev(id).title + "?"), 500); }
+        }
         save(); render(true); break;
       }
       case "buy": buySheet(id); break;
@@ -523,7 +591,7 @@
         break;
       }
       case "lgtab": lgTab[id] = a.dataset.k; render(true); break;
-      case "follow": { const i = S.follow.indexOf(id); if (i > -1) S.follow.splice(i, 1); else { S.follow.push(id); toast("Following. You'll get fixture and result alerts."); } save(); render(true); break; }
+      case "follow": { const i = S.follow.indexOf(id); if (i > -1) S.follow.splice(i, 1); else { S.follow.push(id); const l = lg(id), f = l && l.fixtures[0]; if (nxPerm() === "granted" && f && S.alerts.leagues) { schedule(8, { title: l.name, body: `Next up: ${f.h} vs ${f.a}, ${fmtWhen(f.at)}.`, tag: "lg-" + id, url: "./#league/" + id }); toast("Following. Fixture alert on the way (demo)"); } else toast("Following. You'll get fixture and result alerts."); } save(); render(true); break; }
       case "redeem": {
         const v = D.vault.find(x => x.id === id);
         if (S.balance < v.qp) { toast(`You need ${(v.qp - S.balance).toLocaleString()} more QP for this one.`); break; }
@@ -546,12 +614,17 @@
       case "lockersport": S.lockerSport = a.dataset.s; save(); render(true); break;
       case "watch": { const e = ev(id), where = e.stream === "youtube" ? "YouTube" : e.stream === "tiktok" ? "TikTok" : e.stream; openSheet(`<div class="sheet-emo">${E("television", 60)}</div><h2 id="sheetTitle">Live on ${esc(where)}</h2><p class="mut">The organizer streams <b>${esc(e.title)}</b> on ${esc(where)}. CSQ opens the stream when it goes live.</p><button class="btn btn-cta btn-block" data-act="close" style="margin-top:14px">Remind me when it's live</button>`); break; }
       case "badge": toast((a.dataset.on === "true" ? "Earned: " : "To unlock: ") + a.dataset.t); break;
-      case "notify": { S.notify = S.notify || []; if (!S.notify.includes(id)) { S.notify.push(id); toast("We'll let you know when tickets go on sale"); } save(); render(true); break; }
+      case "notify": { S.notify = S.notify || []; if (!S.notify.includes(id)) { S.notify.push(id); if (nxPerm() === "granted") { const e = ev(id); schedule(10, { title: "Ticket alert: " + e.title, body: "Sample alert. This is how you'll hear the moment tickets go on sale.", tag: "tix-" + id, url: "./#event/" + id, eventId: id }); toast("Ticket alert set (demo: sample arrives in a few seconds)"); } else { toast("We'll let you know when tickets go on sale"); if (!S.notifAsked) setTimeout(() => nxSheet("Want an alert the moment tickets go on sale?"), 500); } } save(); render(true); break; }
       case "install": installSheet(); break;
       case "install-dismiss": S.installDismissed = true; save(); render(true); break;
       case "like": { const n = +id, i = S.likes.indexOf(n); if (i > -1) S.likes.splice(i, 1); else S.likes.push(n); save(); render(true); break; }
       case "replyp": threadSheet(+id || id); break;
-      case "alert": S.alerts[a.dataset.k] = !S.alerts[a.dataset.k]; a.setAttribute("aria-checked", S.alerts[a.dataset.k]); save(); break;
+      case "alert": S.alerts[a.dataset.k] = !S.alerts[a.dataset.k]; a.setAttribute("aria-checked", S.alerts[a.dataset.k]); save();
+        if (a.dataset.k === "quiz" && S.alerts.quiz && nxPerm() === "granted") schedule(6, { title: "Your daily quiz is ready", body: `One question, +${D.earn.quiz} QP. Keep your streak going.`, tag: "quiz", url: "./#home" });
+        break;
+      case "nx-enable": nxEnable(); break;
+      case "nx-ask": nxSheet(); break;
+      case "nx-test": if (nxPerm() !== "granted") { nxSheet(); break; } { const e = D.events.find(x => x.d >= 1) || D.events[0]; schedule(3, { title: "Tomorrow: " + e.title, body: `${e.time} at ${e.venue}. Check in on the day for +${D.earn.checkin} QP.`, tag: "test", url: "./#event/" + e.id, eventId: e.id, actions: [{ action: "tickets", title: "View event" }, { action: "checkin", title: "Check in" }] }); toast("Sample alert in 3 seconds. Lock your phone to see it."); } break;
       case "editprofile": formSheet("Edit profile", "How other fans see you.", [["name", "Display name", "text", S.name], ["handle", "Username", "text", S.handle], ["parish", "Parish / city", "text", S.parish]], "Save", v => { if (v.name) S.name = v.name; if (v.handle) S.handle = v.handle.replace(/[^a-z0-9_]/gi, "").toLowerCase() || S.handle; if (v.parish) S.parish = v.parish; save(); render(true); toast("Profile saved"); }); break;
       case "invite": { const link = "https://caribbeansportsquest.com/join?ref=" + S.handle; try { navigator.clipboard.writeText(link); } catch {} toast("Invite link copied"); break; }
       case "reset": S = fresh(); save(); syncTop(); toast("Demo reset"); location.hash = "#home"; render(); break;
@@ -574,7 +647,9 @@
   const TABS = [["home", "home", "Home"], ["events", "cal", "Events"], ["leagues", "trophy", "Leagues"], ["rewards", "gift", "Rewards"], ["me", "user", "Me"]];
   const tabFor = { home: "home", events: "events", event: "events", leagues: "leagues", league: "leagues", rewards: "rewards", me: "me", travel: "home", opps: "home", locker: "home", pulse: "home" };
   function render(keepScroll) {
-    const [route, arg] = (location.hash.slice(1) || "home").split("/");
+    let [route, arg] = (location.hash.slice(1) || "home").split("/");
+    const wantCheckin = arg && arg.includes("checkin=1"); if (arg) arg = arg.split("?")[0];
+    if (wantCheckin && route === "event") { const e = ev(arg); if (e && e.d === 0 && !S.checkins.includes(e.id)) setTimeout(() => { S.checkins.push(e.id); save(); earn(D.earn.checkin, "Checked in: " + e.title); render(true); }, 300); else if (e && e.d !== 0) setTimeout(() => toast("Check-in opens on the day of the event"), 300); history.replaceState(null, "", "#event/" + arg); }
     const fn = R[route] || R.home;
     const y = view.scrollTop;
     view.innerHTML = fn(arg);
@@ -585,6 +660,6 @@
   }
   window.addEventListener("hashchange", () => { if (!sheet.hidden) closeSheet(); render(); });
   $("#bellBtn").insertAdjacentHTML("afterbegin", ic("bell"));
-  syncTop(); render();
+  syncTop(); render(); setBadge();
   if (!S.welcomed) setTimeout(welcomeSheet, 450);
 })();
