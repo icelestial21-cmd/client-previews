@@ -1,0 +1,3 @@
+document.addEventListener("DOMContentLoaded",()=>{const n=document.querySelector(".nav"),b=document.querySelector(".burger");b&&b.addEventListener("click",()=>{const o=n.classList.toggle("open");b.setAttribute("aria-expanded",o)});
+document.querySelectorAll(".chips button").forEach(c=>c.addEventListener("click",()=>{document.querySelectorAll(".chips button").forEach(x=>x.classList.toggle("on",x===c));const f=c.dataset.f;document.querySelectorAll(".nc").forEach(a=>a.hidden=!(f==="All"||a.dataset.cat===f))}));
+document.querySelectorAll("form[data-demo]").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();f.querySelector(".ok").hidden=false;f.querySelector(".ok").scrollIntoView({block:"nearest",behavior:"smooth"})}));});
