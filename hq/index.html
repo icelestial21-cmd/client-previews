@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iCelestial HQ</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#261A66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="iC HQ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- Lock screen -->
+<section id="lock" class="lock">
+  <div class="lock-card">
+    <img src="mark.png" alt="" class="lock-mark" width="72" height="72">
+    <h1>iCelestial HQ</h1>
+    <p class="muted">Enter your passcode to open the dashboard.</p>
+    <form id="lockForm" autocomplete="off">
+      <label for="pass" class="sr">Passcode</label>
+      <input id="pass" type="password" inputmode="text" placeholder="Passcode" autocomplete="current-password" required>
+      <label class="remember"><input type="checkbox" id="remember" checked> Remember on this device</label>
+      <button type="submit" id="unlockBtn">Unlock</button>
+      <p id="lockErr" class="err" role="alert"></p>
+    </form>
+    <p class="tiny muted">Data is encrypted. Nothing shows without the passcode.</p>
+  </div>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-row">
+      <img src="logo.png" alt="iCelestial" class="logo" height="34">
+      <div class="top-actions">
+        <button id="refreshBtn" class="ghost" title="Reload latest data">Reload</button>
+        <button id="lockBtn" class="ghost" title="Lock">Lock</button>
+      </div>
+    </div>
+    <div class="top-row second">
+      <div>
+        <h1 class="title">Command Center</h1>
+        <p id="periodLabel" class="sub"></p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Period">
+        <button role="tab" data-p="month">Month</button>
+        <button role="tab" data-p="quarter" aria-selected="true">Quarter</button>
+        <button role="tab" data-p="year">Year</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" id="kpis"></section>
+
+    <section class="grid two">
+      <article class="card">
+        <div class="card-head"><h2>Invoiced vs collected</h2><span class="muted" id="trendLabel"></span></div>
+        <div id="trend" class="trend"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>Pipeline by stage</h2><span class="muted">All open deals</span></div>
+        <div id="funnel"></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Deals</h2>
+        <div class="filters" id="dealFilters"></div>
+      </div>
+      <div class="table-wrap"><table class="deals" id="dealsTable"></table></div>
+      <p class="tiny muted">Edit deals and log payments in the <a id="ledgerLink" target="_blank" rel="noopener">pipeline &amp; billing sheet</a>. Changes show after the next morning refresh.</p>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <div class="card-head"><h2>Email</h2><span class="muted" id="emailLabel"></span></div>
+        <div id="email"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>Needs a reply</h2><span class="muted">Clients &amp; leads</span></div>
+        <ul id="needs" class="list"></ul>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <div class="card-head"><h2>Spending</h2><span class="muted" id="spendLabel"></span></div>
+        <div id="spend"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>Notes</h2></div>
+        <ul id="notes" class="list notes"></ul>
+      </article>
+    </section>
+
+    <footer class="foot tiny muted" id="foot"></footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

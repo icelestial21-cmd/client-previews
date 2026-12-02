@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "pub": {
+  "key_ops": [],
+  "ext": true,
+  "kty": "EC",
+  "x": "bJZAw9V8gu8K_qxrLqZk10YzGNaMpdIauImdhtyh8gA",
+  "y": "bQZRbKTkTjC1OcSMoxwixgMO_w4dabIPqqvj_xcYbL4",
+  "crv": "P-256"
+ },
+ "kdf": {
+  "salt": "Ug+FrMY0FDzxJttyKNFYog==",
+  "iterations": 600000
+ },
+ "wrapped": {
+  "iv": "x/PjLuKznNWEIxEm",
+  "ct": "8ovWv8ZmDXsqa4HRo/aqvAW5hS2pSt13B/O5VedSRtyq2OBZ6rBEC/oV+48MCoKEO0TI00/hdc7VPYUM5VygJBhvd7esIVkgyioziD+ZmAbkgZpdMKQTvVTlyKY71U835He9TDChY4nD+O12cbjTliPYy0WNGq7mo+uR+2XqaL0P/nCI2mNk6eNUuUKqaWIaxgS29x/833XUhA=="
+ }
+}
