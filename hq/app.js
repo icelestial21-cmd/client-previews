@@ -86,6 +86,8 @@
     };
   }
   const inP = (d, p) => d && d >= p.s && d <= p.e;
+  // Billing month (YYYY-MM) from the sheet decides which period an invoice counts in; falls back to the invoice date.
+  const bm = (x) => (x.billingMonth ? x.billingMonth + '-01' : x.date);
 
   /* ---------- helpers ---------- */
   const J = (n) => 'J$' + Math.round(n || 0).toLocaleString('en-US');
@@ -108,12 +110,17 @@
     const deals = d.deals.map((x) => ({ ...x, value: num(x.value), paid: num(x.paid), deposit: num(x.deposit) }));
     const payments = (d.payments || []).map((x) => ({ ...x, amount: num(x.amount) }));
     const expenses = (d.expenses || []).map((x) => ({ ...x, amount: num(x.amount) }));
-    const paidByClient = {};
-    payments.forEach((x) => { paidByClient[x.client] = (paidByClient[x.client] || 0) + x.amount; });
-    deals.forEach((x) => { x.paidTotal = Math.max(x.paid, paidByClient[x.client] || 0); });
+    // Match each payment to a deal by invoice number; otherwise by client when that client has only one billed deal.
+    const logged = new Map();
+    payments.forEach((pm) => {
+      let deal = pm.invoice ? deals.find((x) => x.invoice && String(x.invoice) === String(pm.invoice)) : null;
+      if (!deal) { const c = deals.filter((x) => x.client === pm.client && BILLED.has(x.stage)); if (c.length === 1) deal = c[0]; }
+      if (deal) logged.set(deal, (logged.get(deal) || 0) + pm.amount);
+    });
+    deals.forEach((x) => { x.paidTotal = Math.max(x.paid, logged.get(x) || 0); });
 
-    const invoiced = deals.filter((x) => BILLED.has(x.stage) && x.invoice && inP(x.date, p)).reduce((a, x) => a + x.value, 0);
-    const invoicedN = deals.filter((x) => BILLED.has(x.stage) && x.invoice && inP(x.date, p)).length;
+    const invoiced = deals.filter((x) => BILLED.has(x.stage) && inP(bm(x), p)).reduce((a, x) => a + x.value, 0);
+    const invoicedN = deals.filter((x) => BILLED.has(x.stage) && inP(bm(x), p)).length;
     const collected = payments.filter((x) => inP(x.date, p)).reduce((a, x) => a + x.amount, 0);
     const outstanding = deals.filter((x) => BILLED.has(x.stage)).reduce((a, x) => a + Math.max(0, x.value - x.paidTotal), 0);
     const depositsDue = deals.filter((x) => x.stage === 'Invoiced - deposit due').reduce((a, x) => a + Math.max(0, (x.deposit || x.value) - x.paidTotal), 0);
@@ -150,7 +157,7 @@
   function renderTrend(deals, payments, P, p) {
     const months = []; for (let i = 0; i < 12; i++) { const dt = new Date(P.fyStartY, 3 + i, 1); months.push({ k: iso(dt).slice(0, 7), l: MON[dt.getMonth()], inv: 0, col: 0 }); }
     const idx = Object.fromEntries(months.map((m, i) => [m.k, i]));
-    deals.forEach((x) => { if (BILLED.has(x.stage) && x.invoice && x.date && idx[x.date.slice(0, 7)] != null) months[idx[x.date.slice(0, 7)]].inv += x.value; });
+    deals.forEach((x) => { const k = (bm(x) || '').slice(0, 7); if (BILLED.has(x.stage) && idx[k] != null) months[idx[k]].inv += x.value; });
     payments.forEach((x) => { if (x.date && idx[x.date.slice(0, 7)] != null) months[idx[x.date.slice(0, 7)]].col += x.amount; });
     const max = Math.max(1, ...months.map((m) => Math.max(m.inv, m.col)));
     const W = 600, H = 210, padB = 26, padT = 14, bw = W / 12;
@@ -178,11 +185,11 @@
     const F = { all: 'All', period: 'This ' + PERIOD, invoiced: 'Awaiting payment', proposals: 'Proposals & leads', paid: 'Paid' };
     $('#dealFilters').innerHTML = Object.entries(F).map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${DEAL_FILTER === k}">${l}</button>`).join('');
     let rows = deals.slice();
-    if (DEAL_FILTER === 'period') rows = rows.filter((x) => inP(x.date, p));
+    if (DEAL_FILTER === 'period') rows = rows.filter((x) => inP(bm(x), p));
     if (DEAL_FILTER === 'invoiced') rows = rows.filter((x) => ['Invoiced - deposit due', 'In build', 'Balance due'].includes(x.stage));
     if (DEAL_FILTER === 'proposals') rows = rows.filter((x) => ['Lead', 'Proposal sent'].includes(x.stage));
     if (DEAL_FILTER === 'paid') rows = rows.filter((x) => x.stage === 'Paid in full');
-    rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    rows.sort((a, b) => (bm(b) || '').localeCompare(bm(a) || '') || (b.value || 0) - (a.value || 0));
     const head = '<thead><tr><th>Client</th><th>Stage</th><th class="num">Value</th><th class="num sm-hide">Paid</th><th class="num sm-hide">Balance</th><th class="sm-hide">Date</th><th class="sm-hide">Next step</th></tr></thead>';
     const body = rows.map((x) => `<tr><td><div class="client">${esc(x.client)}</div><div class="proj">${esc(x.project)}${x.invoice ? ' · ' + esc(x.invoice) : ''}</div><div class="proj sm-only">${esc(x.date || '')}${x.next ? ' · ' + esc(x.next) : ''}</div>${/check/i.test(x.notes || '') ? `<div class="flag">${esc(x.notes)}</div>` : ''}</td><td><span class="pill ${PILL[x.stage] || 'lead'}">${esc(x.stage === 'Invoiced - deposit due' ? 'Deposit due' : x.stage)}</span></td><td class="num">${x.value ? J(x.value) : '—'}</td><td class="num sm-hide">${x.paidTotal ? J(x.paidTotal) : '—'}</td><td class="num sm-hide">${x.value ? J(Math.max(0, x.value - x.paidTotal)) : '—'}</td><td class="sm-hide">${esc(x.date || '')}</td><td class="sm-hide">${esc(x.next || '')}</td></tr>`).join('');
     $('#dealsTable').innerHTML = head + '<tbody>' + (body || '<tr><td colspan="7" class="empty">No deals in this view.</td></tr>') + '</tbody>';

@@ -4,7 +4,7 @@ Financial year runs April–March (Q1 Apr–Jun, Q2 Jul–Sep, Q3 Oct–Dec, Q4 
 Periods for counts: `month` = 1st of this month → today; `quarter` = start of this FY quarter → today; `year` = 1 April of this FY → today.
 
 ## 1. Ledger (Google Sheets, id `10MJ1Z6aukpZBfIELayfpbooA9sbLYGzynX5vvovAxl4`)
-- `Deals!A2:K` → `deals[]`: client, project, value, stage, invoice, date, deposit, paid, expectedClose, next, notes (numbers as numbers, blanks as null).
+- `Deals!A2:L` → `deals[]`: client, project, value, stage, invoice, date, deposit, paid, expectedClose, next, notes, billingMonth (numbers as numbers, blanks as null). billingMonth (YYYY-MM) decides which month an invoice counts in.
 - `Payments!A2:E` → `payments[]`: date, client, amount, invoice, notes.
 - `Expenses!A2:E` → `expenses[]`: date, vendor, amount, category, notes.
 
