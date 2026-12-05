@@ -1,4 +1,4 @@
-# Consult Gem — app preview (v0.2)
+# Consult Gem — app preview (v0.3)
 
 Expert-consultation platform from the iCelestial group (SaaS line). Mission: democratize access to expert consultation services.
 
@@ -22,6 +22,8 @@ Launch scope follows the Nov 2026 Consult Gem profile: expert booking, video cal
 
 ## Placeholders
 
+- **Photos (v0.3):** expert portraits and webinar covers are Unsplash placeholders, hotlinked from images.unsplash.com as the Unsplash API guidelines require, with photographer credit on each profile and an Unsplash credit in the footer. Replace with real expert headshots before launch. If an image fails, the slot falls back to the gem colour and initials.
+
 - All experts, rates, webinars and seat counts are **sample content**, labelled on the page.
 - No reviews or testimonials are shown; the profile says reviews appear after real sessions.
 - Payments: "Preview: no payment is taken" (PayPal is the group's planned processor).
@@ -44,3 +46,22 @@ python3 -m http.server 8000
 Single file (`index.html`) plus `assets/`. No build step.
 
 A product by iCelestial · Secured by AegisSphere
+
+## Photo credits (Unsplash)
+
+| Slot | Photographer |
+|---|---|
+| Marcia Lewis | alex starnes |
+| Andre Reid | Ilias Chebbi |
+| Simone Campbell | Etty Fidele |
+| Devon Thompson | Olawale Munna |
+| Kerry-Ann Grant | Jeffery Erhunse |
+| Ravi Persaud | Kamal Dharma Teja Dasari |
+| Claudette Brown | Kevin Wright |
+| Jordan Williams | McFollis |
+| Webinar: pricing | Christiann Koepke |
+| Workshop: cash flow | Jakub Żerdzicki |
+| Webinar: registering | Cytonn Photography |
+| Workshop: Meta ads | Julian |
+| Webinar: contractor or employee | Cytonn Photography |
+| Workshop: automation | Luke Southern |

@@ -171,8 +171,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .vwin{position:absolute;left:40px;top:40px;right:-40px;bottom:-40px;border-radius:14px;background:#1C1B19;box-shadow:0 20px 40px -16px rgba(0,0,0,.35)}
 .vfeed{position:absolute;left:16px;top:16px;right:56px;bottom:116px;border-radius:10px;background:linear-gradient(160deg,#2C3B36,#1F2724);display:grid;place-items:center}
 .av{border-radius:50%;color:#fff;font-weight:600;display:grid;place-items:center;flex:none}
-.vself{position:absolute;right:14px;top:14px;width:110px;height:72px;border-radius:8px;background:#3A4642;border:2px solid #1C1B19}
-.vname{position:absolute;left:14px;bottom:12px;font-size:12px;color:#E8E6E0;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:6px}
+.vself{z-index:2;position:absolute;right:14px;top:14px;width:110px;height:72px;border-radius:8px;background:#3A4642;border:2px solid #1C1B19}
+.vname{z-index:2;position:absolute;left:14px;bottom:12px;font-size:12px;color:#E8E6E0;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:6px}
 .vctl{position:absolute;left:0;right:40px;bottom:58px;display:flex;justify-content:center;gap:12px}
 .vctl span{width:40px;height:40px;border-radius:50%;background:#34332F}.vctl span.end{width:56px;border-radius:20px;background:#C8361E}
 </style>
@@ -186,7 +186,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <li><b>3</b><div><strong>Meet on video</strong><p>Join from your browser. Nothing to install, and your notes stay with the booking.</p></div></li>
 </ol>
 </div>
-<div class="vstage" aria-hidden="true"><div class="vwin"><div class="vfeed"><div class="av" style="width:84px;height:84px;font-size:26px;background:#0F7A5C">ML</div><div class="vself"></div><div class="vname">Marcia Lewis, CPA</div></div><div class="vctl"><span></span><span></span><span class="end"></span></div></div></div>
+<div class="vstage" aria-hidden="true"><div class="vwin"><div class="vfeed"><img class="ph" style="border-radius:10px;object-position:50% 20%" src="https://images.unsplash.com/photo-1611432579402-7037e3e2c1e4?ixlib=rb-4.1.0&w=900&h=600&fit=crop&crop=faces&auto=format&q=70" alt="" loading="lazy" onerror="this.remove()"><div class="av" style="width:84px;height:84px;font-size:26px;background:#0F7A5C">ML</div><div class="vself"></div><div class="vname">Marcia Lewis, CPA</div></div><div class="vctl"><span></span><span></span><span class="end"></span></div></div></div>
 </div>
 
 <div class="wrap sec">
@@ -225,10 +225,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:20px}
 .card{position:relative;display:flex;flex-direction:column;text-decoration:none;border-radius:24px;overflow:hidden;background:var(--card);border:1px solid var(--line);transition:transform .26s cubic-bezier(.165,.84,.44,1),box-shadow .26s}
 .card:hover{transform:translateY(-3px);box-shadow:0 18px 30px -18px rgba(0,0,0,.3)}
-.portrait{position:relative;aspect-ratio:4/3.4;display:grid;place-items:center;color:#F3EEE6}
+.portrait{position:relative;overflow:hidden;aspect-ratio:4/3.4;display:grid;place-items:center;color:#F3EEE6}
 .portrait .facet{position:absolute;width:62%;opacity:.13;right:-12%;bottom:-18%}
 .portrait .av{width:92px;height:92px;font-size:30px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
-.portrait .stamp{position:absolute;left:14px;bottom:14px}
+.portrait .stamp{position:absolute;left:14px;bottom:14px;z-index:2}
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.portrait .ph{object-position:50% 25%}
+.portrait:has(.ph)::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 55%,rgba(0,0,0,.45))}
+.av{position:relative;overflow:hidden}.av .ph{border-radius:50%}
+.wcard .cover{position:relative;margin:-24px -24px 4px;aspect-ratio:16/8;border-radius:24px 24px 0 0;overflow:hidden}
+.credit{font-size:12px;color:var(--soft)}.credit a{color:inherit}
 .card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
 .card .nm{font-family:Outfit,sans-serif;font-weight:600;font-size:18px;letter-spacing:-.015em}
 .card .ti{font-size:14px;color:var(--muted)}
@@ -250,7 +256,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 </div>
 <div class="pills" id="cats" style="margin-top:16px" role="tablist" aria-label="Topics"></div>
 </div>
-<p class="sample">Sample experts for this preview. Names, rates and backgrounds are placeholders until real experts are onboarded.</p>
+<p class="sample">Sample experts for this preview. Names, rates, backgrounds and photos (from Unsplash) are placeholders until real experts are onboarded.</p>
 <div class="egrid" id="egrid"></div>
 <div style="height:96px"></div>
 </div>
@@ -261,7 +267,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;color:var(--muted);margin:28px 0 20px}
 .prof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:"card book" "about book";grid-template-rows:auto 1fr;gap:16px 24px;align-items:start}
 .pcard{border-radius:28px;overflow:hidden;color:#F3EEE6;position:relative;padding:28px}
-.pcard .av{width:84px;height:84px;font-size:28px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.pcard .av{width:112px;height:112px;font-size:34px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .pcard h1{margin-top:18px;font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.025em;line-height:1.1}
 .pcard .t{opacity:.85;margin-top:6px}
 .pcard ul{margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px}
@@ -330,8 +336,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;min-height:420px}
 .feed{position:relative;border-radius:18px;background:radial-gradient(80% 70% at 50% 40%,#2C3B36,#171D1B);display:grid;place-items:center;overflow:hidden}
 .feed .av{width:120px;height:120px;font-size:38px}
-.feed .tag{position:absolute;left:16px;bottom:16px;font-size:13px;background:rgba(0,0,0,.4);padding:6px 10px;border-radius:8px}
-.self{position:absolute;right:16px;top:16px;width:min(30%,200px);aspect-ratio:16/10;border-radius:12px;background:#33403B;border:2px solid #121210;display:grid;place-items:center;font-size:12px;color:#B9C4BF}
+.feed .tag{z-index:2;position:absolute;left:16px;bottom:16px;font-size:13px;background:rgba(0,0,0,.4);padding:6px 10px;border-radius:8px}
+.self{z-index:2;position:absolute;right:16px;top:16px;width:min(30%,200px);aspect-ratio:16/10;border-radius:12px;background:#33403B;border:2px solid #121210;display:grid;place-items:center;font-size:12px;color:#B9C4BF}
 .notes{border-radius:18px;background:#1C1C19;padding:16px;display:flex;flex-direction:column;gap:10px}
 .notes textarea{flex:1;min-height:200px;border-radius:12px;border:1px solid #33322D;background:#121210;color:#EDEAE3;padding:12px;font-size:15px;resize:none}
 .ctl{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -361,7 +367,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <p>Webinars are talks with live Q&amp;A. Workshops are smaller, hands-on and capped so everyone gets time with the host.</p>
 <div class="pills" id="wtabs" style="margin-top:20px"></div>
 </div>
-<p class="sample">Sample sessions for this preview.</p>
+<p class="sample">Sample sessions for this preview. Cover photos from Unsplash.</p>
 <div class="wgrid" id="wgrid" style="margin-top:12px"></div>
 <div style="height:96px"></div>
 </div>
@@ -487,14 +493,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dlg .panel{max-width:420px;padding:24px}
 </style>
 <footer class="foot"><div class="wrap">
-<div><b>Consult Gem</b><div style="margin-top:6px">A product by iCelestial · © 2026</div><div style="margin-top:6px">Secured by AegisSphere</div></div>
+<div><b>Consult Gem</b><div style="margin-top:6px">A product by iCelestial · © 2026</div><div style="margin-top:6px">Secured by AegisSphere</div><div style="margin-top:6px" class="credit">Placeholder photos from <a href="https://unsplash.com/?utm_source=consult_gem_preview&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></div></div>
 <div style="display:flex;gap:48px;flex-wrap:wrap">
 <nav><span>Product</span><a href="#experts">Find an expert</a><a href="#webinars">Webinars</a><a href="#apply">For experts</a></nav>
 <nav><span>Company</span><a href="https://icelestial.com">iCelestial</a><a href="mailto:info@icelestial.com">info@icelestial.com</a><a href="#home">Privacy (coming soon)</a></nav>
 </div>
 </div></footer>
 
-<div class="fixed prev">Preview · v0.2</div>
+<div class="fixed prev">Preview · v0.3</div>
 <a class="fixed wa" href="https://wa.me/18764876913?text=Feedback%20on%20the%20Consult%20Gem%20preview%3A%20" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>Send feedback</a>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="panel raised"><h3 id="dlgT" style="font-size:20px"></h3><p id="dlgP" style="color:var(--muted);margin:8px 0 0"></p><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px"><button class="btn s sm" id="dlgNo">Keep it</button><button class="btn p sm" id="dlgYes">Cancel booking</button></div></div></div>
@@ -555,7 +561,26 @@ const WEB=[
 let bookings=store.get('bookings',[]), seats=store.get('seats',[]);
 const save=()=>{store.set('bookings',bookings);store.set('seats',seats)};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove('on'),2600)};
-const avatar=(e,size)=>`<div class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size/3)}px;background:${CATS[e.cat].bg}">${esc(e.ini)}</div>`;
+/* Placeholder photos: Unsplash (hotlinked per Unsplash API guidelines). Swap for real expert photos at launch. */
+const PHOTOS={
+ marcia:{u:'https://images.unsplash.com/photo-1611432579402-7037e3e2c1e4?ixlib=rb-4.1.0',by:'alex starnes',user:'alexstarnes'},
+ andre:{u:'https://images.unsplash.com/photo-1586232902955-df204f34b36e?ixlib=rb-4.1.0',by:'Ilias Chebbi',user:'ilias_cgb'},
+ simone:{u:'https://images.unsplash.com/photo-1563132337-f159f484226c?ixlib=rb-4.1.0',by:'Etty Fidele',user:'fideletty'},
+ devon:{u:'https://images.unsplash.com/photo-1642257859842-c95f9fa8121d?ixlib=rb-4.1.0',by:'Olawale Munna',user:'shattathecreator'},
+ kerry:{u:'https://images.unsplash.com/photo-1589156191108-c762ff4b96ab?ixlib=rb-4.1.0',by:'Jeffery Erhunse',user:'j_erhunse'},
+ ravi:{u:'https://images.unsplash.com/photo-1778692258270-bc0e80e975c0?ixlib=rb-4.1.0',by:'Kamal Dharma Teja Dasari',user:'dharma632'},
+ claudette:{u:'https://images.unsplash.com/photo-1739740624404-a718b1cd927a?ixlib=rb-4.1.0',by:'Kevin Wright',user:'storywright'},
+ jordan:{u:'https://images.unsplash.com/photo-1784651988955-06615101bb6a?ixlib=rb-4.1.0',by:'McFollis',user:'thisismcfollis'},
+ w1:{u:'https://images.unsplash.com/photo-1556741533-6e6a62bd8b49?ixlib=rb-4.1.0',by:'Christiann Koepke',user:'christiannkoepke'},
+ w2:{u:'https://images.unsplash.com/photo-1707902665498-a202981fb5ac?ixlib=rb-4.1.0',by:'Jakub Żerdzicki',user:'jakubzerdzicki'},
+ w3:{u:'https://images.unsplash.com/photo-1521791055366-0d553872125f?ixlib=rb-4.1.0',by:'Cytonn Photography',user:'cytonn_photography'},
+ w4:{u:'https://images.unsplash.com/photo-1690883793939-f8cca2f28ee0?ixlib=rb-4.1.0',by:'Julian',user:'julianchrist'},
+ w5:{u:'https://images.unsplash.com/photo-1521791136064-7986c2920216?ixlib=rb-4.1.0',by:'Cytonn Photography',user:'cytonn_photography'},
+ w6:{u:'https://images.unsplash.com/photo-1602016736566-7ed6a58894bd?ixlib=rb-4.1.0',by:'Luke Southern',user:'lukesouthern'}};
+const UTM='?utm_source=consult_gem_preview&utm_medium=referral';
+const credit=id=>{const p=PHOTOS[id];return p?`<span class="credit">Photo: <a href="https://unsplash.com/@${esc(p.user)}${UTM}" target="_blank" rel="noopener">${esc(p.by)}</a> on <a href="https://unsplash.com/${UTM}" target="_blank" rel="noopener">Unsplash</a></span>`:''};
+const pimg=(id,w,h,cls='ph')=>{const p=PHOTOS[id];if(!p)return '';const q=`${p.u}${p.u.includes('?')?'&':'?'}w=${w}${h?'&h='+h:''}&fit=crop&crop=faces&auto=format&q=70`;return `<img class="${cls}" src="${esc(q)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`};
+const avatar=(e,size)=>`<div class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size/3)}px;background:${CATS[e.cat].bg}">${esc(e.ini)}${pimg(e.id,size*2,size*2)}</div>`;
 
 /* ---------- HOME ---------- */
 $('#sug').innerHTML=['Pricing','Cash flow','Register a company','First hire','Meta ads'].map(s=>`<button type="button">${esc(s)}</button>`).join('');
@@ -580,7 +605,7 @@ function renderExperts(){
  let list=EXPERTS.map(e=>{const hay=(e.name+' '+e.title+' '+CATS[e.cat].n+' '+e.helps.join(' ')+' '+e.bio).toLowerCase();return {e,score:words.reduce((s,w)=>s+(hay.includes(w)?1:0),0)}})
   .filter(x=>(state.cat==='all'||x.e.cat===state.cat)&&(!words.length||x.score>0));
  const s=state.sort;list.sort((a,b)=>s==='lo'?a.e.rate-b.e.rate:s==='hi'?b.e.rate-a.e.rate:s==='az'?a.e.name.localeCompare(b.e.name):b.score-a.score);
- $('#egrid').innerHTML=list.length?list.map(({e})=>`<a class="card" href="#expert-${e.id}"><div class="portrait" style="background:${gemBg(e.cat)}">${FACET}<div class="av">${esc(e.ini)}</div><span class="stamp">${esc(CATS[e.cat].gem)}</span></div><div class="body"><span class="nm">${esc(e.name)}</span><span class="ti">${esc(e.title)}</span><div class="row"><span class="quiet">${e.yrs} yrs · ${esc(e.langs)}</span><span class="price">${money(e.rate)} <span class="quiet" style="font-weight:400">/ 30 min</span></span></div></div></a>`).join('')
+ $('#egrid').innerHTML=list.length?list.map(({e})=>`<a class="card" href="#expert-${e.id}"><div class="portrait" style="background:${gemBg(e.cat)}">${FACET}<div class="av">${esc(e.ini)}</div>${pimg(e.id,600,510)}<span class="stamp">${esc(CATS[e.cat].gem)}</span></div><div class="body"><span class="nm">${esc(e.name)}</span><span class="ti">${esc(e.title)}</span><div class="row"><span class="quiet">${e.yrs} yrs · ${esc(e.langs)}</span><span class="price">${money(e.rate)} <span class="quiet" style="font-weight:400">/ 30 min</span></span></div></div></a>`).join('')
   :`<div class="empty" style="grid-column:1/-1"><img src="assets/explaining.svg" alt="" width="150" height="180"><strong style="color:var(--ink)">No experts match that yet.</strong><p>Try a broader word, or pick another topic.</p><button class="btn s sm" id="clr">Clear search</button></div>`;
  const c=$('#clr');if(c)c.onclick=()=>{state.q='';state.cat='all';$('#q').value='';renderExperts()};
 }
@@ -594,8 +619,8 @@ function renderExpert(id){
  if(bk.id!==id){const first=dayList(e).find(x=>x.on);bk={id,dur:e.durs[0],date:first?ymd(first.d):null,time:null,step:1}}
  const c=CATS[e.cat];
  $('#pcard').style.background=gemBg(e.cat);
- $('#pcard').innerHTML=`${FACET.replace('class="facet"','class="facet" style="position:absolute;right:-40px;top:-40px;width:200px;opacity:.12"')}${`<div class="av">${esc(e.ini)}</div>`}<h1>${esc(e.name)}</h1><div class="t">${esc(e.title)}</div><div class="meta"><span>${esc(c.n)}</span><span>${e.yrs} years</span><span>${esc(e.langs)}</span><span>Video call</span></div><ul>${e.helps.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>`;
- $('#pabout').innerHTML=`<h3>About</h3><p>${esc(e.bio)}</p><p class="sample" style="margin-top:14px">Sample profile. Reviews will appear here after real sessions.</p>`;
+ $('#pcard').innerHTML=`${FACET.replace('class="facet"','class="facet" style="position:absolute;right:-40px;top:-40px;width:200px;opacity:.12"')}<div class="av">${esc(e.ini)}${pimg(e.id,224,224)}</div><h1>${esc(e.name)}</h1><div class="t">${esc(e.title)}</div><div class="meta"><span>${esc(c.n)}</span><span>${e.yrs} years</span><span>${esc(e.langs)}</span><span>Video call</span></div><ul>${e.helps.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>`;
+ $('#pabout').innerHTML=`<h3>About</h3><p>${esc(e.bio)}</p><p class="sample" style="margin-top:14px">Sample profile with a placeholder photo. Reviews will appear here after real sessions.</p>${credit(e.id)}`;
  renderBook();
 }
 function renderBook(){
@@ -652,7 +677,7 @@ function renderCall(id){
  const e=ex(b.expertId);let sec=0,mic=true,cam=true;
  const R=$('#room');
  R.innerHTML=`<div class="rtop"><span class="live"><i></i><span id="clk">00:00</span> of ${b.dur}:00</span><strong>${esc(e.name)} · ${esc(b.topic.slice(0,60))}${b.topic.length>60?'…':''}</strong><span style="opacity:.7">Encrypted call · preview</span></div>
- <div class="rbody"><div class="feed">${avatar(e,120)}<div class="self" id="self">You</div><div class="tag">${esc(e.name)}</div></div>
+ <div class="rbody"><div class="feed">${avatar(e,120)}${pimg(e.id,1400,900)}<div class="self" id="self">You</div><div class="tag">${esc(e.name)}</div></div>
  <div class="notes"><strong>Shared notes</strong><span style="font-size:13px;opacity:.7">Saved to this booking as you type.</span><textarea id="nt" placeholder="Action points, links, numbers…">${esc(b.notes)}</textarea></div></div>
  <div class="ctl"><button class="cb" id="mic" aria-label="Mute microphone" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
  <button class="cb" id="cam" aria-label="Turn camera off" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
@@ -666,7 +691,7 @@ function renderCall(id){
 
 /* ---------- WEBINARS ---------- */
 function webCard(w){const e=ex(w.host),d=addD(w.d),mine=seats.includes(w.id),left=w.cap-w.taken-(mine?1:0),pct=Math.min(100,(w.cap-left)/w.cap*100);
- return `<div class="panel wcard"><span class="stamp l" style="align-self:flex-start">${esc(w.type)}</span><h3>${esc(w.t)}</h3><div class="when">${esc(fmtD(d))} · ${fmtT(w.h)} · ${w.len} min</div><div class="host">${avatar(e,32)}<span>${esc(e.name)}</span></div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
+ return `<div class="panel wcard">${PHOTOS[w.id]?`<div class="cover" style="background:${gemBg(e.cat)}">${pimg(w.id,720,360)}</div>`:''}<span class="stamp l" style="align-self:flex-start">${esc(w.type)}</span><h3>${esc(w.t)}</h3><div class="when">${esc(fmtD(d))} · ${fmtT(w.h)} · ${w.len} min</div><div class="host">${avatar(e,32)}<span>${esc(e.name)}</span></div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
  <div class="foot"><span class="seats">${left>0?left+' of '+w.cap+' seats left':'Full'}</span><button class="btn ${mine?'s':'g'} sm" data-w="${w.id}" ${left<=0&&!mine?'disabled':''}>${mine?'Seat saved ✓':'Save a seat'}</button></div></div>`}
 function renderWeb(){
  $('#wtabs').innerHTML=['All','Webinar','Workshop'].map(t=>`<button class="pill${state.wtab===t?' on':''}" data-t="${t}">${t==='All'?'All sessions':t+'s'}</button>`).join('');
