@@ -644,3 +644,45 @@ body { background: #070806; }
   .ig-grid { grid-template-columns: repeat(2, 1fr); }
   .brk-tag { padding: 9px 10px; }
 }
+
+/* ===== LexStop multi-page + interaction layer ===== */
+.nav-links a[aria-current="page"] { color: var(--accent-2); }
+.nav-links a[aria-current="page"]::after { content: ""; display: block; height: 3px; background: var(--accent-2); margin-top: 4px; }
+.nav-drawer a[aria-current="page"] { color: var(--accent-2); }
+.page-hd { position: relative; padding: 64px 0 40px; border-bottom: 1px solid var(--rule); overflow: hidden;
+  background: radial-gradient(60% 120% at 85% 0%, rgba(46,224,106,.16), transparent 60%), radial-gradient(40% 90% at 100% 100%, rgba(255,210,0,.12), transparent 60%); }
+.page-hd.ph-hub { background: radial-gradient(60% 120% at 85% 0%, rgba(29,90,168,.28), transparent 60%), radial-gradient(40% 90% at 100% 100%, rgba(46,224,106,.12), transparent 60%); }
+.page-hd.ph-rw { background: radial-gradient(60% 120% at 85% 0%, rgba(255,210,0,.22), transparent 60%), radial-gradient(40% 90% at 100% 100%, rgba(200,16,46,.16), transparent 60%); }
+.crumb a { color: var(--muted); text-decoration: none; } .crumb a:hover { color: var(--accent-2); }
+.ph-title { font-size: clamp(56px, 9vw, 128px); line-height: .88; margin: 14px 0 12px; }
+.ph-sub { max-width: 620px; font-size: 18px; line-height: 1.5; color: var(--body); margin: 0; }
+/* React Bits BlurText (vanilla rebuild) */
+[data-blur] .bw { display: inline-block; opacity: 0; filter: blur(12px); transform: translateY(18px); transition: opacity .7s, filter .7s, transform .7s; transition-delay: calc(var(--i) * 110ms); }
+[data-blur].in .bw { opacity: 1; filter: none; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-blur] .bw { opacity: 1; filter: none; transform: none; transition: none; } }
+/* React Bits SpotlightCard (vanilla rebuild) */
+.spot { position: relative; isolation: isolate; }
+.spot::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,210,0,.16), transparent 70%); }
+.spot:hover::after { opacity: 1; }
+/* explore grid (home) */
+.ex-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 18px; }
+.ex { display: flex; flex-direction: column; gap: 8px; min-height: 230px; padding: 20px; background: var(--surface); border: 1px solid var(--rule); color: inherit; text-decoration: none; transition: transform .2s, border-color .2s; }
+.ex:hover { transform: translateY(-4px); border-color: var(--accent-2); }
+.ex h3 { font: 400 34px/.95 var(--display); text-transform: uppercase; margin: 6px 0 0; }
+.ex p { color: var(--body); font-size: 14.5px; line-height: 1.45; margin: 0; }
+.ex-k { color: var(--accent); }
+.ex-n { margin-top: auto; font: 600 13px var(--grotesk); color: var(--muted); }
+.ex-n b { font: 400 30px/1 var(--display); color: var(--ink); margin-right: 4px; }
+.ex-hub { background: linear-gradient(160deg, #13305e, var(--surface) 70%); }
+.ex-rw { background: linear-gradient(160deg, #4d3f00, var(--surface) 70%); }
+/* winners */
+.win-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.win { display: grid; justify-items: start; gap: 8px; padding: 20px; background: var(--surface); border: 1px dashed var(--rule); }
+.win b { font: 700 17px var(--grotesk); }
+/* Uiverse like pop (KSAplay) for The Hub hearts */
+.p-acts button.pop svg { animation: likePop .4s ease; }
+@keyframes likePop { 0% { transform: scale(0); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.hub { border-top: 0; }
+@media (max-width: 1080px) { .ex-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) { .ex-grid { grid-template-columns: 1fr 1fr; } .win-grid { grid-template-columns: 1fr; } .page-hd { padding: 44px 0 28px; } }

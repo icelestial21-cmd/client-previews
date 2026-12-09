@@ -16,6 +16,16 @@
     { id: "p5", user: "BajanVibes", tag: "Culture", mins: 600, likes: 54,
       text: "Which island does Carnival best? No fighting in the replies please 🎉", replies: [["TorontoYaadie", "Trinidad. Next question."]] }
   ];
+  // breaking ticker: duplicate items for a seamless loop
+  var tr = document.querySelector(".brk-track"); if (tr) tr.innerHTML += tr.innerHTML;
+  // giveaway countdown (demo: end of the current month)
+  var cd = document.querySelector("[data-count]");
+  if (cd) {
+    var d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59);
+    var tick = function () { var ms = Math.max(0, end - new Date()), b = cd.querySelectorAll("b");
+      b[0].textContent = String(Math.floor(ms / 864e5)).padStart(2, "0"); b[1].textContent = String(Math.floor(ms / 36e5) % 24).padStart(2, "0"); b[2].textContent = String(Math.floor(ms / 6e4) % 60).padStart(2, "0"); };
+    tick(); setInterval(tick, 30000);
+  }
   var S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   S.mine = S.mine || []; S.liked = S.liked || {}; S.rep = S.rep || {};
   var filter = "all", sort = "hot", open = {};
@@ -62,7 +72,7 @@
   feed.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-act]"); if (!b) return;
     var id = b.closest(".post").dataset.id;
-    if (b.dataset.act === "like") { S.liked[id] = !S.liked[id]; save(); render(); }
+    if (b.dataset.act === "like") { S.liked[id] = !S.liked[id]; save(); render(); if (S.liked[id]) { var nb = feed.querySelector('.post[data-id="' + id + '"] [data-act=like]'); if (nb) nb.classList.add("pop"); } }
     if (b.dataset.act === "reply") { open[id] = !open[id]; render(); var i = document.getElementById("r-" + id); if (i) i.focus(); }
     if (b.dataset.act === "share") { var u = location.href.split("#")[0] + "#hub"; if (navigator.share) navigator.share({ title: "LexStop Media · The Hub", url: u }).catch(function () {}); else if (navigator.clipboard) { navigator.clipboard.writeText(u); b.lastChild.textContent = "Link copied"; } }
   });
@@ -85,14 +95,4 @@
   document.querySelectorAll("[data-sort]").forEach(function (b) { b.addEventListener("click", function () { sort = b.dataset.sort; syncSort(); render(); }); });
   render();
 
-  // breaking ticker: duplicate items for a seamless loop
-  var tr = document.querySelector(".brk-track"); if (tr) tr.innerHTML += tr.innerHTML;
-  // giveaway countdown (demo: end of the current month)
-  var cd = document.querySelector("[data-count]");
-  if (cd) {
-    var d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59);
-    var tick = function () { var ms = Math.max(0, end - new Date()), b = cd.querySelectorAll("b");
-      b[0].textContent = String(Math.floor(ms / 864e5)).padStart(2, "0"); b[1].textContent = String(Math.floor(ms / 36e5) % 24).padStart(2, "0"); b[2].textContent = String(Math.floor(ms / 6e4) % 60).padStart(2, "0"); };
-    tick(); setInterval(tick, 30000);
-  }
 })();
