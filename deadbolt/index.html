@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadbolt — Lock In. Gym apparel for people who train with intent</title>
+<meta name="description" content="Deadbolt is premium unisex gym apparel built for focus, discipline and mindset. 10 launch sets. Lock In.">
+<link rel="canonical" href="https://icelestial21-cmd.github.io/client-previews/deadbolt/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deadbolt — Lock In.">
+<meta property="og:description" content="Premium unisex gym apparel. 10 launch sets. Relaunching January 2027.">
+<meta property="og:url" content="https://icelestial21-cmd.github.io/client-previews/deadbolt/">
+<meta property="og:image" content="https://icelestial21-cmd.github.io/client-previews/deadbolt/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Deadbolt — Lock In.">
+<meta name="twitter:description" content="Premium unisex gym apparel. 10 launch sets. Relaunching January 2027.">
+<meta name="twitter:image" content="https://icelestial21-cmd.github.io/client-previews/deadbolt/og.png">
+<meta name="theme-color" content="#141416">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23141416'/><path d='M14 12h18a20 20 0 0 1 0 40H14Z' fill='%235E1416'/><circle cx='29' cy='29' r='5' fill='%23141416'/><path d='M26 32h6l2 11h-10Z' fill='%23141416'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --char:#2B2B2E;--ox:#5E1416;--ox-hi:#8A1F22;--black:#141416;--steel:#8C8C91;--bone:#ECE7DF;
+  --bg:#141416;--bg-2:#1B1B1E;--card:#232326;--line:#34343a;--ink:#ECE7DF;--muted:#9a9aa0;
+  --display:"Anton",Impact,"Arial Narrow",sans-serif;--body:"Manrope",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --r:6px;--max:1240px;--pad:clamp(18px,4vw,40px)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+.mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase}
+.display{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.01em;line-height:.92}
+:focus-visible{outline:2px solid var(--ox-hi);outline-offset:3px}
+
+/* announcement + nav */
+.announce{background:var(--ox);color:var(--bone);text-align:center;padding:9px 12px}
+.nav{position:sticky;top:0;z-index:40;background:rgba(20,20,22,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:66px;gap:20px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-family:var(--display);font-weight:400;font-size:26px;letter-spacing:.06em}
+.links{display:flex;gap:28px}
+.links a{font-weight:600;font-size:14px;color:var(--muted);transition:color .2s}
+.links a:hover{color:var(--ink)}
+.cart-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;transition:border-color .2s}
+.cart-btn:hover{border-color:var(--steel)}
+.cart-btn .n{background:var(--ox);color:var(--bone);border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;min-height:min(86vh,760px);padding-top:56px;padding-bottom:56px}
+.hero h1{font-size:clamp(84px,14vw,210px)}
+.hero h1 span{display:block;color:var(--ox-hi)}
+.hero p.lead{max-width:440px;color:#c9c5be;font-size:18px;margin:26px 0 32px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 26px;border-radius:var(--r);font-weight:800;font-size:14px;letter-spacing:.08em;text-transform:uppercase;transition:transform .15s,background .2s,border-color .2s}
+.btn:active{transform:translateY(1px)}
+.btn.ox{background:var(--ox);color:var(--bone)}
+.btn.ox:hover{background:var(--ox-hi)}
+.btn.ghost{border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--steel)}
+.btn.bone{background:var(--bone);color:var(--black)}
+.hero-art{position:relative;aspect-ratio:1/1.05;border-radius:10px;background:radial-gradient(120% 80% at 70% 20%,#3a1416 0%,#1d1d20 55%,#161618 100%);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.hero-art .bigd{position:absolute;right:-18%;bottom:-20%;width:80%;opacity:.05}
+.hero-art .pair{display:flex;align-items:flex-end;gap:2%;width:84%}
+.hero-art .pair svg{flex:1}
+.hero-art .tag{position:absolute;left:18px;top:18px;background:rgba(20,20,22,.7);border:1px solid var(--line);border-radius:999px;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.hero-art .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ox-hi);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.hero-meta{display:flex;gap:28px;margin-top:40px;color:var(--muted)}
+.hero-meta b{display:block;color:var(--ink);font-size:20px;font-weight:800;letter-spacing:0;text-transform:none;font-family:var(--body)}
+
+/* marquee */
+.marquee{border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:16px 0;background:var(--bg-2)}
+.marquee .track{display:inline-flex;gap:40px;animation:mq 28s linear infinite}
+.marquee span{font-family:var(--display);font-size:28px;text-transform:uppercase;color:#4a4a50}
+.marquee span.on{color:var(--ink)}
+.marquee i{color:var(--ox-hi);font-style:normal}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.marquee .track{animation:none}.hero-art .tag::before{animation:none}}
+
+/* sections */
+section{padding:clamp(64px,9vw,120px) 0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:36px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(46px,7vw,92px)}
+.sec-head p{color:var(--muted);max-width:380px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:all .2s}
+.chip:hover{color:var(--ink);border-color:var(--steel)}
+.chip[aria-pressed="true"]{background:var(--bone);border-color:var(--bone);color:var(--black)}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .25s,transform .25s}
+.card:hover{border-color:#4b4b52;transform:translateY(-3px)}
+.card .art{position:relative;aspect-ratio:1/0.9;display:grid;place-items:center;background:radial-gradient(90% 70% at 50% 30%,#2e2e33,#1c1c1f)}
+.card .art .pair{display:flex;align-items:flex-end;gap:3%;width:80%}
+.card .art .pair svg{flex:1;filter:drop-shadow(0 18px 22px rgba(0,0,0,.45))}
+.card .num{position:absolute;left:14px;top:12px;color:var(--steel)}
+.card .badge{position:absolute;right:12px;top:12px;background:var(--ox);color:var(--bone);border-radius:999px;padding:6px 10px}
+.card .info{padding:18px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-family:var(--display);font-weight:400;font-size:28px;text-transform:uppercase;letter-spacing:.02em}
+.card .sub{color:var(--muted);font-size:14px}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:14px}
+.price{font-weight:800;font-size:18px}
+.price s{color:var(--steel);font-weight:500;font-size:14px;margin-left:6px}
+.card .view{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--ox-hi);padding-bottom:2px}
+.card.locked .art{background:repeating-linear-gradient(135deg,#1e1e21 0 14px,#232327 14px 28px)}
+.card.locked .lockmsg{position:absolute;inset:auto 14px 14px 14px;text-align:center;background:rgba(20,20,22,.85);border:1px solid var(--line);border-radius:8px;padding:10px}
+
+/* manifesto */
+.manifesto{background:var(--bone);color:var(--black)}
+.manifesto .wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}
+.manifesto h2{font-size:clamp(56px,9vw,128px);color:var(--black)}
+.manifesto h2 em{font-style:normal;color:var(--ox)}
+.pillars{display:grid;gap:0;border-top:1px solid #cfc8bd}
+.pillar{display:grid;grid-template-columns:70px 1fr;gap:16px;padding:26px 0;border-bottom:1px solid #cfc8bd}
+.pillar .mono{color:var(--ox);padding-top:6px}
+.pillar b{font-family:var(--display);font-weight:400;font-size:34px;text-transform:uppercase;display:block;line-height:1}
+.pillar p{color:#4b4740;margin-top:6px}
+
+/* challenge */
+.challenge .box{display:grid;grid-template-columns:1.1fr .9fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.challenge .l{padding:clamp(28px,5vw,56px);background:linear-gradient(160deg,#2a1213,#1a1a1d 60%)}
+.challenge h2{font-size:clamp(48px,7vw,96px)}
+.challenge .l p{color:#c9c5be;max-width:460px;margin:18px 0 26px}
+.steps{list-style:none;display:grid;gap:14px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--bone);background:var(--ox);border-radius:6px;height:30px;display:grid;place-items:center}
+.steps b{display:block}
+.steps span{color:var(--muted);font-size:14px}
+.challenge .r{padding:clamp(28px,5vw,56px);background:var(--bg-2);display:flex;flex-direction:column;justify-content:center;gap:16px}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-bottom:6px}
+.days i{aspect-ratio:1;border-radius:3px;background:#2a2a2f}
+.days i.on{background:var(--ox-hi)}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{color:var(--muted)}
+.form input{height:52px;border-radius:var(--r);border:1px solid var(--line);background:var(--black);color:var(--ink);padding:0 16px;font:inherit}
+.form input:focus{outline:none;border-color:var(--ox-hi)}
+.form .ok{color:#b9d9a8;font-size:14px;min-height:20px}
+
+/* ambassadors */
+.amb{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.amb .p{border:1px dashed #44444b;border-radius:10px;aspect-ratio:3/4;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;background:linear-gradient(180deg,transparent 40%,rgba(94,20,22,.25)),var(--bg-2)}
+.amb .p b{font-family:var(--display);font-weight:400;font-size:24px;text-transform:uppercase}
+.amb .p span{color:var(--muted);font-size:13px}
+
+/* perks + footer */
+.perks{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.perks div{padding:28px var(--pad);border-right:1px solid var(--line)}
+.perks div:last-child{border-right:0}
+.perks b{display:block;font-weight:800;margin-bottom:4px}
+.perks span{color:var(--muted);font-size:14px}
+footer{padding:64px 0 120px}
+footer .top{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap}
+footer .big{font-size:clamp(70px,13vw,190px);color:#232327;line-height:.85;margin-top:48px}
+footer nav{display:grid;grid-template-columns:repeat(3,auto);gap:10px 48px}
+footer nav a{color:var(--muted);font-size:14px}
+footer nav a:hover{color:var(--ink)}
+footer small{color:#6c6c72;display:block;margin-top:16px}
+
+/* drawers */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(480px,100%);background:var(--bg-2);border-left:1px solid var(--line);z-index:70;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .hd{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+.drawer .bd{padding:22px;overflow:auto;flex:1}
+.drawer .ft{padding:18px 22px;border-top:1px solid var(--line)}
+.x{width:38px;height:38px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center}
+.qv-art{background:radial-gradient(90% 70% at 50% 30%,#2e2e33,#1c1c1f);border-radius:10px;aspect-ratio:1/.8;display:grid;place-items:center;margin-bottom:20px}
+.qv-art .pair{display:flex;align-items:flex-end;gap:3%;width:74%}
+.qv-art .pair svg{flex:1}
+.qv h3{font-size:44px}
+.piece{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.piece .t{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.piece .blank{color:var(--muted);font-size:13px;margin:2px 0 10px}
+.sizes{display:flex;gap:6px;flex-wrap:wrap}
+.sizes button{min-width:44px;height:38px;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:13px}
+.sizes button[aria-pressed="true"]{background:var(--bone);color:var(--black);border-color:var(--bone)}
+.qv .desc{color:#c9c5be;margin-top:8px}
+.ship{margin-bottom:14px}
+.ship .bar{height:6px;background:#2c2c31;border-radius:99px;overflow:hidden;margin-top:8px}
+.ship .bar i{display:block;height:100%;background:var(--ox-hi);transition:width .4s}
+.line{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.line .th{background:#2a2a2e;border-radius:8px;aspect-ratio:1;display:grid;place-items:center;padding:6px}
+.line .nm{font-weight:700}
+.line .op{color:var(--muted);font-size:13px}
+.line .rm{color:var(--muted);font-size:12px;text-decoration:underline}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--bone);color:var(--black);font-weight:700;padding:12px 18px;border-radius:999px;opacity:0;transition:all .3s;z-index:90;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* preview chrome */
+.preview-tag{position:fixed;left:14px;bottom:14px;z-index:50;background:rgba(20,20,22,.9);border:1px solid var(--line);color:var(--muted);font:500 12px/1 var(--body);padding:10px 12px;border-radius:999px}
+.preview-tag b{color:var(--ink)}
+.wa{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;align-items:center;gap:8px;background:#1f8f4e;color:#fff;font-weight:700;font-size:13px;padding:12px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+
+@media (max-width:980px){
+  .hero .wrap,.manifesto .wrap,.challenge .box{grid-template-columns:1fr}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .amb,.perks{grid-template-columns:repeat(2,1fr)}
+  .perks div:nth-child(2){border-right:0}
+  .perks div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .links{display:none}
+}
+@media (max-width:600px){
+  .grid{grid-template-columns:1fr}
+  .hero .wrap{padding-top:32px;min-height:auto}
+  .hero-meta{gap:18px;flex-wrap:wrap}
+  .amb{grid-template-columns:1fr 1fr;gap:10px}
+  .perks{grid-template-columns:1fr}
+  .perks div{border-right:0;border-bottom:1px solid var(--line)}
+  footer nav{grid-template-columns:repeat(2,auto)}
+  .preview-tag{bottom:72px}
+  .wa span{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="announce mono">Relaunching January 11, 2027 · Free US shipping on every set</div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Deadbolt home"><span data-logo="30"></span><b>DEADBOLT</b></a>
+    <nav class="links" aria-label="Main">
+      <a href="#sets">Shop sets</a>
+      <a href="#mindset">Lock In</a>
+      <a href="#challenge">The Challenge</a>
+      <a href="#athletes">Athletes</a>
+    </nav>
+    <button class="cart-btn" type="button" data-open-cart aria-label="Open cart">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+      Cart <span class="n" data-count>0</span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" style="padding:0">
+    <div class="wrap">
+      <div>
+        <p class="mono" style="color:var(--steel)">Drop 01 · 10 sets · Unisex</p>
+        <h1 class="display">Lock<span>In.</span></h1>
+        <p class="lead">Heavyweight gym apparel for people who train with intent. Focus, discipline and mindset, built into every set.</p>
+        <div class="cta-row">
+          <a class="btn ox" href="#sets">Shop the sets</a>
+          <a class="btn ghost" href="#challenge">Join the challenge</a>
+        </div>
+        <div class="hero-meta mono">
+          <div><b>10</b>Launch sets</div>
+          <div><b>$28+</b>Pieces from</div>
+          <div><b>30 days</b>Lock In Challenge</div>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="Oxblood Hoodie Set illustration" role="img">
+        <span class="tag mono">Hero set · Oxblood Hoodie</span>
+        <div class="bigd" data-logo="400" data-logo-color="#ECE7DF"></div>
+        <div class="pair" data-hero></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="track" data-marquee></div></div>
+
+  <section id="sets">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="display">Drop 01<br>The Sets</h2>
+        <p>Every set is a complete look, about 12% less than buying the pieces separately. Every piece also sells on its own.</p>
+      </div>
+      <div class="chips" role="group" aria-label="Filter sets" data-chips></div>
+      <div class="grid" data-grid></div>
+    </div>
+  </section>
+
+  <section id="mindset" class="manifesto">
+    <div class="wrap">
+      <div>
+        <p class="mono" style="color:var(--ox);margin-bottom:18px">The Deadbolt standard</p>
+        <h2 class="display">No one's coming.<br><em>Train anyway.</em></h2>
+      </div>
+      <div class="pillars">
+        <div class="pillar"><span class="mono">01</span><div><b>Focus</b><p>One session, one goal. Phone down, headphones in, work done.</p></div></div>
+        <div class="pillar"><span class="mono">02</span><div><b>Discipline</b><p>Show up on the days you don't feel like it. Those are the days that count.</p></div></div>
+        <div class="pillar"><span class="mono">03</span><div><b>Mindset</b><p>The work is the reward. Results are what's left over.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="challenge" class="challenge">
+    <div class="wrap">
+      <div class="box">
+        <div class="l">
+          <p class="mono" style="color:var(--steel)">Free · starts every month</p>
+          <h2 class="display">The Lock In<br>Challenge</h2>
+          <p>30 days of training and discipline tasks. Finish it and you unlock the Challenge set, which isn't sold anywhere else.</p>
+          <ol class="steps">
+            <li><div><b>Sign up</b><span>Get the 30-day plan by email.</span></div></li>
+            <li><div><b>Check in daily</b><span>Post your session with #LockInChallenge.</span></div></li>
+            <li><div><b>Finish all 30</b><span>Unlock the Challenge set and a finisher badge.</span></div></li>
+            <li><div><b>Win the month</b><span>Monthly winners get a free set and a feature.</span></div></li>
+          </ol>
+        </div>
+        <div class="r">
+          <div class="days" data-days aria-hidden="true"></div>
+          <p class="mono" style="color:var(--steel)">Next challenge starts Jan 11, 2027</p>
+          <form class="form" data-form novalidate>
+            <label class="mono" for="em">Email address</label>
+            <input id="em" type="email" placeholder="you@example.com" autocomplete="email" required>
+            <button class="btn ox" type="submit">Lock me in</button>
+            <p class="ok" data-ok role="status"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="athletes" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="display">Locked In<br>Athletes</h2>
+        <p>Deadbolt ambassadors, coming through the Caribbean Sports Quest network. Placeholder slots until they're announced.</p>
+      </div>
+      <div class="amb">
+        <div class="p"><span class="mono">Placeholder</span><b>Track &amp; field</b><span>Ambassador 01</span></div>
+        <div class="p"><span class="mono">Placeholder</span><b>Hybrid</b><span>Ambassador 02</span></div>
+        <div class="p"><span class="mono">Placeholder</span><b>Strength</b><span>Ambassador 03</span></div>
+        <div class="p"><span class="mono">Placeholder</span><b>Running</b><span>Ambassador 04</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="perks">
+    <div><b>Free US shipping</b><span>On every set and on orders over $75.</span></div>
+    <div><b>Made to order</b><span>Printed in the US when you order. No waste.</span></div>
+    <div><b>Heavyweight blanks</b><span>Premium cuts from American Apparel, Bella+Canvas and more.</span></div>
+    <div><b>Misprint promise</b><span>Defects and misprints are replaced, free.</span></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="brand" href="#top"><span data-logo="34"></span><b>DEADBOLT</b></a>
+        <small>Gym apparel · United States</small>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#sets">Shop</a><a href="#challenge">Challenge</a><a href="#">Size guide</a>
+        <a href="#mindset">About</a><a href="#">Shipping</a><a href="#">Returns</a>
+        <a href="#">TikTok</a><a href="#">Instagram</a><a href="#">Contact</a>
+      </nav>
+    </div>
+    <div class="display big" aria-hidden="true">Lock In.</div>
+    <small>© 2027 Deadbolt. Preview site, not yet taking orders.</small>
+  </div>
+</footer>
+
+<div class="scrim" data-scrim></div>
+
+<aside class="drawer qv" data-qv aria-label="Set details" aria-modal="true" role="dialog">
+  <div class="hd"><span class="mono" data-qv-num>Set</span><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="bd" data-qv-body></div>
+  <div class="ft"><button class="btn ox" style="width:100%" type="button" data-add-set>Add set</button></div>
+</aside>
+
+<aside class="drawer" data-cart aria-label="Cart" aria-modal="true" role="dialog">
+  <div class="hd"><span class="display" style="font-size:28px">Your cart</span><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="bd">
+    <div class="ship" data-ship></div>
+    <div data-lines></div>
+  </div>
+  <div class="ft">
+    <div class="tot"><span>Subtotal</span><span data-sub>$0</span></div>
+    <button class="btn bone" style="width:100%" type="button" data-checkout>Checkout</button>
+  </div>
+</aside>
+
+<div class="toast" data-toast role="status"></div>
+<span class="preview-tag"><b>Preview</b> · Deadbolt relaunch · built by iCelestial</span>
+<a class="wa" href="https://wa.me/18764876913?text=Hi%20iCelestial%2C%20feedback%20on%20the%20Deadbolt%20site%20preview%3A%20" target="_blank" rel="noopener">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.7-.1 1.3Z"/></svg>
+  <span>Send feedback</span>
+</a>
+
+<script>
+(function(){
+  var C={char:"#2B2B2E",ox:"#5E1416",black:"#141416",steel:"#8C8C91",bone:"#ECE7DF",washed:"#3B3A3C"};
+
+  // Keyhole D mark
+  function logo(size,color,hole){
+    color=color||C.ox; hole=hole||"var(--bg)";
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 6h22a26 26 0 0 1 0 52H8Z" fill="'+color+'"/><circle cx="27" cy="27" r="7" fill="'+hole+'"/><path d="M23 31h8l3 15H20Z" fill="'+hole+'"/></svg>';
+  }
+  document.querySelectorAll("[data-logo]").forEach(function(el){
+    var s=+el.dataset.logo; el.innerHTML=logo(s,el.dataset.logoColor, el.dataset.logoColor?"transparent":"var(--bg)");
+    if(s>100){el.querySelector("svg").setAttribute("width","100%");el.querySelector("svg").setAttribute("height","100%");}
+  });
+
+  // Garment silhouettes
+  var SH={
+    tee:"M60 34 L82 24 Q100 38 118 24 L140 34 L174 62 L156 86 L140 76 L140 204 L60 204 L60 76 L44 86 L26 62 Z",
+    tank:"M74 22 L88 22 Q100 48 112 22 L126 22 L128 62 Q142 72 142 94 L142 204 L58 204 L58 94 Q58 72 72 62 Z",
+    hoodie:"M68 44 Q100 6 132 44 L152 52 L180 160 L160 166 L144 96 L144 206 L56 206 L56 96 L40 166 L20 160 L48 52 Z",
+    crew:"M64 34 L84 26 Q100 38 116 26 L136 34 L162 52 L182 164 L162 170 L144 94 L144 206 L56 206 L56 94 L38 170 L18 164 L38 52 Z",
+    long:"M62 34 L84 24 Q100 38 116 24 L138 34 L160 52 L184 168 L166 172 L142 92 L142 206 L58 206 L58 92 L34 172 L16 168 L40 52 Z",
+    jogger:"M60 18 L140 18 L148 196 L144 208 L112 208 L108 196 L100 84 L92 196 L88 208 L56 208 L52 196 Z",
+    shorts:"M56 52 L144 52 L156 152 L108 160 L100 108 L92 160 L44 152 Z",
+    leggings:"M68 18 L132 18 L138 208 L114 208 L100 74 L86 208 L62 208 Z",
+    bra:"M48 74 Q56 40 76 46 L100 80 L124 46 Q144 40 152 74 L158 124 L42 124 Z"
+  };
+  function garment(type,base,accent,label){
+    var d=SH[type], ax=accent||C.ox, extra="";
+    var dark=(base===C.bone)?"rgba(0,0,0,.18)":"rgba(255,255,255,.07)";
+    if(type==="hoodie"){extra+='<path d="M80 44 Q100 26 120 44 Q100 62 80 44Z" fill="rgba(0,0,0,.35)"/><path d="M74 150 H126 L132 178 H68Z" fill="'+dark+'"/><path d="M94 58 v22 M106 58 v22" stroke="'+dark+'" stroke-width="2"/>';}
+    if(type==="crew"||type==="long"){extra+='<path d="M84 26 Q100 40 116 26" fill="none" stroke="'+dark+'" stroke-width="5"/><rect x="56" y="196" width="88" height="10" fill="'+dark+'"/>';}
+    if(type==="jogger"){extra+='<rect x="60" y="18" width="80" height="12" fill="'+dark+'"/><path d="M52 196 H88 M108 196 H148" stroke="'+dark+'" stroke-width="10"/>';}
+    if(type==="shorts"){extra+='<rect x="56" y="52" width="88" height="10" fill="'+dark+'"/><path d="M48 136 L92 144 M108 144 L152 136" stroke="'+ax+'" stroke-width="5"/>';}
+    if(type==="leggings"){extra+='<path d="M76 30 L72 200 M124 30 L128 200" stroke="'+ax+'" stroke-width="4" opacity=".85"/><rect x="68" y="18" width="64" height="12" fill="'+dark+'"/>';}
+    if(type==="bra"){extra+='<path d="M48 108 H152" stroke="'+ax+'" stroke-width="10"/>';}
+    if(type==="zip"){d=SH.hoodie;extra+='<path d="M80 44 Q100 26 120 44 Q100 62 80 44Z" fill="rgba(0,0,0,.35)"/><path d="M100 56 V206" stroke="'+C.steel+'" stroke-width="2.5"/>';}
+    if(type==="tee"||type==="tank"){extra+='<path d="M84 26 Q100 40 116 26" fill="none" stroke="'+dark+'" stroke-width="4"/>';}
+    // print: keyhole D on chest
+    var cx=(type==="shorts")?120:(type==="jogger"||type==="leggings")?118:(type==="bra")?100:112, cy=(type==="shorts")?78:(type==="jogger")?50:(type==="leggings")?48:(type==="bra")?92:(type==="tank")?88:84;
+    var s=(type==="bra")?12:14;
+    var mark='<g transform="translate('+(cx-s/2)+' '+(cy-s/2)+') scale('+(s/64)+')"><path d="M8 6h22a26 26 0 0 1 0 52H8Z" fill="'+ax+'"/><circle cx="27" cy="27" r="7" fill="'+base+'"/><path d="M23 31h8l3 15H20Z" fill="'+base+'"/></g>';
+    var word=label?'<text x="100" y="'+(type==="hoodie"||type==="zip"?128:126)+'" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="17" letter-spacing="2" fill="'+ax+'">'+label+'</text>':"";
+    return '<svg viewBox="0 0 200 220" role="img" aria-label="'+type+'"><path d="'+d+'" fill="'+base+'"/>'+extra+mark+word+'</svg>';
+  }
+
+  // Data — prices from the business plan
+  var SETS=[
+    {id:"heavyweight",n:1,name:"Lock In Heavyweight",seg:"lifter",tag:"Best value",desc:"The flagship. A super heavyweight boxy tee with an oxblood LOCK IN back print, over 90s-cut heavyweight sweatpants.",price:95,
+     pieces:[{type:"tee",name:"Super Heavyweight Tee",blank:"American Apparel 9001 · super heavyweight cotton",price:40,base:C.char,label:"LOCK IN"},{type:"jogger",name:"Heavyweight Sweatpants",blank:"Bella+Canvas 4737 · relaxed fit",price:68,base:C.char}]},
+    {id:"oxblood-hoodie",n:2,name:"Oxblood Hoodie",seg:"everyday",tag:"Hero set",desc:"Oxblood heavyweight hoodie with a charcoal Keyhole D, over matching heavyweight sweatpants.",price:120,
+     pieces:[{type:"hoodie",name:"Heavyweight Pullover Hoodie",blank:"Lane Seven LS19001 · heavyweight fleece",price:68,base:C.ox,accent:C.char},{type:"jogger",name:"Heavyweight Sweatpants",blank:"Bella+Canvas 4737",price:68,base:C.ox,accent:C.char}]},
+    {id:"5am",n:3,name:"5 A.M.",seg:"everyday",desc:"Washed charcoal garment-dyed tee and fleece sweatpants. Clean enough for the office, made for before it.",price:81,
+     pieces:[{type:"tee",name:"Garment-Dyed Heavyweight Tee",blank:"American Apparel 1301GD",price:34,base:C.washed},{type:"jogger",name:"Fleece Sweatpants",blank:"Garment-dyed fleece",price:58,base:C.washed}]},
+    {id:"keyhole-crew",n:4,name:"Keyhole Crew",seg:"everyday",desc:"Bone heavyweight crewneck with an oxblood keyhole, over charcoal heavyweight sweatpants.",price:116,
+     pieces:[{type:"crew",name:"Heavyweight Crewneck",blank:"Next Level NL9007",price:64,base:C.bone,label:"DEADBOLT"},{type:"jogger",name:"Heavyweight Sweatpants",blank:"Bella+Canvas 4737",price:68,base:C.char}]},
+    {id:"hybrid",n:5,name:"Hybrid",seg:"hybrid",tag:"New",desc:"Sweat-wicking performance tee and workout shorts with oxblood trim. Lifts, sprints, WODs.",price:63,
+     pieces:[{type:"tee",name:"Performance Tee",blank:"Sweat-wicking poly blend",price:34,base:C.black},{type:"shorts",name:"Workout Shorts",blank:"All-over print, 4-way stretch",price:38,base:C.black}]},
+    {id:"runner",n:6,name:"Runner",seg:"runner",desc:"A light performance long sleeve and full-length leggings in a charcoal tonal print.",price:81,
+     pieces:[{type:"long",name:"Performance Long Sleeve",blank:"Lightweight wicking jersey",price:38,base:C.char},{type:"leggings",name:"Leggings",blank:"All-over print, brushed suede",price:54,base:C.char}]},
+    {id:"compression",n:7,name:"Compression",seg:"hybrid",desc:"Sports bra and leggings in charcoal with oxblood panels. Hold-everything compression.",price:81,
+     pieces:[{type:"bra",name:"Sports Bra",blank:"All-over print, compression",price:38,base:C.char},{type:"leggings",name:"Leggings",blank:"All-over print, brushed suede",price:54,base:C.char}]},
+    {id:"cutoff",n:8,name:"Cut-Off",seg:"lifter",desc:"A faded heavy tank and shorts in steel with an oxblood wordmark. Pump day uniform.",price:60,
+     pieces:[{type:"tank",name:"Heavy Faded Tank",blank:"AS Colour 5084",price:32,base:C.steel},{type:"shorts",name:"Training Shorts",blank:"Midweight fleece",price:36,base:C.steel}]},
+    {id:"zip",n:9,name:"Zip-Up",seg:"everyday",desc:"Charcoal fleece zip hoodie and tapered joggers. Warm-up to walk home.",price:114,
+     pieces:[{type:"zip",name:"Fleece Zip Hoodie",blank:"Independent Trading SS4500Z",price:72,base:C.char},{type:"jogger",name:"Joggers",blank:"Tapered fleece",price:58,base:C.char}]},
+    {id:"challenge",n:10,name:"Lock In Challenge",seg:"challenge",locked:true,desc:"Only for people who finish all 30 days of the Lock In Challenge. Not for sale.",price:0,
+     pieces:[{type:"tee",name:"Challenge Tee",blank:"Finisher edition",price:0,base:C.ox,accent:C.bone,label:"30/30"},{type:"shorts",name:"Challenge Shorts",blank:"Finisher edition",price:0,base:C.black}]}
+  ];
+  var SEGS=[["all","All sets"],["lifter","Lifter"],["hybrid","Hybrid"],["runner","Runner"],["everyday","Everyday"],["challenge","Challenge"]];
+  var SIZES=["XS","S","M","L","XL","2XL"];
+  var $=function(s,r){return (r||document).querySelector(s)}, money=function(n){return "$"+n.toFixed(0)};
+  function pair(s){return s.pieces.map(function(p){return garment(p.type,p.base,p.accent,p.label)}).join("")}
+  function sum(s){return s.pieces.reduce(function(a,p){return a+p.price},0)}
+
+  $("[data-hero]").innerHTML=pair(SETS[1]);
+  var mq=["Lock In","Focus","Discipline","Mindset","Quiet work","Loud results","Built for the 5 a.m. ones"].map(function(w,i){return '<span class="'+(i%2?'':'on')+'">'+w+'</span><i>✕</i>'}).join("");
+  $("[data-marquee]").innerHTML=mq+mq;
+  var days="";for(var i=0;i<30;i++)days+='<i class="'+(i<11?'on':'')+'"></i>';$("[data-days]").innerHTML=days;
+
+  // grid + filters
+  var seg="all";
+  function renderChips(){ $("[data-chips]").innerHTML=SEGS.map(function(s){return '<button class="chip" type="button" aria-pressed="'+(s[0]===seg)+'" data-seg="'+s[0]+'">'+s[1]+'</button>'}).join(""); }
+  function renderGrid(){
+    $("[data-grid]").innerHTML=SETS.filter(function(s){return seg==="all"||s.seg===seg}).map(function(s){
+      var num='<span class="num mono">'+String(s.n).padStart(2,"0")+'</span>';
+      if(s.locked) return '<article class="card locked"><div class="art">'+num+'<div class="pair">'+pair(s)+'</div><div class="lockmsg mono">Unlocked by finishing 30/30</div></div><div class="info"><h3>'+s.name+'</h3><p class="sub">'+s.desc+'</p><div class="row"><span class="price">Earned, not sold</span><a class="view" href="#challenge">Join</a></div></div></article>';
+      return '<article class="card"><div class="art">'+num+(s.tag?'<span class="badge mono">'+s.tag+'</span>':'')+'<div class="pair">'+pair(s)+'</div></div><div class="info"><h3>'+s.name+'</h3><p class="sub">'+s.pieces.map(function(p){return p.name}).join(" + ")+'</p><div class="row"><span class="price">'+money(s.price)+'<s>'+money(sum(s))+'</s></span><button class="view" type="button" data-view="'+s.id+'">View set</button></div></div></article>';
+    }).join("");
+  }
+  renderChips();renderGrid();
+  document.addEventListener("click",function(e){
+    var c=e.target.closest("[data-seg]"); if(c){seg=c.dataset.seg;renderChips();renderGrid();}
+    var v=e.target.closest("[data-view]"); if(v) openQV(v.dataset.view);
+    if(e.target.closest("[data-close]")||e.target.matches("[data-scrim]")) closeAll();
+    if(e.target.closest("[data-open-cart]")) openCart();
+    var sz=e.target.closest("[data-size]"); if(sz){ sel[sz.dataset.piece]=sz.dataset.size; sz.parentNode.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b===sz)}); }
+    var ap=e.target.closest("[data-add-piece]"); if(ap) addPiece(+ap.dataset.addPiece);
+    var rm=e.target.closest("[data-rm]"); if(rm){cart.splice(+rm.dataset.rm,1);save();renderCart();}
+    if(e.target.closest("[data-checkout]")) toast("Preview only. Checkout goes live on Shopify at launch.");
+  });
+
+  // quick view
+  var cur=null, sel={};
+  function openQV(id){
+    cur=SETS.find(function(s){return s.id===id}); sel={0:"M",1:"M"};
+    $("[data-qv-num]").textContent="Set "+String(cur.n).padStart(2,"0");
+    $("[data-qv-body]").innerHTML='<div class="qv-art"><div class="pair">'+pair(cur)+'</div></div><h3 class="display">'+cur.name+'</h3><p class="price" style="margin-top:8px">'+money(cur.price)+' <s>'+money(sum(cur))+'</s> <span class="mono" style="color:var(--ox-hi);margin-left:6px">Save '+money(sum(cur)-cur.price)+'</span></p><p class="desc">'+cur.desc+'</p>'+
+      cur.pieces.map(function(p,i){return '<div class="piece"><div class="t"><span>'+p.name+'</span><span>'+money(p.price)+'</span></div><p class="blank">'+p.blank+'</p><div class="sizes" role="group" aria-label="'+p.name+' size">'+SIZES.map(function(z){return '<button type="button" data-piece="'+i+'" data-size="'+z+'" aria-pressed="'+(z==="M")+'">'+z+'</button>'}).join("")+'</div><button class="view" type="button" style="margin-top:12px" data-add-piece="'+i+'">Add this piece only</button></div>'}).join("");
+    show("[data-qv]");
+  }
+  $("[data-add-set]").addEventListener("click",function(){
+    cart.push({name:cur.name+" Set",opts:cur.pieces.map(function(p,i){return p.name.split(" ").slice(-1)[0]+" "+sel[i]}).join(" · "),price:cur.price,id:cur.id,set:true});
+    save();toast(cur.name+" set added");closeAll();setTimeout(openCart,250);
+  });
+  function addPiece(i){var p=cur.pieces[i];cart.push({name:p.name,opts:"Size "+sel[i],price:p.price,id:cur.id,pi:i});save();toast(p.name+" added");}
+
+  // cart
+  var cart=[]; try{cart=JSON.parse(localStorage.getItem("deadbolt-cart")||"[]")}catch(e){}
+  function save(){try{localStorage.setItem("deadbolt-cart",JSON.stringify(cart))}catch(e){} $("[data-count]").textContent=cart.length;}
+  function renderCart(){
+    var sub=cart.reduce(function(a,l){return a+l.price},0), hasSet=cart.some(function(l){return l.set}), free=hasSet||sub>=75;
+    $("[data-ship]").innerHTML=cart.length?(free?'<span class="mono" style="color:#b9d9a8">Free US shipping unlocked</span>':'<span class="mono">'+money(75-sub)+' away from free US shipping</span>')+'<div class="bar"><i style="width:'+(free?100:Math.min(100,sub/75*100))+'%"></i></div>':"";
+    $("[data-lines]").innerHTML=cart.length?cart.map(function(l,i){var s=SETS.find(function(x){return x.id===l.id});var p=l.set?s.pieces[0]:s.pieces[l.pi];return '<div class="line"><div class="th">'+garment(p.type,p.base,p.accent,p.label)+'</div><div><div class="nm">'+l.name+'</div><div class="op">'+l.opts+'</div><button class="rm" type="button" data-rm="'+i+'">Remove</button></div><b>'+money(l.price)+'</b></div>'}).join(""):'<p class="empty">Your cart is empty. Time to lock in.</p>';
+    $("[data-sub]").textContent=money(sub);
+  }
+  function openCart(){renderCart();show("[data-cart]");}
+  function show(s){closeAll(true);$(s).classList.add("on");$("[data-scrim]").classList.add("on");document.body.style.overflow="hidden";}
+  function closeAll(keep){document.querySelectorAll(".drawer.on").forEach(function(d){d.classList.remove("on")});if(!keep){$("[data-scrim]").classList.remove("on");document.body.style.overflow="";}}
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAll();});
+  save();
+
+  // challenge form
+  $("[data-form]").addEventListener("submit",function(e){e.preventDefault();var v=$("#em").value.trim();$("[data-ok]").textContent=/^\S+@\S+\.\S+$/.test(v)?"You're locked in. (Preview only. Sign-ups connect to Shopify Email at launch.)":"Enter a valid email address.";});
+
+  var tt;function toast(m){var t=$("[data-toast]");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2400);}
+})();
+</script>
+</body>
+</html>
