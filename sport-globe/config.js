@@ -1,10 +1,10 @@
-/* Sport Globe: client preview config (partner engine). */
+/* LexStop Media (formerly Sport Globe): client preview config (partner engine). */
 window.SITE = {
   template: "media",
   preview: false,                // client preview: no package switcher; preview badge is in the page
   tier: 3, tiers: ["", "", ""],
-  name: "Sport Globe",
-  short: "SG",
+  name: "LexStop Media",
+  short: "LS",
   tagline: "The Game. The Culture. The Globe.",
   contact: { whatsapp: "", email: "", location: "Jamaica" },
   colors: {
