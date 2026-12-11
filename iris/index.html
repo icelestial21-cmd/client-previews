@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>IRIS Console — preview</title>
+<title>IRIS Console — preview (Q4 sync)</title>
 <meta name="description" content="Preview of IRIS, iCelestial's AI Chief of Staff, routing sample work under the v1 operating spec.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,6 +173,26 @@ footer .wrap{padding-top:18px;padding-bottom:28px;display:flex;justify-content:s
   .clock{margin-left:0;text-align:left}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.esc-list .to{font-size:12px;color:var(--muted);margin-top:2px}
+.track{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px}
+.card h3{font-size:15px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.kpi b{display:block;font-family:Outfit;font-size:26px;font-weight:600}
+.kpi span{color:var(--muted);font-size:12.5px}
+.kpi.warn b{color:var(--blaze)}
+.lines{display:grid;gap:10px;font-size:13px}
+.lines .ln{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+.lines .ln .bar{grid-column:1 / -1}
+.lines .ln small{color:var(--muted)}
+.ms{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.ms li{display:grid;grid-template-columns:62px 1fr;gap:10px}
+.ms li b{font-weight:600}
+.ms li span{color:var(--muted);display:block;font-size:12.5px}
+.ms li.past{opacity:.55}
+.ms li.next b{color:var(--iris)}
 </style>
 </head>
 <body>
@@ -183,13 +203,13 @@ footer .wrap{padding-top:18px;padding-bottom:28px;display:flex;justify-content:s
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#279EFE" stroke-width="5"/><circle cx="20" cy="20" r="7" fill="#F8F2D8"/></svg>
       <div><h1>IRIS</h1><p>Chief of Staff, iCelestial</p></div>
     </div>
-    <div class="clock" aria-live="polite"><strong id="clock">Mon 11 Jan 2027, 8:00am</strong>Simulated week, Jamaica time</div>
+    <div class="clock" aria-live="polite"><strong id="clock">Mon 4 Jan, 8:00am</strong><span id="qweek">Q4 FY 2026–27, week 1</span></div>
     <div class="switch">
       <span id="sd-label">Operating</span>
       <button class="toggle" id="standdown" role="switch" aria-checked="false" aria-labelledby="sd-label"></button>
     </div>
   </div>
-  <div class="wrap"><p class="note" style="padding:0 0 14px;margin:0">Preview. Every item, person load and amount is sample data under the IRIS Operating Spec v1. Nothing is sent anywhere; changes are saved in this browser only.</p></div>
+  <div class="wrap"><p class="note" style="padding:0 0 14px;margin:0">Preview, synced to the iCelestial Q4 Plan FY 2026–27 and the HQ Pipeline &amp; Billing Ledger as of 11 December 2026. Workstreams, owners, budget lines and pipeline items are real; quotes from the Gleaner and the broker, and people's weekly hours, are illustrative. Nothing is sent anywhere; changes stay in this browser.</p></div>
 </header>
 
 <main>
@@ -197,14 +217,14 @@ footer .wrap{padding-top:18px;padding-bottom:28px;display:flex;justify-content:s
     <div class="grid">
       <section class="col" aria-labelledby="intake-h">
         <h2 id="intake-h">Intake</h2>
-        <p class="sub">Pick an item to watch IRIS work it.</p>
+        <p class="sub">Q4 work and live pipeline. Pick one to watch IRIS work it.</p>
         <ul class="intake-list" id="intake"></ul>
         <details class="custom">
           <summary>Add your own item</summary>
           <form class="form" id="custom-form">
-            <label>What needs doing<input name="title" required maxlength="90" placeholder="e.g. Update the CSQ fixtures page"></label>
-            <label>Objective
-              <select name="obj"><option value="">None matches</option></select>
+            <label>What needs doing<input name="title" required maxlength="90" placeholder="e.g. Book the Observer banner"></label>
+            <label>Q4 workstream
+              <select name="ws"><option value="">None matches</option></select>
             </label>
             <div class="row2">
               <label>Impact (1–5)<input name="impact" type="number" min="1" max="5" value="3"></label>
@@ -213,16 +233,21 @@ footer .wrap{padding-top:18px;padding-bottom:28px;display:flex;justify-content:s
             <div class="row2">
               <label>Skill
                 <select name="skill">
-                  <option value="web">Web build</option><option value="design">Design</option><option value="dev">Development</option><option value="automation">Automation</option><option value="sales">Sales outreach</option><option value="social">Social media</option>
+                  <option value="web">Web build</option><option value="design">Brand and design</option><option value="setup">Setup and automation</option><option value="dev">Development</option><option value="sales">Sales follow-up</option><option value="social">Social and creative</option><option value="filing">Company filing (attorney)</option><option value="tax">Books and tax (accountant)</option>
                 </select>
               </label>
               <label>Hours<input name="hours" type="number" min="1" max="60" value="6"></label>
             </div>
-            <label>Spend (J$)<input name="spend" type="number" min="0" step="500" value="0"></label>
+            <div class="row2">
+              <label>Spend (J$)<input name="spend" type="number" min="0" step="500" value="0"></label>
+              <label>Budget line
+                <select name="budget"><option value="">Not in the plan</option></select>
+              </label>
+            </div>
             <div class="checks">
               <label><input type="checkbox" name="clear" checked> Deliverable is defined</label>
               <label><input type="checkbox" name="client"> Goes to a client</label>
-              <label><input type="checkbox" name="legal"> Legal, tax or signature</label>
+              <label><input type="checkbox" name="legal"> Signature or legal step</label>
               <label><input type="checkbox" name="security"> Security issue</label>
             </div>
             <button class="btn" type="submit">Send to IRIS</button>
@@ -231,86 +256,128 @@ footer .wrap{padding-top:18px;padding-bottom:28px;display:flex;justify-content:s
       </section>
 
       <section class="col stage" aria-labelledby="stage-h" id="stage" aria-live="polite">
-        <div class="empty"><h2 id="stage-h">Waiting for an item</h2><p>Choose something from intake. IRIS will run her five checks, then route it, ask, or escalate.</p></div>
+        <div class="empty"><h2 id="stage-h">Waiting for an item</h2><p>Choose something from intake. IRIS checks it against the Q4 plan, then routes it, asks, or escalates to the workstream's owner.</p></div>
       </section>
 
       <section class="col" aria-labelledby="knox-h">
-        <h2 id="knox-h">Waiting on Knox</h2>
-        <p class="sub">Escalations and drafts only he can decide.</p>
+        <h2 id="knox-h">Waiting on owners</h2>
+        <p class="sub">Each escalation goes to the person accountable for that workstream in the Q4 plan.</p>
         <ul class="esc-list" id="esc"></ul>
       </section>
     </div>
 
     <section class="tabs">
       <div class="tablist" role="tablist">
-        <button role="tab" aria-selected="true" aria-controls="p-team" id="t-team">Team load</button>
+        <button role="tab" aria-selected="true" aria-controls="p-q4" id="t-q4">Q4 tracker</button>
+        <button role="tab" aria-selected="false" aria-controls="p-team" id="t-team" tabindex="-1">Team load</button>
         <button role="tab" aria-selected="false" aria-controls="p-log" id="t-log" tabindex="-1">Decision log</button>
         <button role="tab" aria-selected="false" aria-controls="p-brief" id="t-brief" tabindex="-1">Morning brief</button>
-        <button role="tab" aria-selected="false" aria-controls="p-obj" id="t-obj" tabindex="-1">Objectives</button>
       </div>
-      <div class="panel" role="tabpanel" id="p-team" aria-labelledby="t-team"><div class="team" id="team"></div></div>
+      <div class="panel" role="tabpanel" id="p-q4" aria-labelledby="t-q4">
+        <div class="kpis" id="kpis"></div>
+        <div class="track">
+          <div class="card"><h3>Milestones and gates</h3><ol class="ms" id="ms"></ol></div>
+          <div class="card"><h3>Q4 budget lines</h3><div class="lines" id="lines"></div></div>
+          <div class="card"><h3>Workstreams and owners</h3><div class="table-wrap" style="border:0"><table style="min-width:0"><thead><tr><th>Workstream</th><th>Finish</th><th>Owner</th></tr></thead><tbody id="ws"></tbody></table></div></div>
+        </div>
+      </div>
+      <div class="panel" role="tabpanel" id="p-team" aria-labelledby="t-team" hidden><div class="team" id="team"></div></div>
       <div class="panel" role="tabpanel" id="p-log" aria-labelledby="t-log" hidden>
         <div class="tools">
           <label class="sr" for="log-filter">Filter decisions</label>
-          <select id="log-filter"><option value="">All decisions</option><option>Routed</option><option>Escalated</option><option>Clarify</option><option>Drafted for Knox</option><option>Flagged</option><option>Held</option><option>Knox decided</option><option>Proceeded on default</option></select>
+          <select id="log-filter"><option value="">All decisions</option><option>Routed</option><option>Escalated</option><option>Clarify</option><option>Drafted for owner</option><option>Blocked</option><option>Flagged</option><option>Held</option><option>Owner decided</option><option>Proceeded on default</option></select>
           <button class="btn ghost sm" id="export">Export CSV</button>
           <button class="btn ghost sm" id="reset">Reset preview</button>
         </div>
         <div class="table-wrap"><table><thead><tr><th>ID</th><th>Time</th><th>Item</th><th>Decision</th><th>Reason</th><th>Override</th></tr></thead><tbody id="log"></tbody></table></div>
       </div>
       <div class="panel" role="tabpanel" id="p-brief" aria-labelledby="t-brief" hidden><div class="brief" id="brief"></div></div>
-      <div class="panel" role="tabpanel" id="p-obj" aria-labelledby="t-obj" hidden>
-        <p class="sub" style="color:var(--muted);margin-top:0">IRIS measures alignment against this register only. Knox edits it monthly.</p>
-        <div class="table-wrap"><table class="obj"><thead><tr><th>ID</th><th>Objective</th><th>Window</th><th>Weight</th></tr></thead><tbody id="objs"></tbody></table></div>
-      </div>
     </section>
   </div>
 </main>
 
-<footer><div class="wrap"><span>IRIS Console preview v0.1 · iCelestial</span><span>Built from the IRIS Soul, Values and Operating Spec v1</span></div></footer>
+<footer><div class="wrap"><span>IRIS Console preview v0.2 · iCelestial</span><span>Built from the IRIS Soul, Values, Operating Spec v1 and the Q4 Plan FY 2026–27</span></div></footer>
 
 <script>
 (() => {
 'use strict';
-const OBJECTIVES = [
-  {id:'OBJ-1', name:'Upgrade to a company, register with the FSC, file IP protection', window:'January 2027', weight:'Critical'},
-  {id:'OBJ-2', name:'Deliver client work on time: CSQ, Kings of the Cage, LexStop Media', window:'Ongoing', weight:'Critical'},
-  {id:'OBJ-3', name:'February marketing push on the J$100,000 budget', window:'February 2027', weight:'High'},
-  {id:'OBJ-4', name:'Reach 50 qualified leads a month, and track them', window:'Ongoing', weight:'High'},
-  {id:'OBJ-5', name:'Tax filing', window:'March 2027', weight:'Critical'},
-  {id:'OBJ-6', name:'Register Moradin Earthworks and Consult Gem', window:'February 2027', weight:'Medium'}
+const WS = [
+  {id:'WS1', name:'Group set-up', scope:'Incorporate Enterprises and Digital Solutions; bank accounts; move contracts', finish:'2027-01-29', weight:'Critical', owner:'kamal'},
+  {id:'WS2', name:'Compliance', scope:'Insurance quotes, trademarks, OIC registration, AML manual, FSC application', finish:'2027-01-29', weight:'Critical', owner:'kamal'},
+  {id:'WS3', name:'Clients', scope:'Notices, updated agreements, CSQ registration, KOC app handover with OWASP MASVS test', finish:'2027-01-29', weight:'Critical', owner:'knox'},
+  {id:'WS4', name:'Delivery', scope:'Retire drop-servicing; Launch sprints in-house', finish:'2027-03-31', weight:'High', owner:'czedale'},
+  {id:'WS5', name:'Marketing', scope:'Media bookings, February push (60 qualified leads, 5 Launch sales), March retargeting', finish:'2027-03-31', weight:'High', owner:'knox'},
+  {id:'WS6', name:'Group companies', scope:'Incorporate Moradin Earthworks and Consult Gem', finish:'2027-02-12', weight:'Medium', owner:'kamal'},
+  {id:'WS7', name:'Finance and tax', scope:'Close the 2026 books; S04 and S04A; FY 2027–28 plan', finish:'2027-03-31', weight:'Critical', owner:'kamal'}
 ];
+const MILESTONES = [
+  {d:'2027-01-08', m:'iCelestial Enterprises Limited incorporated; client notices sent', g:'Certificate in hand; every client has the notice'},
+  {d:'2027-01-15', m:'Digital Solutions incorporated; trademarks filed; OIC registration done', g:'Enterprises is 100% shareholder'},
+  {d:'2027-01-22', m:'Bank accounts open; updated agreements signed; CSQ company filed', g:'All three main clients have signed'},
+  {d:'2027-01-29', m:'FSC application submitted; KOC app handed over; drop-servicing closed', g:'FSC pack complete; MASVS Level 1 report filed'},
+  {d:'2027-02-07', m:'Meta Verified active; press release sent', g:'Badge showing on Facebook and Instagram'},
+  {d:'2027-02-12', m:'Moradin Earthworks and Consult Gem incorporated', g:'Both owned by Enterprises'},
+  {d:'2027-02-28', m:'February push closed', g:'60 qualified leads; reserve funding decided'},
+  {d:'2027-03-15', m:'2026 tax returns filed', g:'S04 and S04A filed and paid'},
+  {d:'2027-03-31', m:'Q4 closed', g:'5 Launch sales; J$535,400 reserve funded; FY 2027–28 plan approved'}
+];
+const BUDGET = [
+  {id:'coj', name:'COJ incorporation fees (4 companies)', ws:'WS1', amt:124000},
+  {id:'fsc', name:'FSC application fee', ws:'WS2', amt:15000},
+  {id:'jipo', name:'JIPO trademark filing (2 marks)', ws:'WS2', amt:27400},
+  {id:'oic', name:'OIC data controller registration (2)', ws:'WS2', amt:50000},
+  {id:'gleaner', name:'February push: The Gleaner', ws:'WS5', amt:30000},
+  {id:'observer', name:'February push: Jamaica Observer', ws:'WS5', amt:25000},
+  {id:'meta', name:'February push: Meta ads', ws:'WS5', amt:25000},
+  {id:'youtube', name:'February push: partner YouTube', ws:'WS5', amt:15000},
+  {id:'verified', name:'February push: Meta Verified', ws:'WS5', amt:5000},
+  {id:'insurance', name:'Insurance, attorney, accountant (quote only)', ws:'WS2', amt:0}
+];
+const HEADROOM = 49600;
 const PEOPLE = [
-  {id:'knox', name:'Knox', role:'President, principal', skills:['legal','finance'], cap:20, load:14},
-  {id:'czedale', name:'Czedale Heath', role:'Director of Technology', skills:['dev','automation','security'], cap:30, load:18},
-  {id:'b1', name:'Builder 1', role:'Web builder (planned)', skills:['web'], cap:40, load:22},
-  {id:'b2', name:'Builder 2', role:'Web builder and design (planned)', skills:['web','design'], cap:40, load:31},
-  {id:'b3', name:'Builder 3', role:'Automation builder (planned)', skills:['automation'], cap:40, load:12},
-  {id:'nicole', name:'N.I.C.O.L.E.', role:'Sales and outreach subagent', skills:['sales'], cap:60, load:20},
-  {id:'alice', name:'ALICE', role:'Social media subagent', skills:['social'], cap:60, load:24}
+  {id:'knox', name:'Knox', role:'Owns clients and marketing; does group set-up', skills:['admin'], cap:20, load:12},
+  {id:'kamal', name:'Kamal Harvey', role:'CEO; owns set-up, compliance, finance', skills:['exec'], cap:15, load:8},
+  {id:'czedale', name:'Czedale Heath', role:'Director of Technology; owns delivery', skills:['dev','security'], cap:30, load:22},
+  {id:'b1', name:'Builder 1', role:'In-house: web build', skills:['web'], cap:40, load:28},
+  {id:'b2', name:'Builder 2', role:'In-house: brand and design', skills:['design','web'], cap:40, load:20},
+  {id:'b3', name:'Builder 3', role:'In-house: setup and automation', skills:['setup'], cap:40, load:30},
+  {id:'nicole', name:'N.I.C.O.L.E.', role:'Subagent: sales follow-up drafts', skills:['sales'], cap:60, load:18},
+  {id:'alice', name:'ALICE', role:'Subagent: social and campaign creative', skills:['social'], cap:60, load:22},
+  {id:'attorney', name:'Partner attorney', role:'External: company filings', skills:['filing'], cap:20, load:4, external:true},
+  {id:'accountant', name:'Accountant', role:'External: books and tax', skills:['tax'], cap:20, load:2, external:true}
 ];
 const SAMPLES = [
-  {id:'s1', title:'KOC Jamaica edition: fixtures page', src:'WhatsApp from Knox', obj:'OBJ-2', impact:4, urgency:4, skill:'web', hours:10, due:3, clear:true, deliverable:'Fixtures page live on the KOC preview, mobile checked'},
-  {id:'s2', title:'Meta ads top-up for the February push', src:'ALICE, campaign report', obj:'OBJ-3', impact:4, urgency:3, skill:'social', hours:3, due:5, spend:40000, budgetLine:true, clear:true, deliverable:'Top-up applied to the two winning ad sets',
-    opts:[{k:'A', text:'Approve J$40,000 from the February budget line', cost:'leaves J$60,000 for print and YouTube', route:true},{k:'B', text:'Cap it at J$25,000 for now', cost:'ads stop scaling mid-week', route:true}], rec:'B', why:'it keeps print and partner YouTube funded until the first week\'s results are in'},
-  {id:'s3', title:'Redesign the iCelestial logo again', src:'Builder 2, ClickUp', obj:'', impact:2, urgency:2, skill:'design', hours:12, due:10, clear:true, deliverable:'Three logo directions'},
-  {id:'s4', title:'LexStop hub: "make the homepage pop"', src:'Client email to info@', obj:'OBJ-2', impact:3, urgency:3, skill:'web', hours:6, due:4, clear:false, assumption:'Larger hero headline, the latest-news strip moved above the fold, no new sections', deliverable:'Annotated homepage revision'},
-  {id:'s5', title:'Company registration documents need a signature', src:'Email from the registration agent', obj:'OBJ-1', impact:5, urgency:5, skill:'legal', hours:1, due:2, legal:true, clear:true, deliverable:'Signed registration documents returned',
-    opts:[{k:'A', text:'Sign Thursday at 10am', cost:'one hour of Knox\'s Thursday', route:true, owner:'knox'},{k:'B', text:'Hold until the accountant reviews', cost:'January registration may slip a week', route:false}], rec:'A', why:'OBJ-1 is Critical and due this month'},
-  {id:'s6', title:'Follow-up to Floyd on the CSQ partner programme', src:'ClickUp reminder', obj:'OBJ-2', impact:3, urgency:3, skill:'sales', hours:1, due:2, client:true, clear:true, deliverable:'Follow-up email drafted for Knox to send from info@'},
-  {id:'s7', title:'Instagram carousel from real screenshots', src:'Content calendar', obj:'OBJ-4', impact:3, urgency:2, skill:'social', hours:4, due:4, clear:true, deliverable:'One 6-slide carousel scheduled'},
-  {id:'s8', title:'Move the Consult Gem build ahead of KOC', src:'Czedale, WhatsApp', obj:'OBJ-6', impact:3, urgency:3, skill:'dev', hours:10, due:7, conflict:true, clear:true, deliverable:'Consult Gem demo extended',
-    opts:[{k:'A', text:'Keep KOC first; Consult Gem starts when KOC ships', cost:'Consult Gem starts about 4 days later', route:true},{k:'B', text:'Move Consult Gem ahead now', cost:'the KOC fixtures page slips 3 days', route:true}], rec:'A', why:'OBJ-2 is Critical and Consult Gem\'s OBJ-6 is Medium'},
-  {id:'s9', title:'Contact form on icelestial.com failing', src:'Supabase error alert', obj:'OBJ-4', impact:4, urgency:5, skill:'dev', hours:3, due:1, clear:true, deliverable:'Form submissions reaching info@ again, root cause noted'}
+  {id:'q1', title:'Incorporate iCelestial Enterprises Limited', src:'Q4 plan, January week 1', ws:'WS1', impact:5, urgency:5, skill:'admin', hours:3, due:3, spend:31000, budget:'coj', legal:true, planned:true, clear:true, deliverable:'Certificate of incorporation in hand by 8 Jan',
+    opts:[{k:'A', text:'Agree the share split at Monday stand-up, file Wednesday', cost:'one stand-up item', route:true, owner:'knox', spend:31000},{k:'B', text:'File now with Kamal as sole shareholder', cost:'a share transfer and new filings later', route:true, owner:'knox', spend:31000}], rec:'A', why:'the split names the beneficial owners on every group filing, and 8 January still holds'},
+  {id:'q2', title:'KOC website deposit still unpaid', src:'HQ ledger, Friday pipeline review', ws:'WS3', impact:4, urgency:4, skill:'sales', hours:1, due:1, client:true, clear:true, deliverable:'Reminder to Renaldo Alexander for the J$33,150 deposit (INV-KOC-2026-001); confirm 66,300 vs 66,500 first'},
+  {id:'q3', title:'KOC app: OWASP MASVS test and handover pack', src:'Q4 plan, Clients workstream', ws:'WS3', impact:5, urgency:4, skill:'security', hours:12, due:17, clear:true, deliverable:'MASVS Level 1 report filed; store accounts in KOC\'s name; App Care at J$32,000 signed',
+    opts:[{k:'A', text:'Approve 4 extra hours for Czedale this week', cost:'Czedale at 34h of 30h', route:true, owner:'czedale', force:true},{k:'B', text:'Czedale runs the test; Builder 3 does the store accounts and pack', cost:'Builder 3\'s drop-servicing close-out moves a week', route:true, owner:'b3'}], rec:'B', why:'the plan\'s risk response is a staged handover, and App Care (J$32,000 a month) only starts at handover'},
+  {id:'q4', title:'Close open drop-serviced jobs', src:'Q4 plan, Delivery workstream', ws:'WS4', impact:3, urgency:3, skill:'web', hours:10, due:24, clear:true, deliverable:'Every open drop-serviced job finished and the accounts closed by 31 Jan'},
+  {id:'q5', title:'Gleaner quote: J$45,000 for a February feature', src:'Gleaner media kit reply', ws:'WS5', impact:4, urgency:3, skill:'social', hours:2, due:10, spend:45000, budget:'gleaner', clear:true, deliverable:'Gleaner placement booked for week 2 (8–14 Feb)',
+    opts:[{k:'A', text:'Take it; move J$15,000 from Meta ads to cover it', cost:'Meta drops to J$10,000, and Meta carries 35 of the 60 leads', route:true, owner:'alice', spend:45000, move:{from:'meta', to:'gleaner', amt:15000}},{k:'B', text:'Hold the J$30,000 cap; ask for the digital-only package', cost:'no print slot', route:true, owner:'alice', spend:30000}], rec:'B', why:'Meta ads carry 35 of the 60-lead target at about J$700 a lead'},
+  {id:'q6', title:'Broker quote: cyber and professional indemnity, J$180,000 a year', src:'Insurance broker reply', ws:'WS2', impact:5, urgency:4, skill:'admin', hours:1, due:10, spend:180000, budget:'insurance', clear:true, deliverable:'Insurance quote in the FSC pack',
+    opts:[{k:'A', text:'Put the quote in the FSC pack; bind cover when the licence is granted', cost:'no cover until approval', route:true, owner:'knox', spend:0},{k:'B', text:'Bind cover now', cost:'J$180,000 against J$49,600 of Q4 headroom', route:true, owner:'knox', spend:180000}], rec:'A', why:'the FSC pack needs a quote, not a policy, and Q4 headroom is J$49,600'},
+  {id:'q7', title:'Walk-in lead wants a custom 3D site in February', src:'WhatsApp lead', ws:'WS4', impact:3, urgency:3, skill:'web', hours:40, due:30, freeze:true, clear:true, deliverable:'Proposal sent within 24 hours',
+    opts:[{k:'A', text:'Sell a Launch package on a template site now', cost:'less custom work', route:true, owner:'nicole', hoursOverride:1},{k:'B', text:'Quote the custom build for a March start', cost:'revenue lands in March, not February', route:true, owner:'nicole', hoursOverride:1}], rec:'A', why:'the plan freezes new custom work in February and Launch sales count toward the 5-sale target'},
+  {id:'q8', title:'Czedale: extend the Consult Gem demo', src:'Czedale, WhatsApp', ws:'WS6', impact:3, urgency:2, skill:'dev', hours:16, due:21, outOfScope:'New SaaS builds are out of scope this quarter; Consult Gem is only incorporated (12 Feb)', clear:true, deliverable:'Consult Gem demo extended',
+    opts:[{k:'A', text:'Park it for the FY 2027–28 plan', cost:'the demo waits until April', route:false},{k:'B', text:'Approve it as a plan change at the last-Friday plan review', cost:'16 Czedale hours in a month with the KOC handover', route:true, owner:'czedale', force:true}], rec:'A', why:'Czedale owns the KOC handover, a Critical item due 29 January'},
+  {id:'q9', title:'CSQ registration: KYC documents and attorney brief', src:'Q4 plan, January checklist', ws:'WS3', impact:4, urgency:4, skill:'filing', hours:2, due:10, clear:true, deliverable:'KYC request to Floyd, attorney brief, and the J$45,000 registration invoice'},
+  {id:'q10', title:'Ferncourt High School site: start the build', src:'Builder 1, ClickUp', ws:'WS4', impact:3, urgency:3, skill:'web', hours:24, due:14, blockedBy:'deposit of J$32,500 not received (INV-FHS-2026-001)', clear:true, deliverable:'Sports website build'},
+  {id:'q11', title:'Follow up four association proposals', src:'HQ ledger, Friday pipeline review', ws:'WS5', impact:3, urgency:3, skill:'sales', hours:2, due:2, client:true, clear:true, deliverable:'Follow-ups to Men\'s Netball Premiership, JVA, JTTA and Jamaica Squash (J$75,000 each, sent 30 Nov)'},
+  {id:'q12', title:'Register Digital Solutions with the OIC (J$25,000)', src:'Q4 plan, January week 2', ws:'WS2', impact:4, urgency:4, skill:'admin', hours:2, due:9, spend:25000, budget:'oic', clear:true, deliverable:'OIC data controller registration and a named data protection officer'},
+  {id:'q13', title:'CSQ registration story for February week 2', src:'Q4 marketing plan', ws:'WS5', impact:3, urgency:2, skill:'social', hours:4, due:36, clear:true, deliverable:'Before, during and after posts, approved by Knox before CSQ sees them'},
+  {id:'q14', title:'Close the 2026 books for S04 and S04A', src:'Q4 plan, Finance and tax', ws:'WS7', impact:5, urgency:2, skill:'tax', hours:6, due:60, clear:true, deliverable:'2026 accounts to the accountant; returns filed by 15 Mar'},
+  {id:'q15', title:'Deadbolt store relaunch set-up', src:'Knox, WhatsApp', ws:'', impact:2, urgency:3, skill:'web', hours:12, due:14, clear:true, deliverable:'Shopify and Printify store live'},
+  {id:'q16', title:'LexStop Media "make the homepage pop"', src:'Client email to info@', ws:'WS3', impact:3, urgency:3, skill:'web', hours:6, due:5, clear:false, client:true, assumption:'Larger hero headline, news strip above the fold, no new sections, quoted as the next phase', deliverable:'Annotated homepage revision'}
 ];
 const CHECK_NAMES = ['Alignment','Impact','Urgency','Dependency','Ownership fit'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const START = Date.UTC(2027,0,11,8,0);
-const KEY = 'iris-preview-v1';
+const START = Date.UTC(2027,0,4,8,0);
+const KEY = 'iris-preview-v2';
 const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const fresh = () => ({clock:START, standDown:false, people:PEOPLE.map(p => ({...p, tasks:[]})), done:{}, pending:[], log:[], seq:141, custom:[]});
+const fresh = () => ({clock:START, standDown:false, people:PEOPLE.map(p => ({...p, tasks:[]})), budget:Object.fromEntries(BUDGET.map(b => [b.id, {amt:b.amt, spent:0}])), extra:0, done:{}, pending:[], log:[], seq:141, custom:[], leads:0, launch:0});
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -319,78 +386,103 @@ const $ = id => document.getElementById(id);
 const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); if (attrs) for (const k in attrs) { if (k === 'class') n.className = attrs[k]; else if (k.startsWith('on')) n.addEventListener(k.slice(2), attrs[k]); else n.setAttribute(k, attrs[k]); } kids.flat().forEach(c => { if (c != null) n.append(c.nodeType ? c : String(c)); }); return n; };
 const fmt = t => { const d = new Date(t); let h = d.getUTCHours(), m = d.getUTCMinutes(); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${h}:${String(m).padStart(2,'0')}${ap}`; };
 const fmtDate = t => { const d = new Date(t); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
-const tick = mins => { S.clock += mins * 60000; $('clock').textContent = fmt(S.clock); };
+const isoDay = s => Date.parse(s + 'T12:00:00Z');
+const short = s => { const d = new Date(isoDay(s)); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const tick = mins => { S.clock += mins * 60000; renderClock(); };
 const person = id => S.people.find(p => p.id === id);
+const wsOf = id => WS.find(w => w.id === id);
 const allItems = () => SAMPLES.concat(S.custom);
 const findItem = id => allItems().find(i => i.id === id);
-const money = n => 'J$' + Number(n).toLocaleString('en-US');
+const money = n => (n < 0 ? '−' : '') + 'J$' + Math.abs(Number(n)).toLocaleString('en-US');
 const prio = it => it.impact * it.urgency;
 const prioLabel = p => p >= 15 ? 'Critical' : p >= 8 ? 'High' : 'Normal';
+const headroom = () => HEADROOM - S.extra;
 
 function log(it, decision, reason, level) {
   S.seq += 1;
   S.log.unshift({id:`D-2027-0${S.seq}`, t:S.clock, item:it.title, decision, reason, level:level || 'L0', override:''});
 }
-
 function bestOwner(it) {
-  if (it.owner) return person(it.owner);
   const fits = S.people.filter(p => p.skills.includes(it.skill) && p.load + it.hours <= p.cap);
   fits.sort((a, b) => (a.load / a.cap) - (b.load / b.cap));
   return fits[0] || null;
 }
+function budgetCheck(it, amount) {
+  const spend = amount != null ? amount : (it.spend || 0);
+  if (!spend) return {status:'none'};
+  const line = it.budget && S.budget[it.budget];
+  const def = BUDGET.find(b => b.id === it.budget);
+  if (!line || !def || def.amt === 0) return {status:'unbudgeted', spend, name: def ? def.name : 'no budget line'};
+  const remaining = line.amt - line.spent;
+  if (spend <= remaining) return {status:'within', spend, remaining, name:def.name};
+  return {status:'over', spend, remaining, over:spend - remaining, name:def.name};
+}
+function charge(it, amount) {
+  const b = budgetCheck(it, amount);
+  if (b.status === 'within') S.budget[it.budget].spent += b.spend;
+  else if (b.status === 'over') { S.budget[it.budget].spent += b.spend; S.extra += b.over; }
+  else if (b.status === 'unbudgeted') { S.extra += b.spend; if (it.budget && S.budget[it.budget]) S.budget[it.budget].spent += b.spend; }
+}
 
 function evaluate(it) {
+  const ws = wsOf(it.ws);
+  const b = budgetCheck(it);
   const checks = [];
-  const obj = OBJECTIVES.find(o => o.id === it.obj);
-  checks.push(obj ? {s:'pass', note:`${obj.id}: ${obj.name} (${obj.weight})`} : {s:'flag', note:'No objective in the register matches this.'});
-  checks.push({s: (it.spend >= 5000 || it.legal || it.security) ? 'flag' : 'pass', note:`${it.impact} of 5${it.spend ? `, ${money(it.spend)} spend` : ''}${it.legal ? ', needs a signature' : ''}${it.security ? ', security risk' : ''}`});
-  checks.push({s: it.urgency >= 4 ? 'flag' : 'pass', note:`${it.urgency} of 5, due ${fmtDate(S.clock + it.due * 864e5)}`});
-  checks.push(it.blockedBy ? {s:'hold', note:`Waiting on ${it.blockedBy}`} : {s:'pass', note:'Nothing blocking it'});
+  if (!ws) checks.push({s:'flag', note:'No Q4 workstream covers this.'});
+  else if (it.outOfScope) checks.push({s:'flag', note:`${ws.id} ${ws.name}, but out of scope: ${it.outOfScope}`});
+  else checks.push({s:'pass', note:`${ws.id} ${ws.name} (${ws.weight}, finishes ${short(ws.finish)})`});
+  const moneyFlag = b.status === 'over' || b.status === 'unbudgeted';
+  const bNote = b.status === 'within' ? `, ${money(b.spend)} inside "${b.name}" (${money(b.remaining)} left)` : b.status === 'over' ? `, ${money(b.spend)} is ${money(b.over)} over "${b.name}"` : b.status === 'unbudgeted' ? `, ${money(b.spend)} not in the Q4 budget` : '';
+  checks.push({s: (moneyFlag || it.legal || it.security) ? 'flag' : 'pass', note:`${it.impact} of 5${bNote}${it.legal ? '; needs a signature' : ''}`});
+  const dueT = S.clock + it.due * 864e5;
+  const late = ws && dueT > isoDay(ws.finish);
+  checks.push({s: (it.urgency >= 4 || late) ? 'flag' : 'pass', note:`${it.urgency} of 5, due ${fmtDate(dueT)}${late ? ', after the workstream finishes' : ''}`});
+  checks.push(it.blockedBy ? {s:'hold', note:`Blocked: ${it.blockedBy}`} : {s:'pass', note:'Nothing blocking it'});
   const owner = bestOwner(it);
-  checks.push(owner ? {s:'pass', note:`${owner.name}, ${owner.load}h of ${owner.cap}h booked`} : {s:'flag', note:'Nobody with this skill has room this week'});
+  checks.push(owner ? {s:'pass', note:`${owner.name}${owner.external ? ' (external)' : ''}, ${owner.load}h of ${owner.cap}h this week`} : {s:'flag', note:'Nobody with this skill has room this week'});
 
-  const p = prio(it);
-  const due = fmtDate(S.clock + it.due * 864e5);
+  const p = prio(it), due = fmtDate(dueT);
+  const wsOwner = ws ? person(ws.owner) : person('knox');
   let v;
-  if (it.legal || it.security || (it.spend > 25000) || (it.spend > 0 && !it.budgetLine)) {
-    const why = it.legal ? 'Legal, registration or signature matter' : it.security ? 'Security issue' : it.spend > 25000 ? `Spend of ${money(it.spend)} is over the J$25,000 limit` : 'Spend outside an approved budget line';
-    v = {kind:'escalate', level:'L3', title:'Escalation flagged', reason:why};
-  } else if (!it.clear) {
-    v = {kind:'clarify', level: it.client ? 'L2' : 'L1', title:'Clarification required', reason:'Deliverable is not defined'};
-  } else if (it.conflict) {
-    v = {kind:'escalate', level:'L2', title:'Escalation flagged', reason:'Conflicts with a Knox priority'};
-  } else if (it.spend >= 5000) {
-    v = {kind:'escalate', level:'L2', title:'Escalation flagged', reason:`Spend of ${money(it.spend)} from a budget line`};
-  } else if (!obj) {
-    v = {kind:'flag', level:'L1', title:'Flagged: not aligned', reason:'No matching objective'};
-  } else if (!owner) {
-    v = {kind:'escalate', level:'L2', title:'Escalation flagged', reason:'Everyone with this skill is full'};
-  } else if (it.client) {
-    v = {kind:'draft', level:'L1', title:'Drafted for Knox', reason:'Client-facing: Knox sends it himself'};
-  } else {
-    v = {kind:'route', level:'L0', title:'Assignment issued', reason:`Best fit with room: ${owner.name}`};
-  }
-  if (S.standDown && (v.kind === 'route' || v.kind === 'draft')) v = {kind:'held', level:'L0', title:'Held: stand down is on', reason:'Act-tier actions are paused'};
-  v.owner = owner; v.checks = checks; v.p = p; v.due = due;
+  if (it.security) v = {kind:'escalate', level:'L3', reason:'Security issue', to:'czedale'};
+  else if (it.blockedBy) v = {kind:'blocked', level:'L1', reason:`Blocked: ${it.blockedBy}. Nothing is built before a deposit.`};
+  else if (it.outOfScope) v = {kind:'escalate', level:'L2', reason:'Outside the Q4 plan\'s scope', to:'knox'};
+  else if (it.freeze) v = {kind:'escalate', level:'L2', reason:'February freeze on new custom work (Q4 risk register)', to:ws.owner};
+  else if (b.status === 'unbudgeted' && (b.spend > 25000 || b.spend > headroom())) v = {kind:'escalate', level:'L3', reason:`${money(b.spend)} is not in the Q4 budget and Q4 headroom is ${money(headroom())}`, to:wsOwner.id};
+  else if (b.status === 'unbudgeted' && b.spend >= 5000) v = {kind:'escalate', level:'L2', reason:`${money(b.spend)} is not in the Q4 budget`, to:wsOwner.id};
+  else if (b.status === 'over') v = {kind:'escalate', level:'L2', reason:`${money(b.over)} over the "${b.name}" line`, to:wsOwner.id};
+  else if (it.legal) v = {kind:'escalate', level: it.planned ? 'L2' : 'L3', reason: it.planned ? 'Planned milestone that needs a signature' : 'Unplanned legal step', to:wsOwner.id};
+  else if (!it.clear) v = {kind:'clarify', level: it.client ? 'L2' : 'L1', reason:'Deliverable is not defined', to:'knox'};
+  else if (!ws) v = {kind:'flag', level:'L1', reason:'No Q4 workstream covers this', to:'knox'};
+  else if (!owner) v = {kind:'escalate', level:'L2', reason:'Everyone with this skill is full this week', to:'knox'};
+  else if (owner.external) v = {kind:'brief', level:'L1', reason:`External party: ${wsOwner.name} sends the brief`, to:wsOwner.id};
+  else if (it.client) v = {kind:'draft', level:'L1', reason:'Client-facing: Knox sends it from info@', to:'knox'};
+  else if (b.status === 'within') v = {kind:'route', level:'L1', reason:`Pre-approved in the Q4 budget: ${b.name}`};
+  else v = {kind:'route', level:'L0', reason:`Best fit with room: ${owner.name}`};
+  if (S.standDown && ['route','draft','brief'].includes(v.kind)) v = {kind:'held', level:'L0', reason:'Act-tier actions are paused'};
+  v.owner = owner; v.checks = checks; v.p = p; v.due = due; v.ws = ws;
+  v.title = {route:'Assignment issued', draft:'Drafted for Knox', brief:'Brief drafted', clarify:'Clarification required', flag:'Flagged: not in the Q4 plan', held:'Held: stand down is on', escalate:'Escalation flagged', blocked:'Blocked: dependency'}[v.kind];
   return v;
 }
 
-function assign(it, owner, note) {
-  owner.load += it.hours;
+function assign(it, owner, note, hours) {
+  const h = hours != null ? hours : it.hours;
+  owner.load += h;
   owner.tasks.unshift(`${it.title} · due ${fmtDate(S.clock + it.due * 864e5)}`);
   S.done[it.id] = note || 'Routed';
 }
-
 function verdictText(it, v) {
-  const objTxt = it.obj ? `${it.obj} ${OBJECTIVES.find(o => o.id === it.obj).name}` : 'none';
-  if (v.kind === 'route') return `Task assigned: ${it.title}\nObjective: ${objTxt}\nDeliverable: ${it.deliverable || 'As described in the request'}\nDue: ${v.due}, 5:00pm\nPriority: ${v.p} (${prioLabel(v.p)})\nOwner: ${v.owner.name}\nEscalation path: tell IRIS if blocked; she escalates to Knox.`;
-  if (v.kind === 'draft') return `Draft prepared by N.I.C.O.L.E. for Knox to send from info@icelestial.com.\nItem: ${it.title}\nObjective: ${objTxt}\nDue: ${v.due}\nIRIS will not send this.`;
+  const wsTxt = v.ws ? `${v.ws.id} ${v.ws.name}` : 'none';
+  const toName = v.to ? person(v.to).name : '';
+  if (v.kind === 'route') return `Task assigned: ${it.title}\nWorkstream: ${wsTxt}\nDeliverable: ${it.deliverable}\nDue: ${v.due}, 5:00pm\nPriority: ${v.p} (${prioLabel(v.p)})\nOwner: ${v.owner.name}${it.spend ? `\nSpend: ${money(it.spend)}, pre-approved in the Q4 budget` : ''}\nEscalation path: tell IRIS if blocked; she escalates to ${v.ws ? person(v.ws.owner).name : 'Knox'}.`;
+  if (v.kind === 'draft') return `Draft prepared by N.I.C.O.L.E. for Knox to send from info@icelestial.com.\nItem: ${it.title}\nContent: ${it.deliverable}\nWorkstream: ${wsTxt}\nDue: ${v.due}\nIRIS will not send this.`;
+  if (v.kind === 'brief') return `Brief drafted for ${toName} to send to the ${v.owner.name.toLowerCase()}.\nItem: ${it.title}\nAsk: ${it.deliverable}\nWorkstream: ${wsTxt}\nDue: ${v.due}\nIRIS does not contact external parties.`;
   if (v.kind === 'clarify') return `Clarification required: ${it.title}\nMissing: a defined deliverable.\nDefault: ${it.assumption || 'smallest change that meets the request'}\n${v.level === 'L1' ? 'If no answer within 24 working hours, IRIS proceeds on the default and logs it.' : 'Client-facing: IRIS asks again at 24h, then moves it to the brief. She will not proceed on her own.'}`;
-  if (v.kind === 'flag') return `Flagged: ${it.title}\nNo objective in the register covers this. It is parked, not assigned.\nKnox can route it anyway or add an objective.`;
-  if (v.kind === 'held') return `Reviewed. ${it.title} would be assigned to ${v.owner ? v.owner.name : 'an owner'}, but stand down is on.\nIRIS has logged it and will act when Knox resumes her.`;
+  if (v.kind === 'flag') return `Flagged: ${it.title}\nNo Q4 workstream covers this, so it is parked, not assigned.\nKnox can route it anyway or add it at the last-Friday plan review.`;
+  if (v.kind === 'blocked') return `Reviewed: ${it.title}.\n${v.reason}\nIRIS has asked N.I.C.O.L.E. to draft a deposit reminder for Knox and will route the build the day the deposit lands in the ledger.`;
+  if (v.kind === 'held') return `Reviewed. ${it.title} would go to ${v.owner ? v.owner.name : 'an owner'}, but stand down is on.\nIRIS has logged it and will act when Knox resumes her.`;
   const o = it.opts || [{k:'A', text:'Approve and proceed', cost:'as requested', route:true},{k:'B', text:'Hold until next week', cost:'the item waits', route:false}];
-  const rec = it.rec || 'A';
-  return `Escalation flagged (${v.level}): ${it.title}\nReason: ${v.reason}\n${o.map(x => `Option ${x.k}: ${x.text}. Cost: ${x.cost}.`).join('\n')}\nRecommend: ${rec}${it.why ? `, because ${it.why}` : ''}.\nIf no answer: ${v.level === 'L3' ? 'holding. Knox is messaged on WhatsApp now.' : 'holding; it moves to tonight\'s digest.'}`;
+  return `Escalation flagged (${v.level}) to ${toName}: ${it.title}\nReason: ${v.reason}\n${o.map(x => `Option ${x.k}: ${x.text}. Cost: ${x.cost}.`).join('\n')}\nRecommend: ${it.rec || 'A'}${it.why ? `, because ${it.why}` : ''}.\nIf no answer: ${v.level === 'L3' ? `holding. ${toName} is messaged on WhatsApp now.` : 'holding; it moves to tonight\'s digest.'}`;
 }
 
 let running = false;
@@ -401,7 +493,7 @@ async function run(id) {
   document.querySelectorAll('#intake button').forEach(b => b.setAttribute('aria-current', b.dataset.id === id ? 'true' : 'false'));
   tick(7);
   const v = evaluate(it);
-  renderStage(it, null, v);
+  renderStage(it, v);
   if (window.innerWidth < 1100) $('stage').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'start'});
   for (let i = 0; i < 5; i++) {
     setSeg(i, 'live');
@@ -413,28 +505,28 @@ async function run(id) {
   running = false;
   renderAll();
 }
-
 function apply(it, v) {
-  const map = {route:'Routed', draft:'Drafted for Knox', clarify:'Clarify', flag:'Flagged', held:'Held', escalate:'Escalated'};
+  const map = {route:'Routed', draft:'Drafted for owner', brief:'Drafted for owner', clarify:'Clarify', flag:'Flagged', held:'Held', escalate:'Escalated', blocked:'Blocked'};
   log(it, map[v.kind], v.reason, v.level);
-  if (v.kind === 'route') assign(it, v.owner, 'Routed');
-  else if (v.kind === 'draft') { const n = person('nicole'); n.load += 1; n.tasks.unshift(`Draft: ${it.title}`); S.done[it.id] = 'Draft for Knox'; S.pending.push({id:it.id, type:'draft', level:'L1'}); }
-  else if (v.kind === 'escalate') { S.done[it.id] = 'With Knox'; if (!S.pending.find(p => p.id === it.id)) S.pending.push({id:it.id, type:'escalate', level:v.level, reason:v.reason}); }
-  else if (v.kind === 'clarify') { S.done[it.id] = 'Asked'; S.pending.push({id:it.id, type:'clarify', level:v.level}); }
-  else if (v.kind === 'flag') { S.done[it.id] = 'Parked'; S.pending.push({id:it.id, type:'flag', level:'L1'}); }
+  if (v.kind === 'route') { assign(it, v.owner, 'Routed'); charge(it); }
+  else if (v.kind === 'draft') { const n = person('nicole'); n.load += 1; n.tasks.unshift(`Draft: ${it.title}`); S.done[it.id] = 'Draft for Knox'; S.pending.push({id:it.id, type:'draft', level:'L1', to:'knox'}); }
+  else if (v.kind === 'brief') { S.done[it.id] = `Brief for ${person(v.to).name}`; S.pending.push({id:it.id, type:'brief', level:'L1', to:v.to, ext:v.owner.id}); }
+  else if (v.kind === 'escalate') { S.done[it.id] = `With ${person(v.to).name}`; S.pending.push({id:it.id, type:'escalate', level:v.level, reason:v.reason, to:v.to}); }
+  else if (v.kind === 'clarify') { S.done[it.id] = 'Asked'; S.pending.push({id:it.id, type:'clarify', level:v.level, to:'knox'}); }
+  else if (v.kind === 'flag') { S.done[it.id] = 'Parked'; S.pending.push({id:it.id, type:'flag', level:'L1', to:'knox'}); }
+  else if (v.kind === 'blocked') { S.done[it.id] = 'Blocked on deposit'; const n = person('nicole'); n.load += 1; n.tasks.unshift(`Deposit reminder: ${it.title}`); S.pending.push({id:it.id, type:'blocked', level:'L1', to:'knox'}); }
   else if (v.kind === 'held') { S.done[it.id] = 'Held'; }
   save();
 }
 
-/* Stage rendering */
 const R = 90, CX = 120, CY = 120;
 function arc(i) {
   const gap = 5, a0 = (-90 + i * 72 + gap / 2) * Math.PI / 180, a1 = (-90 + (i + 1) * 72 - gap / 2) * Math.PI / 180;
   return `M${CX + R * Math.cos(a0)} ${CY + R * Math.sin(a0)} A${R} ${R} 0 0 1 ${CX + R * Math.cos(a1)} ${CY + R * Math.sin(a1)}`;
 }
-function renderStage(it, _, v) {
+function renderStage(it, v) {
   const st = $('stage'); st.textContent = '';
-  const head = el('div', {class:'stage-head'}, el('h2', {id:'stage-h'}, it.title), el('span', {class:'src'}, `From ${it.src || 'Knox, typed in'}`));
+  const head = el('div', {class:'stage-head'}, el('h2', {id:'stage-h'}, it.title), el('span', {class:'src'}, `From ${it.src || 'typed in'}`));
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('viewBox', '0 0 240 240'); svg.setAttribute('class', 'aperture'); svg.setAttribute('role', 'img');
@@ -443,7 +535,7 @@ function renderStage(it, _, v) {
   const pupil = document.createElementNS(svgNS, 'circle'); pupil.setAttribute('cx', CX); pupil.setAttribute('cy', CY); pupil.setAttribute('r', 62); pupil.setAttribute('class', 'pupil'); svg.append(pupil);
   const sc = document.createElementNS(svgNS, 'text'); sc.setAttribute('x', CX); sc.setAttribute('y', CY + 10); sc.setAttribute('text-anchor', 'middle'); sc.setAttribute('class', 'score'); sc.textContent = v.p; svg.append(sc);
   const sl = document.createElementNS(svgNS, 'text'); sl.setAttribute('x', CX); sl.setAttribute('y', CY + 32); sl.setAttribute('text-anchor', 'middle'); sl.setAttribute('class', 'score-l'); sl.textContent = `priority, ${prioLabel(v.p)}`; svg.append(sl);
-  const list = el('ol', {class:'checklist', id:'checklist'}, CHECK_NAMES.map((n, i) => el('li', {id:'chk' + i}, el('i', {class:'dot', 'aria-hidden':'true'}), el('div', null, el('strong', null, n), el('span', null, 'Checking…')))));
+  const list = el('ol', {class:'checklist'}, CHECK_NAMES.map((n, i) => el('li', {id:'chk' + i}, el('i', {class:'dot', 'aria-hidden':'true'}), el('div', null, el('strong', null, n), el('span', null, 'Checking…')))));
   st.append(head, el('div', {class:'aperture-row'}, svg, list), el('div', {id:'verdict'}));
 }
 function setSeg(i, s, note) {
@@ -452,59 +544,74 @@ function setSeg(i, s, note) {
 }
 function showVerdict(it, v) {
   const box = $('verdict'); box.textContent = '';
-  const card = el('div', {class:`verdict v-${v.kind}`}, el('h3', null, v.title, el('span', {class:`lvl ${v.level}`}, v.level)), el('pre', null, verdictText(it, v)));
-  const acts = el('div', {class:'actions'});
-  if (v.kind === 'escalate' || v.kind === 'clarify' || v.kind === 'flag' || v.kind === 'draft') acts.append(el('span', {class:'sub', style:'color:var(--muted);font-size:13px'}, 'Now under Waiting on Knox.'));
-  if (v.kind === 'held') acts.append(el('span', {style:'color:var(--muted);font-size:13px'}, 'Turn stand down off, then run it again.'));
-  card.append(acts);
+  const cls = {route:'route', draft:'route', brief:'route', escalate:'escalate', clarify:'clarify', flag:'flag', held:'held', blocked:'held'}[v.kind];
+  const card = el('div', {class:`verdict v-${cls}`}, el('h3', null, v.title, el('span', {class:`lvl ${v.level}`}, v.level)), el('pre', null, verdictText(it, v)));
+  if (v.kind === 'held') card.append(el('p', {style:'color:var(--muted);font-size:13px;margin:12px 0 0'}, 'Turn stand down off, then run it again.'));
+  else if (['escalate','clarify','flag','draft','brief','blocked'].includes(v.kind)) card.append(el('p', {style:'color:var(--muted);font-size:13px;margin:12px 0 0'}, 'Now under Waiting on owners.'));
   box.append(card);
 }
 
-/* Knox column */
-function resolve(pid, label, fn) {
+function resolve(pid, fn) {
   const it = findItem(pid); if (!it) return;
   tick(12);
   S.pending = S.pending.filter(p => p.id !== pid);
   fn(it);
   save(); renderAll();
 }
+function routeAfter(i, x, label) {
+  const ow = x.owner ? person(x.owner) : bestOwner(i);
+  const hrs = x.hoursOverride != null ? x.hoursOverride : i.hours;
+  if (!ow) { S.done[i.id] = 'Queued, no capacity'; log(i, 'Held', `${label}, but nobody with this skill has room; queued for next week`, 'L1'); return; }
+  if (!x.force && ow.load + hrs > ow.cap) { S.done[i.id] = 'Queued, no capacity'; log(i, 'Held', `${label}, but ${ow.name} is full; queued for next week`, 'L1'); return; }
+  if (x.move) { S.budget[x.move.from].amt -= x.move.amt; S.budget[x.move.to].amt += x.move.amt; }
+  if (x.spend != null) charge(i, x.spend); else charge(i);
+  assign(i, ow, label, hrs);
+  log(i, 'Routed', `${label}: assigned to ${ow.name}${x.spend ? `, ${money(x.spend)} charged` : ''}`, 'L0');
+}
 function renderKnox() {
   const ul = $('esc'); ul.textContent = '';
-  if (!S.pending.length) { ul.append(el('li', {class:'knox-empty', style:'background:none;border:0;padding:0'}, 'Nothing waiting. IRIS will only interrupt when a threshold is crossed.')); return; }
+  if (!S.pending.length) { ul.append(el('li', {class:'knox-empty', style:'background:none;border:0;padding:0'}, 'Nothing waiting. IRIS only interrupts an owner when a Q4 threshold is crossed.')); return; }
   const order = {L3:0, L2:1, L1:2};
   [...S.pending].sort((a, b) => order[a.level] - order[b.level]).forEach(p => {
     const it = findItem(p.id); if (!it) return;
-    const li = el('li', {class:p.level}, el('div', {class:'t'}, it.title, el('span', {class:`lvl ${p.level}`}, p.level)));
+    const toName = person(p.to || 'knox').name;
+    const li = el('li', {class:p.level}, el('div', {class:'t'}, it.title, el('span', {class:`lvl ${p.level}`}, p.level)), el('div', {class:'to'}, `For ${toName}`));
     const opts = el('div', {class:'opts'});
     if (p.type === 'escalate') {
       li.append(el('div', {class:'m'}, p.reason || 'Needs a decision'));
       const o = it.opts || [{k:'A', text:'Approve and proceed', route:true},{k:'B', text:'Hold until next week', route:false}];
-      o.forEach(x => opts.append(el('button', {onclick:() => resolve(p.id, x.k, i => {
-        log(i, 'Knox decided', `Option ${x.k}: ${x.text}`, p.level);
-        if (x.route) { const ow = x.owner ? person(x.owner) : bestOwner(i); if (ow) { assign(i, ow, `Knox chose ${x.k}`); log(i, 'Routed', `After Knox chose ${x.k}: assigned to ${ow.name}`, 'L0'); } else { S.done[i.id] = 'Queued, no capacity'; log(i, 'Held', `Knox chose ${x.k}, but nobody with this skill has room; queued for next week`, 'L1'); } }
-        else S.done[i.id] = `Held (Knox chose ${x.k})`;
+      o.forEach(x => opts.append(el('button', {onclick:() => resolve(p.id, i => {
+        log(i, 'Owner decided', `${toName} chose ${x.k}: ${x.text}`, p.level);
+        if (x.route) routeAfter(i, x, `${toName} chose ${x.k}`); else S.done[i.id] = `Parked (${toName} chose ${x.k})`;
       })}, `${x.k}. ${x.text}`)));
       li.append(opts, el('div', {class:'rec'}, `IRIS recommends ${it.rec || 'A'}`));
     } else if (p.type === 'clarify') {
       li.append(el('div', {class:'m'}, `Default if unanswered: ${it.assumption || 'smallest change that meets the request'}`));
-      opts.append(el('button', {onclick:() => resolve(p.id, 'ans', i => { i.clear = true; log(i, 'Knox decided', 'Deliverable defined by Knox', 'L1'); const ow = bestOwner(i); if (ow && !S.standDown) { assign(i, ow, 'Routed'); log(i, 'Routed', `Assigned to ${ow.name}`, 'L0'); } else S.done[i.id] = 'Held'; })}, 'Answer: use the default as the brief'));
-      if (p.level === 'L1') opts.append(el('button', {onclick:() => resolve(p.id, 'timeout', i => { tick(60 * 24); const ow = bestOwner(i); if (ow && !S.standDown) { assign(i, ow, 'Proceeded on default'); log(i, 'Proceeded on default', `No answer in 24 working hours; assigned to ${ow.name} on the stated default`, 'L1'); } else { S.done[i.id] = 'Held'; log(i, 'Held', 'Timeout reached during stand down', 'L1'); } })}, 'Let 24 hours pass'));
+      opts.append(el('button', {onclick:() => resolve(p.id, i => { i.clear = true; log(i, 'Owner decided', 'Knox confirmed the default as the brief', p.level); if (!S.standDown) routeAfter(i, {}, 'Brief confirmed'); else S.done[i.id] = 'Held'; })}, 'Answer: use the default as the brief'));
+      if (p.level === 'L1') opts.append(el('button', {onclick:() => resolve(p.id, i => { tick(60 * 24); if (!S.standDown) { routeAfter(i, {}, 'Proceeded on default'); log(i, 'Proceeded on default', 'No answer in 24 working hours', 'L1'); } else S.done[i.id] = 'Held'; })}, 'Let 24 hours pass'));
       li.append(opts);
     } else if (p.type === 'flag') {
-      li.append(el('div', {class:'m'}, 'No objective covers this. Parked.'));
-      opts.append(el('button', {onclick:() => resolve(p.id, 'park', i => { log(i, 'Knox decided', 'Keep parked', 'L1'); S.done[i.id] = 'Parked'; })}, 'Keep it parked'));
-      opts.append(el('button', {onclick:() => resolve(p.id, 'route', i => { const ow = bestOwner(i); if (ow) { assign(i, ow, 'Routed by override'); log(i, 'Routed', `Knox override: assigned to ${ow.name} without an objective`, 'L1'); } })}, 'Route it anyway'));
+      li.append(el('div', {class:'m'}, 'No Q4 workstream covers this. Parked.'));
+      opts.append(el('button', {onclick:() => resolve(p.id, i => { log(i, 'Owner decided', 'Keep parked', 'L1'); S.done[i.id] = 'Parked'; })}, 'Keep it parked'));
+      opts.append(el('button', {onclick:() => resolve(p.id, i => { log(i, 'Owner decided', 'Knox override: route without a workstream', 'L1'); routeAfter(i, {}, 'Knox override'); })}, 'Route it anyway'));
       li.append(opts);
     } else if (p.type === 'draft') {
       li.append(el('div', {class:'m'}, 'Draft ready in info@ drafts. Knox sends it.'));
-      opts.append(el('button', {onclick:() => resolve(p.id, 'sent', i => { log(i, 'Knox decided', 'Knox sent the draft from info@', 'L1'); S.done[i.id] = 'Sent by Knox'; })}, 'Mark as sent by Knox'));
+      opts.append(el('button', {onclick:() => resolve(p.id, i => { log(i, 'Owner decided', 'Knox sent the draft from info@', 'L1'); S.done[i.id] = 'Sent by Knox'; })}, 'Mark as sent by Knox'));
+      li.append(opts);
+    } else if (p.type === 'brief') {
+      li.append(el('div', {class:'m'}, `Brief ready for the ${person(p.ext).name.toLowerCase()}.`));
+      opts.append(el('button', {onclick:() => resolve(p.id, i => { const ext = person(p.ext); assign(i, ext, `Sent to ${ext.name}`); log(i, 'Owner decided', `${toName} sent the brief to the ${ext.name.toLowerCase()}`, 'L1'); })}, `Mark as sent by ${toName}`));
+      li.append(opts);
+    } else if (p.type === 'blocked') {
+      li.append(el('div', {class:'m'}, 'Deposit reminder drafted. The build starts when the deposit lands.'));
+      opts.append(el('button', {onclick:() => resolve(p.id, i => { i.blockedBy = ''; log(i, 'Owner decided', 'Deposit recorded in the ledger', 'L1'); routeAfter(i, {}, 'Deposit received'); })}, 'Deposit received: start the build'));
       li.append(opts);
     }
     ul.append(li);
   });
 }
 
-/* Intake */
 function renderIntake() {
   const ul = $('intake'); ul.textContent = '';
   allItems().forEach(it => {
@@ -513,20 +620,16 @@ function renderIntake() {
     ul.append(el('li', {class: st ? 'done' : ''}, b));
   });
 }
-
-/* Team */
 function renderTeam() {
   const g = $('team'); g.textContent = '';
   S.people.forEach(p => {
-    const pct = Math.min(100, Math.round(p.load / p.cap * 100));
+    const pct = Math.round(p.load / p.cap * 100);
     g.append(el('div', {class:'person'}, el('h3', null, p.name), el('div', {class:'role'}, p.role),
-      el('div', {class:'bar' + (pct >= 85 ? ' hot' : ''), role:'meter', 'aria-valuemin':'0', 'aria-valuemax':String(p.cap), 'aria-valuenow':String(p.load), 'aria-label':`${p.name} load`}, el('i', {style:`width:${pct}%`})),
-      el('div', {class:'load'}, el('span', null, `${p.load}h of ${p.cap}h`), el('span', null, `${pct}%`)),
+      el('div', {class:'bar' + (pct >= 85 ? ' hot' : ''), role:'meter', 'aria-valuemin':'0', 'aria-valuemax':String(p.cap), 'aria-valuenow':String(p.load), 'aria-label':`${p.name} load`}, el('i', {style:`width:${Math.min(100, pct)}%`})),
+      el('div', {class:'load'}, el('span', null, `${p.load}h of ${p.cap}h this week`), el('span', null, `${pct}%`)),
       p.tasks.length ? el('ul', null, p.tasks.slice(0, 4).map(t => el('li', null, t))) : null));
   });
 }
-
-/* Log */
 function renderLog() {
   const tb = $('log'); tb.textContent = '';
   const f = $('log-filter').value;
@@ -534,62 +637,85 @@ function renderLog() {
   if (!rows.length) { tb.append(el('tr', null, el('td', {colspan:'6', style:'color:var(--muted)'}, 'No decisions yet. Run an item from intake.'))); return; }
   rows.forEach(r => {
     const ovCell = el('td');
-    if (r.override) ovCell.append(el('span', {class:'ov'}, `Knox: ${r.override}`));
+    if (r.override) ovCell.append(el('span', {class:'ov'}, `Override: ${r.override}`));
     else {
       const inp = el('input', {'aria-label':`Override note for ${r.id}`, placeholder:'New call'});
-      const frm = el('form', {class:'override-form', onsubmit:e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; r.override = v.slice(0, 120); tick(3); save(); renderLog(); }}, inp, el('button', {class:'btn ghost sm', type:'submit'}, 'Override'));
-      ovCell.append(frm);
+      ovCell.append(el('form', {class:'override-form', onsubmit:e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; r.override = v.slice(0, 120); tick(3); save(); renderLog(); }}, inp, el('button', {class:'btn ghost sm', type:'submit'}, 'Override')));
     }
     tb.append(el('tr', null, el('td', null, r.id), el('td', null, fmt(r.t)), el('td', null, r.item), el('td', null, r.decision, el('span', {class:`lvl ${r.level}`}, r.level)), el('td', null, r.reason), ovCell));
   });
 }
-
-/* Brief */
+function nextMilestones(n) { return MILESTONES.filter(m => isoDay(m.d) >= S.clock - 432e5).slice(0, n); }
 function renderBrief() {
   const b = $('brief'); b.textContent = '';
-  const tomorrow = fmtDate(S.clock + 864e5);
-  const wait = S.pending;
-  const routed = S.log.filter(r => r.decision === 'Routed' || r.decision === 'Proceeded on default');
-  const defaults = S.log.filter(r => r.decision === 'Proceeded on default');
-  const overloaded = S.people.filter(p => p.load / p.cap >= 0.85);
-  b.append(el('p', {style:'color:var(--muted)'}, `Morning brief for Knox, ${tomorrow}, 7:30am`));
-  b.append(el('h3', null, wait.length ? `${wait.length} item${wait.length > 1 ? 's' : ''} need you` : 'Nothing needs you'));
-  if (wait.length) b.append(el('ul', null, [...wait].sort((a, c) => a.level < c.level ? 1 : -1).map(p => { const it = findItem(p.id); return el('li', null, `${p.level}: ${it ? it.title : p.id}`); })));
-  b.append(el('h3', null, `${routed.length} assigned since the last brief`));
+  const tomorrow = S.clock + 864e5, dow = new Date(tomorrow).getUTCDay();
+  b.append(el('p', {style:'color:var(--muted)'}, `Morning brief for Knox, ${fmtDate(tomorrow)}, 7:30am`));
+  const rhythm = {1:'Monday stand-up on the Q4 timeline, 30 minutes', 5:'Friday pipeline and lead review in the HQ dashboard'}[dow];
+  if (rhythm) b.append(el('p', null, `Today: ${rhythm}.`));
+  const byOwner = {};
+  S.pending.forEach(p => { (byOwner[p.to || 'knox'] = byOwner[p.to || 'knox'] || []).push(p); });
+  b.append(el('h3', null, S.pending.length ? `${S.pending.length} item${S.pending.length > 1 ? 's' : ''} waiting on owners` : 'Nothing waiting on owners'));
+  Object.keys(byOwner).forEach(k => b.append(el('p', null, el('strong', null, person(k).name + ': '), [...byOwner[k]].sort((a, c) => a.level < c.level ? 1 : -1).map(p => { const it = findItem(p.id); return `${p.level} ${it ? it.title : p.id}`; }).join('; '))));
+  const routed = S.log.filter(r => r.decision === 'Routed');
+  b.append(el('h3', null, `${routed.length} assigned`));
   if (routed.length) b.append(el('ul', null, routed.slice(0, 6).map(r => el('li', null, `${r.item}. ${r.reason}`))));
-  if (defaults.length) { b.append(el('h3', null, 'Went ahead on a default')); b.append(el('ul', null, defaults.map(r => el('li', null, r.item)))); }
+  b.append(el('h3', null, 'Next gates'));
+  b.append(el('ul', null, nextMilestones(2).map(m => el('li', null, `${short(m.d)}: ${m.m}. Gate: ${m.g}.`))));
+  b.append(el('h3', null, 'Money'));
+  b.append(el('p', null, `Q4 cash headroom ${money(headroom())} of ${money(HEADROOM)}. Maintenance invoices (J$122,000) go out on the 28th. FSC fees of J$535,400 fall due on approval, likely after Q4.`));
+  const over = S.people.filter(p => p.load / p.cap >= 0.85);
   b.append(el('h3', null, 'Capacity'));
-  b.append(el('p', null, overloaded.length ? `${overloaded.map(p => p.name).join(' and ')} ${overloaded.length > 1 ? 'are' : 'is'} at 85% or more. IRIS will not assign them more this week.` : 'Everyone has room this week.'));
+  b.append(el('p', null, over.length ? `${over.map(p => p.name).join(', ')} ${over.length > 1 ? 'are' : 'is'} at 85% or more of this week's hours. IRIS will not assign them more without an owner's approval.` : 'Everyone has room this week.'));
   if (S.standDown) b.append(el('p', {style:'color:var(--blaze)'}, 'Stand down is on. IRIS is not acting.'));
 }
-
-function renderObjs() {
-  const tb = $('objs'); tb.textContent = '';
-  OBJECTIVES.forEach(o => tb.append(el('tr', null, el('td', null, o.id), el('td', null, o.name), el('td', null, o.window), el('td', null, o.weight))));
-  const sel = document.querySelector('#custom-form select[name=obj]');
-  if (sel.options.length === 1) OBJECTIVES.forEach(o => sel.append(el('option', {value:o.id}, `${o.id} ${o.name}`)));
+function renderQ4() {
+  const k = $('kpis'); k.textContent = '';
+  const nm = nextMilestones(1)[0];
+  const daysTo = nm ? Math.max(0, Math.ceil((isoDay(nm.d) - S.clock) / 864e5)) : 0;
+  const hr = headroom();
+  [[money(hr), 'Q4 cash headroom (plan: J$49,600)', hr < 20000],[nm ? `${daysTo} days` : 'Done', nm ? `to ${short(nm.d)}: ${nm.m.split(';')[0]}` : 'All milestones passed', false],[`${S.leads} / 60`, 'Qualified leads, February push', false],[`${S.launch} / 5`, 'Launch packages sold by 31 Mar', false],['J$122,000', 'Maintenance a month (CSQ, KOC, LexStop)', false]].forEach(([v, l, w]) => k.append(el('div', {class:'kpi' + (w ? ' warn' : '')}, el('b', null, v), el('span', null, l))));
+  const ms = $('ms'); ms.textContent = '';
+  const nextD = nm ? nm.d : '';
+  MILESTONES.forEach(m => ms.append(el('li', {class: isoDay(m.d) < S.clock - 432e5 ? 'past' : m.d === nextD ? 'next' : ''}, el('b', null, short(m.d)), el('div', null, m.m, el('span', null, `Gate: ${m.g}`)))));
+  const ln = $('lines'); ln.textContent = '';
+  BUDGET.forEach(bd => {
+    const st = S.budget[bd.id]; const amt = st.amt;
+    const pct = amt ? Math.round(st.spent / amt * 100) : (st.spent ? 100 : 0);
+    ln.append(el('div', {class:'ln'}, el('span', null, bd.name), el('small', null, amt ? `${money(st.spent)} of ${money(amt)}` : (st.spent ? `${money(st.spent)}, unbudgeted` : 'quote only')),
+      el('div', {class:'bar' + (pct > 100 || (!amt && st.spent) ? ' hot' : '')}, el('i', {style:`width:${Math.min(100, pct)}%`}))));
+  });
+  const wt = $('ws'); wt.textContent = '';
+  WS.forEach(w => wt.append(el('tr', null, el('td', null, `${w.id} ${w.name}`), el('td', null, short(w.finish)), el('td', null, person(w.owner).name))));
 }
-
-function renderAll() {
+function renderForm() {
+  const ws = document.querySelector('#custom-form select[name=ws]');
+  if (ws.options.length === 1) WS.forEach(w => ws.append(el('option', {value:w.id}, `${w.id} ${w.name}`)));
+  const bs = document.querySelector('#custom-form select[name=budget]');
+  if (bs.options.length === 1) BUDGET.forEach(b => bs.append(el('option', {value:b.id}, b.name)));
+}
+function renderClock() {
   $('clock').textContent = fmt(S.clock);
+  const wk = Math.floor((S.clock - START) / (7 * 864e5)) + 1;
+  $('qweek').textContent = `Q4 FY 2026–27, week ${wk} of 13`;
+}
+function renderAll() {
+  renderClock();
   document.body.classList.toggle('stood-down', S.standDown);
   $('standdown').setAttribute('aria-checked', String(S.standDown));
   $('sd-label').textContent = S.standDown ? 'Stood down' : 'Operating';
-  renderIntake(); renderKnox(); renderTeam(); renderLog(); renderBrief(); renderObjs();
+  renderIntake(); renderKnox(); renderTeam(); renderLog(); renderBrief(); renderQ4(); renderForm();
 }
 
-/* Events */
 $('standdown').addEventListener('click', () => {
   S.standDown = !S.standDown; tick(1);
-  const sys = {title:'IRIS'};
-  log(sys, 'Knox decided', S.standDown ? 'IRIS, stand down. Act-tier actions paused.' : 'IRIS, resume. Act-tier actions restored.', 'L0');
+  log({title:'IRIS'}, 'Owner decided', S.standDown ? 'Knox: IRIS, stand down. Act-tier actions paused.' : 'Knox: IRIS, resume. Act-tier actions restored.', 'L0');
   save(); renderAll();
 });
 $('custom-form').addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target);
   const clamp = (v, lo, hi, d) => { const n = parseInt(v, 10); return isNaN(n) ? d : Math.max(lo, Math.min(hi, n)); };
-  const it = {id:'c' + Date.now(), title:String(f.get('title')).slice(0, 90), src:'Knox, typed in', obj:f.get('obj') || '', impact:clamp(f.get('impact'),1,5,3), urgency:clamp(f.get('urgency'),1,5,3), skill:f.get('skill'), hours:clamp(f.get('hours'),1,60,6), due:3, spend:clamp(f.get('spend'),0,10000000,0), budgetLine:true, clear:!!f.get('clear'), client:!!f.get('client'), legal:!!f.get('legal'), security:!!f.get('security'), deliverable:'As described in the request'};
+  const it = {id:'c' + Date.now(), title:String(f.get('title')).slice(0, 90), src:'typed in', ws:f.get('ws') || '', impact:clamp(f.get('impact'),1,5,3), urgency:clamp(f.get('urgency'),1,5,3), skill:f.get('skill'), hours:clamp(f.get('hours'),1,60,6), due:5, spend:clamp(f.get('spend'),0,10000000,0), budget:f.get('budget') || '', clear:!!f.get('clear'), client:!!f.get('client'), legal:!!f.get('legal'), planned:!!f.get('budget'), security:!!f.get('security'), deliverable:'As described in the request'};
   S.custom.push(it); save(); renderIntake(); e.target.reset(); run(it.id);
 });
 $('log-filter').addEventListener('change', renderLog);
@@ -598,7 +724,7 @@ $('export').addEventListener('click', () => {
   const csv = ['ID,Time,Item,Decision,Level,Reason,Override'].concat(S.log.map(r => [r.id, fmt(r.t), r.item, r.decision, r.level, r.reason, r.override].map(q).join(','))).join('\n');
   const a = el('a', {href:URL.createObjectURL(new Blob([csv], {type:'text/csv'})), download:'iris-decision-log.csv'}); document.body.append(a); a.click(); a.remove();
 });
-$('reset').addEventListener('click', () => { S = fresh(); save(); $('stage').innerHTML = '<div class="empty"><h2 id="stage-h">Waiting for an item</h2><p>Choose something from intake. IRIS will run her five checks, then route it, ask, or escalate.</p></div>'; renderAll(); });
+$('reset').addEventListener('click', () => { S = fresh(); save(); $('stage').innerHTML = '<div class="empty"><h2 id="stage-h">Waiting for an item</h2><p>Choose something from intake. IRIS checks it against the Q4 plan, then routes it, asks, or escalates to the workstream\'s owner.</p></div>'; renderAll(); });
 const tabs = [...document.querySelectorAll('[role=tab]')];
 tabs.forEach((t, i) => {
   t.addEventListener('click', () => select(t));

@@ -1,6 +1,17 @@
-# IRIS Console — preview (v0.1)
+# IRIS Console — preview (v0.2, Q4 sync)
 
-How IRIS, iCelestial's AI Chief of Staff, works sample items under the **IRIS Operating Spec v1**.
+How IRIS, iCelestial's AI Chief of Staff, would run **Q4 FY 2026–27 (Jan–Mar 2027)**, synced to the iCelestial Q4 Plan and the HQ Pipeline & Billing Ledger (as of 11 Dec 2026).
+
+## What is synced
+
+- **Objectives** = the plan's 7 workstreams (WS1 Group set-up … WS7 Finance and tax), with finish dates.
+- **Escalations** go to the workstream's accountable owner from the plan's RACI (Kamal Harvey, Knox, Czedale Heath).
+- **Money rules** use the plan's budget lines (COJ, FSC, JIPO, OIC, February push channels) and the J$49,600 Q4 cash headroom. Spend inside a line is pre-approved; over a line is L2; unbudgeted spend over J$25,000 or over headroom is L3.
+- **Plan rules** IRIS enforces: nothing built before a deposit, the February freeze on custom work, new SaaS builds out of scope, client email drafted for Knox, external parties (attorney, accountant) briefed by the owner.
+- **Intake** is real Q4 work and live pipeline: Enterprises incorporation, KOC deposit and MASVS handover, drop-servicing close-out, OIC registration, CSQ KYC, Ferncourt deposit, association follow-ups, 2026 books.
+- **Q4 tracker** tab: milestones and gates, budget lines, KPIs (headroom, 60 leads, 5 Launch sales, J$122,000 maintenance).
+
+Illustrative only: the Gleaner and broker quotes, and people's weekly hours.
 
 **Live preview:** https://icelestial21-cmd.github.io/client-previews/iris/
 
