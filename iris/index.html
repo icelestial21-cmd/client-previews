@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>IRIS Console — preview</title>
+<meta name="description" content="Preview of IRIS, iCelestial's AI Chief of Staff, routing sample work under the v1 operating spec.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1B1347; --panel:#261A66; --panel-2:#2F2278; --line:#3D2F8A;
+  --paper:#F8F2D8; --muted:#A79FD6; --iris:#279EFE; --blaze:#FF4E02; --hold:#7C70C9;
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--night);color:var(--paper);font:15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--iris);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+
+/* Header */
+header.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;padding-top:18px;padding-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:26px;letter-spacing:.02em}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.clock{margin-left:auto;color:var(--muted);font-size:13px;text-align:right}
+.clock strong{color:var(--paper);font-weight:500;display:block;font-size:14px}
+.switch{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px}
+.switch span{font-size:13px}
+.toggle{width:46px;height:26px;border-radius:999px;border:0;background:var(--line);position:relative;padding:0}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--paper);transition:left .18s}
+.toggle[aria-checked="true"]{background:var(--blaze)}
+.toggle[aria-checked="true"]::after{left:23px}
+.banner{display:none;background:var(--blaze);color:#fff;font-weight:500;text-align:center;padding:8px 16px;font-size:14px}
+body.stood-down .banner{display:block}
+.note{color:var(--muted);font-size:13px;padding:14px 0 0}
+
+/* Main grid */
+main{padding:24px 0 64px}
+.grid{display:grid;grid-template-columns:300px 1fr 320px;gap:20px;align-items:start}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px}
+.col h2{font-size:17px;margin-bottom:4px}
+.col .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+
+/* Intake */
+.intake-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.intake-list button{width:100%;text-align:left;background:var(--panel-2);border:1px solid transparent;border-radius:var(--r-md);padding:10px 12px;display:block}
+.intake-list button:hover{border-color:var(--line)}
+.intake-list button[aria-current="true"]{border-color:var(--iris)}
+.intake-list .t{display:block;font-weight:500;font-size:14px}
+.intake-list .s{display:block;color:var(--muted);font-size:12.5px}
+.intake-list li.done .t{color:var(--muted)}
+.intake-list li.done .t::before{content:"✓ ";color:var(--iris)}
+details.custom{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+details.custom summary{cursor:pointer;font-weight:500;font-size:14px}
+.form{display:grid;gap:10px;margin-top:12px}
+.form label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.form input,.form select{background:var(--night);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;color:var(--paper)}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checks{display:grid;gap:6px;font-size:13px}
+.checks label{display:flex;gap:8px;align-items:center;color:var(--paper);font-size:13px}
+.btn{border:0;border-radius:999px;padding:10px 16px;font-weight:600;background:var(--iris);color:#06122b}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--paper);font-weight:500}
+.btn.act{background:var(--blaze);color:#fff}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Aperture */
+.stage{padding:22px}
+.stage-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.stage-head h2{font-size:22px}
+.stage-head .src{color:var(--muted);font-size:13px}
+.aperture-row{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:center;margin:18px 0}
+.aperture{width:240px;height:240px}
+.aperture .seg{fill:none;stroke:var(--line);stroke-width:22;transition:stroke .25s}
+.aperture .seg.pass{stroke:var(--iris)}
+.aperture .seg.flag{stroke:var(--blaze)}
+.aperture .seg.hold{stroke:var(--hold)}
+.aperture .seg.live{stroke:var(--paper);opacity:.6}
+.aperture .pupil{fill:var(--night)}
+.aperture .score{font-family:Outfit;font-size:44px;font-weight:600;fill:var(--paper)}
+.aperture .score-l{font-size:12px;fill:var(--muted)}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.checklist li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+.checklist .dot{width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--line)}
+.checklist li.pass .dot{background:var(--iris)}
+.checklist li.flag .dot{background:var(--blaze)}
+.checklist li.hold .dot{background:var(--hold)}
+.checklist strong{font-weight:600;font-size:14px;display:block}
+.checklist span{color:var(--muted);font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:48px 12px}
+.empty h2{color:var(--paper);font-size:20px;margin-bottom:6px}
+
+.verdict{border-radius:var(--r-md);padding:16px 18px;background:var(--panel-2);border-left:4px solid var(--iris)}
+.verdict.v-escalate{border-left-color:var(--blaze)}
+.verdict.v-clarify,.verdict.v-held,.verdict.v-flag{border-left-color:var(--hold)}
+.verdict h3{font-size:16px;margin-bottom:8px}
+.verdict pre{white-space:pre-wrap;font:14px/1.6 Inter,sans-serif;margin:0;color:var(--paper)}
+.verdict .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lvl{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line);margin-left:8px;vertical-align:2px}
+.lvl.L3{background:var(--blaze);color:#fff}
+.lvl.L2{background:#5b3a9e}
+
+/* Right column */
+.esc-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.esc-list li{background:var(--panel-2);border-radius:var(--r-md);padding:12px;border-left:3px solid var(--blaze)}
+.esc-list li.L2{border-left-color:#8b6ad8}
+.esc-list li.L1{border-left-color:var(--hold)}
+.esc-list .t{font-weight:500;font-size:14px}
+.esc-list .m{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.esc-list .opts{display:grid;gap:6px}
+.esc-list .opts button{text-align:left;background:var(--night);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;font-size:13px}
+.esc-list .opts button:hover{border-color:var(--paper)}
+.esc-list .rec{font-size:12px;color:var(--iris)}
+.knox-empty{color:var(--muted);font-size:14px;padding:8px 0}
+
+/* Tabs */
+.tabs{margin-top:20px}
+.tablist{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tablist button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 16px;color:var(--muted);font-weight:500;white-space:nowrap}
+.tablist button[aria-selected="true"]{color:var(--paper);border-bottom-color:var(--iris)}
+.panel{padding:20px 0}
+.panel[hidden]{display:none}
+
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.person{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:14px}
+.person h3{font-size:15px}
+.person .role{color:var(--muted);font-size:12.5px;margin:2px 0 10px}
+.bar{height:8px;border-radius:999px;background:var(--night);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--iris);transition:width .4s}
+.bar.hot i{background:var(--blaze)}
+.load{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:6px}
+.person ul{margin:10px 0 0;padding-left:18px;font-size:13px}
+.person li{margin-bottom:4px}
+
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tools select{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 10px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:760px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;background:var(--panel)}
+tr:last-child td{border-bottom:0}
+td .ov{color:var(--blaze);font-size:12.5px;display:block;margin-top:3px}
+.override-form{display:flex;gap:6px;margin-top:6px}
+.override-form input{background:var(--night);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12.5px;min-width:0;flex:1}
+
+.brief{max-width:68ch;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:20px 22px}
+.brief h3{font-size:16px;margin:16px 0 6px}
+.brief h3:first-child{margin-top:0}
+.brief ul{margin:0;padding-left:18px}
+.brief p{margin:0 0 6px}
+
+.obj td:first-child{white-space:nowrap;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer .wrap{padding-top:18px;padding-bottom:28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:1100px){
+  .grid{grid-template-columns:1fr 1fr}
+  .stage{grid-column:1 / -1;order:-1}
+}
+@media (max-width:720px){
+  .grid{grid-template-columns:1fr}
+  .aperture-row{grid-template-columns:1fr;justify-items:center}
+  .checklist{width:100%}
+  .clock{margin-left:0;text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="banner" role="status">Stand down is on. IRIS is reading and logging only. Nothing is assigned or sent until Knox resumes her.</div>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#279EFE" stroke-width="5"/><circle cx="20" cy="20" r="7" fill="#F8F2D8"/></svg>
+      <div><h1>IRIS</h1><p>Chief of Staff, iCelestial</p></div>
+    </div>
+    <div class="clock" aria-live="polite"><strong id="clock">Mon 11 Jan 2027, 8:00am</strong>Simulated week, Jamaica time</div>
+    <div class="switch">
+      <span id="sd-label">Operating</span>
+      <button class="toggle" id="standdown" role="switch" aria-checked="false" aria-labelledby="sd-label"></button>
+    </div>
+  </div>
+  <div class="wrap"><p class="note" style="padding:0 0 14px;margin:0">Preview. Every item, person load and amount is sample data under the IRIS Operating Spec v1. Nothing is sent anywhere; changes are saved in this browser only.</p></div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+      <section class="col" aria-labelledby="intake-h">
+        <h2 id="intake-h">Intake</h2>
+        <p class="sub">Pick an item to watch IRIS work it.</p>
+        <ul class="intake-list" id="intake"></ul>
+        <details class="custom">
+          <summary>Add your own item</summary>
+          <form class="form" id="custom-form">
+            <label>What needs doing<input name="title" required maxlength="90" placeholder="e.g. Update the CSQ fixtures page"></label>
+            <label>Objective
+              <select name="obj"><option value="">None matches</option></select>
+            </label>
+            <div class="row2">
+              <label>Impact (1–5)<input name="impact" type="number" min="1" max="5" value="3"></label>
+              <label>Urgency (1–5)<input name="urgency" type="number" min="1" max="5" value="3"></label>
+            </div>
+            <div class="row2">
+              <label>Skill
+                <select name="skill">
+                  <option value="web">Web build</option><option value="design">Design</option><option value="dev">Development</option><option value="automation">Automation</option><option value="sales">Sales outreach</option><option value="social">Social media</option>
+                </select>
+              </label>
+              <label>Hours<input name="hours" type="number" min="1" max="60" value="6"></label>
+            </div>
+            <label>Spend (J$)<input name="spend" type="number" min="0" step="500" value="0"></label>
+            <div class="checks">
+              <label><input type="checkbox" name="clear" checked> Deliverable is defined</label>
+              <label><input type="checkbox" name="client"> Goes to a client</label>
+              <label><input type="checkbox" name="legal"> Legal, tax or signature</label>
+              <label><input type="checkbox" name="security"> Security issue</label>
+            </div>
+            <button class="btn" type="submit">Send to IRIS</button>
+          </form>
+        </details>
+      </section>
+
+      <section class="col stage" aria-labelledby="stage-h" id="stage" aria-live="polite">
+        <div class="empty"><h2 id="stage-h">Waiting for an item</h2><p>Choose something from intake. IRIS will run her five checks, then route it, ask, or escalate.</p></div>
+      </section>
+
+      <section class="col" aria-labelledby="knox-h">
+        <h2 id="knox-h">Waiting on Knox</h2>
+        <p class="sub">Escalations and drafts only he can decide.</p>
+        <ul class="esc-list" id="esc"></ul>
+      </section>
+    </div>
+
+    <section class="tabs">
+      <div class="tablist" role="tablist">
+        <button role="tab" aria-selected="true" aria-controls="p-team" id="t-team">Team load</button>
+        <button role="tab" aria-selected="false" aria-controls="p-log" id="t-log" tabindex="-1">Decision log</button>
+        <button role="tab" aria-selected="false" aria-controls="p-brief" id="t-brief" tabindex="-1">Morning brief</button>
+        <button role="tab" aria-selected="false" aria-controls="p-obj" id="t-obj" tabindex="-1">Objectives</button>
+      </div>
+      <div class="panel" role="tabpanel" id="p-team" aria-labelledby="t-team"><div class="team" id="team"></div></div>
+      <div class="panel" role="tabpanel" id="p-log" aria-labelledby="t-log" hidden>
+        <div class="tools">
+          <label class="sr" for="log-filter">Filter decisions</label>
+          <select id="log-filter"><option value="">All decisions</option><option>Routed</option><option>Escalated</option><option>Clarify</option><option>Drafted for Knox</option><option>Flagged</option><option>Held</option><option>Knox decided</option><option>Proceeded on default</option></select>
+          <button class="btn ghost sm" id="export">Export CSV</button>
+          <button class="btn ghost sm" id="reset">Reset preview</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Time</th><th>Item</th><th>Decision</th><th>Reason</th><th>Override</th></tr></thead><tbody id="log"></tbody></table></div>
+      </div>
+      <div class="panel" role="tabpanel" id="p-brief" aria-labelledby="t-brief" hidden><div class="brief" id="brief"></div></div>
+      <div class="panel" role="tabpanel" id="p-obj" aria-labelledby="t-obj" hidden>
+        <p class="sub" style="color:var(--muted);margin-top:0">IRIS measures alignment against this register only. Knox edits it monthly.</p>
+        <div class="table-wrap"><table class="obj"><thead><tr><th>ID</th><th>Objective</th><th>Window</th><th>Weight</th></tr></thead><tbody id="objs"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"><span>IRIS Console preview v0.1 · iCelestial</span><span>Built from the IRIS Soul, Values and Operating Spec v1</span></div></footer>
+
+<script>
+(() => {
+'use strict';
+const OBJECTIVES = [
+  {id:'OBJ-1', name:'Upgrade to a company, register with the FSC, file IP protection', window:'January 2027', weight:'Critical'},
+  {id:'OBJ-2', name:'Deliver client work on time: CSQ, Kings of the Cage, LexStop Media', window:'Ongoing', weight:'Critical'},
+  {id:'OBJ-3', name:'February marketing push on the J$100,000 budget', window:'February 2027', weight:'High'},
+  {id:'OBJ-4', name:'Reach 50 qualified leads a month, and track them', window:'Ongoing', weight:'High'},
+  {id:'OBJ-5', name:'Tax filing', window:'March 2027', weight:'Critical'},
+  {id:'OBJ-6', name:'Register Moradin Earthworks and Consult Gem', window:'February 2027', weight:'Medium'}
+];
+const PEOPLE = [
+  {id:'knox', name:'Knox', role:'President, principal', skills:['legal','finance'], cap:20, load:14},
+  {id:'czedale', name:'Czedale Heath', role:'Director of Technology', skills:['dev','automation','security'], cap:30, load:18},
+  {id:'b1', name:'Builder 1', role:'Web builder (planned)', skills:['web'], cap:40, load:22},
+  {id:'b2', name:'Builder 2', role:'Web builder and design (planned)', skills:['web','design'], cap:40, load:31},
+  {id:'b3', name:'Builder 3', role:'Automation builder (planned)', skills:['automation'], cap:40, load:12},
+  {id:'nicole', name:'N.I.C.O.L.E.', role:'Sales and outreach subagent', skills:['sales'], cap:60, load:20},
+  {id:'alice', name:'ALICE', role:'Social media subagent', skills:['social'], cap:60, load:24}
+];
+const SAMPLES = [
+  {id:'s1', title:'KOC Jamaica edition: fixtures page', src:'WhatsApp from Knox', obj:'OBJ-2', impact:4, urgency:4, skill:'web', hours:10, due:3, clear:true, deliverable:'Fixtures page live on the KOC preview, mobile checked'},
+  {id:'s2', title:'Meta ads top-up for the February push', src:'ALICE, campaign report', obj:'OBJ-3', impact:4, urgency:3, skill:'social', hours:3, due:5, spend:40000, budgetLine:true, clear:true, deliverable:'Top-up applied to the two winning ad sets',
+    opts:[{k:'A', text:'Approve J$40,000 from the February budget line', cost:'leaves J$60,000 for print and YouTube', route:true},{k:'B', text:'Cap it at J$25,000 for now', cost:'ads stop scaling mid-week', route:true}], rec:'B', why:'it keeps print and partner YouTube funded until the first week\'s results are in'},
+  {id:'s3', title:'Redesign the iCelestial logo again', src:'Builder 2, ClickUp', obj:'', impact:2, urgency:2, skill:'design', hours:12, due:10, clear:true, deliverable:'Three logo directions'},
+  {id:'s4', title:'LexStop hub: "make the homepage pop"', src:'Client email to info@', obj:'OBJ-2', impact:3, urgency:3, skill:'web', hours:6, due:4, clear:false, assumption:'Larger hero headline, the latest-news strip moved above the fold, no new sections', deliverable:'Annotated homepage revision'},
+  {id:'s5', title:'Company registration documents need a signature', src:'Email from the registration agent', obj:'OBJ-1', impact:5, urgency:5, skill:'legal', hours:1, due:2, legal:true, clear:true, deliverable:'Signed registration documents returned',
+    opts:[{k:'A', text:'Sign Thursday at 10am', cost:'one hour of Knox\'s Thursday', route:true, owner:'knox'},{k:'B', text:'Hold until the accountant reviews', cost:'January registration may slip a week', route:false}], rec:'A', why:'OBJ-1 is Critical and due this month'},
+  {id:'s6', title:'Follow-up to Floyd on the CSQ partner programme', src:'ClickUp reminder', obj:'OBJ-2', impact:3, urgency:3, skill:'sales', hours:1, due:2, client:true, clear:true, deliverable:'Follow-up email drafted for Knox to send from info@'},
+  {id:'s7', title:'Instagram carousel from real screenshots', src:'Content calendar', obj:'OBJ-4', impact:3, urgency:2, skill:'social', hours:4, due:4, clear:true, deliverable:'One 6-slide carousel scheduled'},
+  {id:'s8', title:'Move the Consult Gem build ahead of KOC', src:'Czedale, WhatsApp', obj:'OBJ-6', impact:3, urgency:3, skill:'dev', hours:10, due:7, conflict:true, clear:true, deliverable:'Consult Gem demo extended',
+    opts:[{k:'A', text:'Keep KOC first; Consult Gem starts when KOC ships', cost:'Consult Gem starts about 4 days later', route:true},{k:'B', text:'Move Consult Gem ahead now', cost:'the KOC fixtures page slips 3 days', route:true}], rec:'A', why:'OBJ-2 is Critical and Consult Gem\'s OBJ-6 is Medium'},
+  {id:'s9', title:'Contact form on icelestial.com failing', src:'Supabase error alert', obj:'OBJ-4', impact:4, urgency:5, skill:'dev', hours:3, due:1, clear:true, deliverable:'Form submissions reaching info@ again, root cause noted'}
+];
+const CHECK_NAMES = ['Alignment','Impact','Urgency','Dependency','Ownership fit'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const START = Date.UTC(2027,0,11,8,0);
+const KEY = 'iris-preview-v1';
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const fresh = () => ({clock:START, standDown:false, people:PEOPLE.map(p => ({...p, tasks:[]})), done:{}, pending:[], log:[], seq:141, custom:[]});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); if (attrs) for (const k in attrs) { if (k === 'class') n.className = attrs[k]; else if (k.startsWith('on')) n.addEventListener(k.slice(2), attrs[k]); else n.setAttribute(k, attrs[k]); } kids.flat().forEach(c => { if (c != null) n.append(c.nodeType ? c : String(c)); }); return n; };
+const fmt = t => { const d = new Date(t); let h = d.getUTCHours(), m = d.getUTCMinutes(); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${h}:${String(m).padStart(2,'0')}${ap}`; };
+const fmtDate = t => { const d = new Date(t); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const tick = mins => { S.clock += mins * 60000; $('clock').textContent = fmt(S.clock); };
+const person = id => S.people.find(p => p.id === id);
+const allItems = () => SAMPLES.concat(S.custom);
+const findItem = id => allItems().find(i => i.id === id);
+const money = n => 'J$' + Number(n).toLocaleString('en-US');
+const prio = it => it.impact * it.urgency;
+const prioLabel = p => p >= 15 ? 'Critical' : p >= 8 ? 'High' : 'Normal';
+
+function log(it, decision, reason, level) {
+  S.seq += 1;
+  S.log.unshift({id:`D-2027-0${S.seq}`, t:S.clock, item:it.title, decision, reason, level:level || 'L0', override:''});
+}
+
+function bestOwner(it) {
+  if (it.owner) return person(it.owner);
+  const fits = S.people.filter(p => p.skills.includes(it.skill) && p.load + it.hours <= p.cap);
+  fits.sort((a, b) => (a.load / a.cap) - (b.load / b.cap));
+  return fits[0] || null;
+}
+
+function evaluate(it) {
+  const checks = [];
+  const obj = OBJECTIVES.find(o => o.id === it.obj);
+  checks.push(obj ? {s:'pass', note:`${obj.id}: ${obj.name} (${obj.weight})`} : {s:'flag', note:'No objective in the register matches this.'});
+  checks.push({s: (it.spend >= 5000 || it.legal || it.security) ? 'flag' : 'pass', note:`${it.impact} of 5${it.spend ? `, ${money(it.spend)} spend` : ''}${it.legal ? ', needs a signature' : ''}${it.security ? ', security risk' : ''}`});
+  checks.push({s: it.urgency >= 4 ? 'flag' : 'pass', note:`${it.urgency} of 5, due ${fmtDate(S.clock + it.due * 864e5)}`});
+  checks.push(it.blockedBy ? {s:'hold', note:`Waiting on ${it.blockedBy}`} : {s:'pass', note:'Nothing blocking it'});
+  const owner = bestOwner(it);
+  checks.push(owner ? {s:'pass', note:`${owner.name}, ${owner.load}h of ${owner.cap}h booked`} : {s:'flag', note:'Nobody with this skill has room this week'});
+
+  const p = prio(it);
+  const due = fmtDate(S.clock + it.due * 864e5);
+  let v;
+  if (it.legal || it.security || (it.spend > 25000) || (it.spend > 0 && !it.budgetLine)) {
+    const why = it.legal ? 'Legal, registration or signature matter' : it.security ? 'Security issue' : it.spend > 25000 ? `Spend of ${money(it.spend)} is over the J$25,000 limit` : 'Spend outside an approved budget line';
+    v = {kind:'escalate', level:'L3', title:'Escalation flagged', reason:why};
+  } else if (!it.clear) {
+    v = {kind:'clarify', level: it.client ? 'L2' : 'L1', title:'Clarification required', reason:'Deliverable is not defined'};
+  } else if (it.conflict) {
+    v = {kind:'escalate', level:'L2', title:'Escalation flagged', reason:'Conflicts with a Knox priority'};
+  } else if (it.spend >= 5000) {
+    v = {kind:'escalate', level:'L2', title:'Escalation flagged', reason:`Spend of ${money(it.spend)} from a budget line`};
+  } else if (!obj) {
+    v = {kind:'flag', level:'L1', title:'Flagged: not aligned', reason:'No matching objective'};
+  } else if (!owner) {
+    v = {kind:'escalate', level:'L2', title:'Escalation flagged', reason:'Everyone with this skill is full'};
+  } else if (it.client) {
+    v = {kind:'draft', level:'L1', title:'Drafted for Knox', reason:'Client-facing: Knox sends it himself'};
+  } else {
+    v = {kind:'route', level:'L0', title:'Assignment issued', reason:`Best fit with room: ${owner.name}`};
+  }
+  if (S.standDown && (v.kind === 'route' || v.kind === 'draft')) v = {kind:'held', level:'L0', title:'Held: stand down is on', reason:'Act-tier actions are paused'};
+  v.owner = owner; v.checks = checks; v.p = p; v.due = due;
+  return v;
+}
+
+function assign(it, owner, note) {
+  owner.load += it.hours;
+  owner.tasks.unshift(`${it.title} · due ${fmtDate(S.clock + it.due * 864e5)}`);
+  S.done[it.id] = note || 'Routed';
+}
+
+function verdictText(it, v) {
+  const objTxt = it.obj ? `${it.obj} ${OBJECTIVES.find(o => o.id === it.obj).name}` : 'none';
+  if (v.kind === 'route') return `Task assigned: ${it.title}\nObjective: ${objTxt}\nDeliverable: ${it.deliverable || 'As described in the request'}\nDue: ${v.due}, 5:00pm\nPriority: ${v.p} (${prioLabel(v.p)})\nOwner: ${v.owner.name}\nEscalation path: tell IRIS if blocked; she escalates to Knox.`;
+  if (v.kind === 'draft') return `Draft prepared by N.I.C.O.L.E. for Knox to send from info@icelestial.com.\nItem: ${it.title}\nObjective: ${objTxt}\nDue: ${v.due}\nIRIS will not send this.`;
+  if (v.kind === 'clarify') return `Clarification required: ${it.title}\nMissing: a defined deliverable.\nDefault: ${it.assumption || 'smallest change that meets the request'}\n${v.level === 'L1' ? 'If no answer within 24 working hours, IRIS proceeds on the default and logs it.' : 'Client-facing: IRIS asks again at 24h, then moves it to the brief. She will not proceed on her own.'}`;
+  if (v.kind === 'flag') return `Flagged: ${it.title}\nNo objective in the register covers this. It is parked, not assigned.\nKnox can route it anyway or add an objective.`;
+  if (v.kind === 'held') return `Reviewed. ${it.title} would be assigned to ${v.owner ? v.owner.name : 'an owner'}, but stand down is on.\nIRIS has logged it and will act when Knox resumes her.`;
+  const o = it.opts || [{k:'A', text:'Approve and proceed', cost:'as requested', route:true},{k:'B', text:'Hold until next week', cost:'the item waits', route:false}];
+  const rec = it.rec || 'A';
+  return `Escalation flagged (${v.level}): ${it.title}\nReason: ${v.reason}\n${o.map(x => `Option ${x.k}: ${x.text}. Cost: ${x.cost}.`).join('\n')}\nRecommend: ${rec}${it.why ? `, because ${it.why}` : ''}.\nIf no answer: ${v.level === 'L3' ? 'holding. Knox is messaged on WhatsApp now.' : 'holding; it moves to tonight\'s digest.'}`;
+}
+
+let running = false;
+async function run(id) {
+  if (running) return;
+  const it = findItem(id); if (!it) return;
+  running = true;
+  document.querySelectorAll('#intake button').forEach(b => b.setAttribute('aria-current', b.dataset.id === id ? 'true' : 'false'));
+  tick(7);
+  const v = evaluate(it);
+  renderStage(it, null, v);
+  if (window.innerWidth < 1100) $('stage').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'start'});
+  for (let i = 0; i < 5; i++) {
+    setSeg(i, 'live');
+    if (!reduce) await new Promise(r => setTimeout(r, 320));
+    setSeg(i, v.checks[i].s, v.checks[i].note);
+  }
+  showVerdict(it, v);
+  apply(it, v);
+  running = false;
+  renderAll();
+}
+
+function apply(it, v) {
+  const map = {route:'Routed', draft:'Drafted for Knox', clarify:'Clarify', flag:'Flagged', held:'Held', escalate:'Escalated'};
+  log(it, map[v.kind], v.reason, v.level);
+  if (v.kind === 'route') assign(it, v.owner, 'Routed');
+  else if (v.kind === 'draft') { const n = person('nicole'); n.load += 1; n.tasks.unshift(`Draft: ${it.title}`); S.done[it.id] = 'Draft for Knox'; S.pending.push({id:it.id, type:'draft', level:'L1'}); }
+  else if (v.kind === 'escalate') { S.done[it.id] = 'With Knox'; if (!S.pending.find(p => p.id === it.id)) S.pending.push({id:it.id, type:'escalate', level:v.level, reason:v.reason}); }
+  else if (v.kind === 'clarify') { S.done[it.id] = 'Asked'; S.pending.push({id:it.id, type:'clarify', level:v.level}); }
+  else if (v.kind === 'flag') { S.done[it.id] = 'Parked'; S.pending.push({id:it.id, type:'flag', level:'L1'}); }
+  else if (v.kind === 'held') { S.done[it.id] = 'Held'; }
+  save();
+}
+
+/* Stage rendering */
+const R = 90, CX = 120, CY = 120;
+function arc(i) {
+  const gap = 5, a0 = (-90 + i * 72 + gap / 2) * Math.PI / 180, a1 = (-90 + (i + 1) * 72 - gap / 2) * Math.PI / 180;
+  return `M${CX + R * Math.cos(a0)} ${CY + R * Math.sin(a0)} A${R} ${R} 0 0 1 ${CX + R * Math.cos(a1)} ${CY + R * Math.sin(a1)}`;
+}
+function renderStage(it, _, v) {
+  const st = $('stage'); st.textContent = '';
+  const head = el('div', {class:'stage-head'}, el('h2', {id:'stage-h'}, it.title), el('span', {class:'src'}, `From ${it.src || 'Knox, typed in'}`));
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 240 240'); svg.setAttribute('class', 'aperture'); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `Five checks; priority ${v.p} of 25`);
+  for (let i = 0; i < 5; i++) { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', arc(i)); p.setAttribute('class', 'seg'); p.id = 'seg' + i; svg.append(p); }
+  const pupil = document.createElementNS(svgNS, 'circle'); pupil.setAttribute('cx', CX); pupil.setAttribute('cy', CY); pupil.setAttribute('r', 62); pupil.setAttribute('class', 'pupil'); svg.append(pupil);
+  const sc = document.createElementNS(svgNS, 'text'); sc.setAttribute('x', CX); sc.setAttribute('y', CY + 10); sc.setAttribute('text-anchor', 'middle'); sc.setAttribute('class', 'score'); sc.textContent = v.p; svg.append(sc);
+  const sl = document.createElementNS(svgNS, 'text'); sl.setAttribute('x', CX); sl.setAttribute('y', CY + 32); sl.setAttribute('text-anchor', 'middle'); sl.setAttribute('class', 'score-l'); sl.textContent = `priority, ${prioLabel(v.p)}`; svg.append(sl);
+  const list = el('ol', {class:'checklist', id:'checklist'}, CHECK_NAMES.map((n, i) => el('li', {id:'chk' + i}, el('i', {class:'dot', 'aria-hidden':'true'}), el('div', null, el('strong', null, n), el('span', null, 'Checking…')))));
+  st.append(head, el('div', {class:'aperture-row'}, svg, list), el('div', {id:'verdict'}));
+}
+function setSeg(i, s, note) {
+  const p = $('seg' + i); if (p) p.setAttribute('class', 'seg ' + s);
+  const li = $('chk' + i); if (li && s !== 'live') { li.className = s; li.querySelector('span').textContent = note; }
+}
+function showVerdict(it, v) {
+  const box = $('verdict'); box.textContent = '';
+  const card = el('div', {class:`verdict v-${v.kind}`}, el('h3', null, v.title, el('span', {class:`lvl ${v.level}`}, v.level)), el('pre', null, verdictText(it, v)));
+  const acts = el('div', {class:'actions'});
+  if (v.kind === 'escalate' || v.kind === 'clarify' || v.kind === 'flag' || v.kind === 'draft') acts.append(el('span', {class:'sub', style:'color:var(--muted);font-size:13px'}, 'Now under Waiting on Knox.'));
+  if (v.kind === 'held') acts.append(el('span', {style:'color:var(--muted);font-size:13px'}, 'Turn stand down off, then run it again.'));
+  card.append(acts);
+  box.append(card);
+}
+
+/* Knox column */
+function resolve(pid, label, fn) {
+  const it = findItem(pid); if (!it) return;
+  tick(12);
+  S.pending = S.pending.filter(p => p.id !== pid);
+  fn(it);
+  save(); renderAll();
+}
+function renderKnox() {
+  const ul = $('esc'); ul.textContent = '';
+  if (!S.pending.length) { ul.append(el('li', {class:'knox-empty', style:'background:none;border:0;padding:0'}, 'Nothing waiting. IRIS will only interrupt when a threshold is crossed.')); return; }
+  const order = {L3:0, L2:1, L1:2};
+  [...S.pending].sort((a, b) => order[a.level] - order[b.level]).forEach(p => {
+    const it = findItem(p.id); if (!it) return;
+    const li = el('li', {class:p.level}, el('div', {class:'t'}, it.title, el('span', {class:`lvl ${p.level}`}, p.level)));
+    const opts = el('div', {class:'opts'});
+    if (p.type === 'escalate') {
+      li.append(el('div', {class:'m'}, p.reason || 'Needs a decision'));
+      const o = it.opts || [{k:'A', text:'Approve and proceed', route:true},{k:'B', text:'Hold until next week', route:false}];
+      o.forEach(x => opts.append(el('button', {onclick:() => resolve(p.id, x.k, i => {
+        log(i, 'Knox decided', `Option ${x.k}: ${x.text}`, p.level);
+        if (x.route) { const ow = x.owner ? person(x.owner) : bestOwner(i); if (ow) { assign(i, ow, `Knox chose ${x.k}`); log(i, 'Routed', `After Knox chose ${x.k}: assigned to ${ow.name}`, 'L0'); } else { S.done[i.id] = 'Queued, no capacity'; log(i, 'Held', `Knox chose ${x.k}, but nobody with this skill has room; queued for next week`, 'L1'); } }
+        else S.done[i.id] = `Held (Knox chose ${x.k})`;
+      })}, `${x.k}. ${x.text}`)));
+      li.append(opts, el('div', {class:'rec'}, `IRIS recommends ${it.rec || 'A'}`));
+    } else if (p.type === 'clarify') {
+      li.append(el('div', {class:'m'}, `Default if unanswered: ${it.assumption || 'smallest change that meets the request'}`));
+      opts.append(el('button', {onclick:() => resolve(p.id, 'ans', i => { i.clear = true; log(i, 'Knox decided', 'Deliverable defined by Knox', 'L1'); const ow = bestOwner(i); if (ow && !S.standDown) { assign(i, ow, 'Routed'); log(i, 'Routed', `Assigned to ${ow.name}`, 'L0'); } else S.done[i.id] = 'Held'; })}, 'Answer: use the default as the brief'));
+      if (p.level === 'L1') opts.append(el('button', {onclick:() => resolve(p.id, 'timeout', i => { tick(60 * 24); const ow = bestOwner(i); if (ow && !S.standDown) { assign(i, ow, 'Proceeded on default'); log(i, 'Proceeded on default', `No answer in 24 working hours; assigned to ${ow.name} on the stated default`, 'L1'); } else { S.done[i.id] = 'Held'; log(i, 'Held', 'Timeout reached during stand down', 'L1'); } })}, 'Let 24 hours pass'));
+      li.append(opts);
+    } else if (p.type === 'flag') {
+      li.append(el('div', {class:'m'}, 'No objective covers this. Parked.'));
+      opts.append(el('button', {onclick:() => resolve(p.id, 'park', i => { log(i, 'Knox decided', 'Keep parked', 'L1'); S.done[i.id] = 'Parked'; })}, 'Keep it parked'));
+      opts.append(el('button', {onclick:() => resolve(p.id, 'route', i => { const ow = bestOwner(i); if (ow) { assign(i, ow, 'Routed by override'); log(i, 'Routed', `Knox override: assigned to ${ow.name} without an objective`, 'L1'); } })}, 'Route it anyway'));
+      li.append(opts);
+    } else if (p.type === 'draft') {
+      li.append(el('div', {class:'m'}, 'Draft ready in info@ drafts. Knox sends it.'));
+      opts.append(el('button', {onclick:() => resolve(p.id, 'sent', i => { log(i, 'Knox decided', 'Knox sent the draft from info@', 'L1'); S.done[i.id] = 'Sent by Knox'; })}, 'Mark as sent by Knox'));
+      li.append(opts);
+    }
+    ul.append(li);
+  });
+}
+
+/* Intake */
+function renderIntake() {
+  const ul = $('intake'); ul.textContent = '';
+  allItems().forEach(it => {
+    const st = S.done[it.id];
+    const b = el('button', {'data-id':it.id, 'aria-current':'false', onclick:() => run(it.id)}, el('span', {class:'t'}, it.title), el('span', {class:'s'}, st ? `${st} · ${it.src || 'typed in'}` : (it.src || 'Typed in')));
+    ul.append(el('li', {class: st ? 'done' : ''}, b));
+  });
+}
+
+/* Team */
+function renderTeam() {
+  const g = $('team'); g.textContent = '';
+  S.people.forEach(p => {
+    const pct = Math.min(100, Math.round(p.load / p.cap * 100));
+    g.append(el('div', {class:'person'}, el('h3', null, p.name), el('div', {class:'role'}, p.role),
+      el('div', {class:'bar' + (pct >= 85 ? ' hot' : ''), role:'meter', 'aria-valuemin':'0', 'aria-valuemax':String(p.cap), 'aria-valuenow':String(p.load), 'aria-label':`${p.name} load`}, el('i', {style:`width:${pct}%`})),
+      el('div', {class:'load'}, el('span', null, `${p.load}h of ${p.cap}h`), el('span', null, `${pct}%`)),
+      p.tasks.length ? el('ul', null, p.tasks.slice(0, 4).map(t => el('li', null, t))) : null));
+  });
+}
+
+/* Log */
+function renderLog() {
+  const tb = $('log'); tb.textContent = '';
+  const f = $('log-filter').value;
+  const rows = S.log.filter(r => !f || r.decision === f);
+  if (!rows.length) { tb.append(el('tr', null, el('td', {colspan:'6', style:'color:var(--muted)'}, 'No decisions yet. Run an item from intake.'))); return; }
+  rows.forEach(r => {
+    const ovCell = el('td');
+    if (r.override) ovCell.append(el('span', {class:'ov'}, `Knox: ${r.override}`));
+    else {
+      const inp = el('input', {'aria-label':`Override note for ${r.id}`, placeholder:'New call'});
+      const frm = el('form', {class:'override-form', onsubmit:e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; r.override = v.slice(0, 120); tick(3); save(); renderLog(); }}, inp, el('button', {class:'btn ghost sm', type:'submit'}, 'Override'));
+      ovCell.append(frm);
+    }
+    tb.append(el('tr', null, el('td', null, r.id), el('td', null, fmt(r.t)), el('td', null, r.item), el('td', null, r.decision, el('span', {class:`lvl ${r.level}`}, r.level)), el('td', null, r.reason), ovCell));
+  });
+}
+
+/* Brief */
+function renderBrief() {
+  const b = $('brief'); b.textContent = '';
+  const tomorrow = fmtDate(S.clock + 864e5);
+  const wait = S.pending;
+  const routed = S.log.filter(r => r.decision === 'Routed' || r.decision === 'Proceeded on default');
+  const defaults = S.log.filter(r => r.decision === 'Proceeded on default');
+  const overloaded = S.people.filter(p => p.load / p.cap >= 0.85);
+  b.append(el('p', {style:'color:var(--muted)'}, `Morning brief for Knox, ${tomorrow}, 7:30am`));
+  b.append(el('h3', null, wait.length ? `${wait.length} item${wait.length > 1 ? 's' : ''} need you` : 'Nothing needs you'));
+  if (wait.length) b.append(el('ul', null, [...wait].sort((a, c) => a.level < c.level ? 1 : -1).map(p => { const it = findItem(p.id); return el('li', null, `${p.level}: ${it ? it.title : p.id}`); })));
+  b.append(el('h3', null, `${routed.length} assigned since the last brief`));
+  if (routed.length) b.append(el('ul', null, routed.slice(0, 6).map(r => el('li', null, `${r.item}. ${r.reason}`))));
+  if (defaults.length) { b.append(el('h3', null, 'Went ahead on a default')); b.append(el('ul', null, defaults.map(r => el('li', null, r.item)))); }
+  b.append(el('h3', null, 'Capacity'));
+  b.append(el('p', null, overloaded.length ? `${overloaded.map(p => p.name).join(' and ')} ${overloaded.length > 1 ? 'are' : 'is'} at 85% or more. IRIS will not assign them more this week.` : 'Everyone has room this week.'));
+  if (S.standDown) b.append(el('p', {style:'color:var(--blaze)'}, 'Stand down is on. IRIS is not acting.'));
+}
+
+function renderObjs() {
+  const tb = $('objs'); tb.textContent = '';
+  OBJECTIVES.forEach(o => tb.append(el('tr', null, el('td', null, o.id), el('td', null, o.name), el('td', null, o.window), el('td', null, o.weight))));
+  const sel = document.querySelector('#custom-form select[name=obj]');
+  if (sel.options.length === 1) OBJECTIVES.forEach(o => sel.append(el('option', {value:o.id}, `${o.id} ${o.name}`)));
+}
+
+function renderAll() {
+  $('clock').textContent = fmt(S.clock);
+  document.body.classList.toggle('stood-down', S.standDown);
+  $('standdown').setAttribute('aria-checked', String(S.standDown));
+  $('sd-label').textContent = S.standDown ? 'Stood down' : 'Operating';
+  renderIntake(); renderKnox(); renderTeam(); renderLog(); renderBrief(); renderObjs();
+}
+
+/* Events */
+$('standdown').addEventListener('click', () => {
+  S.standDown = !S.standDown; tick(1);
+  const sys = {title:'IRIS'};
+  log(sys, 'Knox decided', S.standDown ? 'IRIS, stand down. Act-tier actions paused.' : 'IRIS, resume. Act-tier actions restored.', 'L0');
+  save(); renderAll();
+});
+$('custom-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const clamp = (v, lo, hi, d) => { const n = parseInt(v, 10); return isNaN(n) ? d : Math.max(lo, Math.min(hi, n)); };
+  const it = {id:'c' + Date.now(), title:String(f.get('title')).slice(0, 90), src:'Knox, typed in', obj:f.get('obj') || '', impact:clamp(f.get('impact'),1,5,3), urgency:clamp(f.get('urgency'),1,5,3), skill:f.get('skill'), hours:clamp(f.get('hours'),1,60,6), due:3, spend:clamp(f.get('spend'),0,10000000,0), budgetLine:true, clear:!!f.get('clear'), client:!!f.get('client'), legal:!!f.get('legal'), security:!!f.get('security'), deliverable:'As described in the request'};
+  S.custom.push(it); save(); renderIntake(); e.target.reset(); run(it.id);
+});
+$('log-filter').addEventListener('change', renderLog);
+$('export').addEventListener('click', () => {
+  const q = s => `"${String(s).replace(/"/g, '""')}"`;
+  const csv = ['ID,Time,Item,Decision,Level,Reason,Override'].concat(S.log.map(r => [r.id, fmt(r.t), r.item, r.decision, r.level, r.reason, r.override].map(q).join(','))).join('\n');
+  const a = el('a', {href:URL.createObjectURL(new Blob([csv], {type:'text/csv'})), download:'iris-decision-log.csv'}); document.body.append(a); a.click(); a.remove();
+});
+$('reset').addEventListener('click', () => { S = fresh(); save(); $('stage').innerHTML = '<div class="empty"><h2 id="stage-h">Waiting for an item</h2><p>Choose something from intake. IRIS will run her five checks, then route it, ask, or escalate.</p></div>'; renderAll(); });
+const tabs = [...document.querySelectorAll('[role=tab]')];
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => select(t));
+  t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; select(n); n.focus(); } });
+});
+function select(t) { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $(x.getAttribute('aria-controls')).hidden = !on; }); }
+
+renderAll();
+})();
+</script>
+</body>
+</html>
