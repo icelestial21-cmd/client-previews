@@ -292,7 +292,7 @@ LIVE.admin = () => {
 function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.querySelector(`[data-asset="${src}"]`)) return ok(); const t = css ? Object.assign(document.createElement('link'), { rel:'stylesheet', href:src }) : Object.assign(document.createElement('script'), { src }); t.dataset.asset = src; t.onload = ok; t.onerror = bad; document.head.append(t); }); }
 function ceoShell() {
   const el = A.el, box = el('div', null, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
-  Promise.all([loadAsset('/ceo.css', true), loadAsset('/ceo.js')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  Promise.all([loadAsset('/ceo.css?v=20261212c', true), loadAsset('/ceo.js?v=20261212c')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
   return el('div', { class:'app admin' },
     el('aside', { class:'side' }, el('div', { class:'brand' }, A.logo(30), el('div', null, el('b', null, 'IRIS'), el('span', null, 'iCelestial staff'))),
       el('nav', { class:'nav' }, el('a', { href:'#/admin' }, 'Today'), el('a', { href:'#/admin/ceo', 'aria-current':'page' }, 'CEO dashboard'), el('a', { href:'/iris/#ceo' }, 'IRIS CRM'), el('a', { href:'#/app' }, 'My space'))),
