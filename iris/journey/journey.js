@@ -88,7 +88,7 @@ function siteNav() {
   return el('nav', {class:'site-nav', 'aria-label':'iCelestial'}, el('div', {class:'wrap'},
     el('a', {class:'wordmark', href:'#/'}, logo(34), el('b', null, 'iCelestial')),
     el('div', {class:'links'}, el('a', {href:'#/start/build'}, 'Build'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing', 'aria-current':location.hash === '#/pricing' ? 'page' : null}, 'Pricing'),
-      S.user ? (L() && L().staff && L().staff() ? [el('a', {class:'btn ghost', href:'#/app'}, 'My space'), el('a', {class:'btn primary', href:'#/admin/ceo'}, 'CEO dashboard')] : el('a', {class:'btn primary', href:'#/app'}, 'My space')) : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
+      S.user ? (L() && L().staff && L().staff() ? [el('a', {class:'btn ghost', href:'#/app'}, 'My space'), el('a', {class:'btn primary', href:'#/app/ceo'}, 'CEO dashboard')] : el('a', {class:'btn primary', href:'#/app'}, 'My space')) : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
 }
 function heroVisual() {
   return el('div', {class:'stage-vis', 'aria-hidden':'true'},
@@ -305,16 +305,20 @@ let upsellTimer = null;
 function portal(sub) {
   if (!S.user) { location.hash = '#/'; return el('div'); }
   const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
-  if (L() && L().staff && L().staff()) nav.prepend(el('div', {class:'nav-group'}, 'iCelestial'), el('a', {href:'#/admin/ceo'}, 'CEO dashboard'), el('a', {href:'#/admin'}, 'Staff view'));
-  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
-  const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps};
-  const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps'};
-  armUpsell(sub);
+  const staff = !!(L() && L().staff && L().staff());
+  const SNAV = [['ceo','CEO dashboard'],['staff','Staff view']];
+  if (staff) nav.prepend(el('div', {class:'nav-group'}, 'Company'), ...SNAV.map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)), el('a', {href:'/iris/'}, 'IRIS CRM'));
+  if (!staff && (sub === 'ceo' || sub === 'staff')) sub = 'home';
+  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, (staff ? SNAV : []).concat(PNAV.flatMap(([, items]) => items)).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
+  const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps, ceo:() => L().ceoBody(), staff:() => L().staffBody()};
+  const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps', ceo:'CEO dashboard', staff:'Staff view'};
+  const subs = {ceo:'Six months of work, the numbers and the rolling business plan', staff:'New requests, money due, quotes and client invites'};
+  if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
   return el('div', {class:'app portal'},
     el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, 'iCelestial'), el('span', null, S.user.business))),
-      el('div', {class:'plan'}, `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`), nav,
+      el('div', {class:'plan'}, staff ? 'iCelestial team' : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`), nav,
       el('div', {class:'foot'}, el('button', {class:'btn ghost sm', onclick:() => { if (L()) return L().logout(); S.user = null; save(); location.hash = '#/'; }}, 'Log out'))),
-    el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, S.user.business)), el('div', {class:'grow'}), el('span', {class:'preview-badge'}, `${planOf().name} plan`)),
+    el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, `${planOf().name} plan`)),
       mnav, el('main', {class:'view'}, (views[sub] || pHome)())));
 }
 /* Upgrade slide-over: on the free plan, about 30 seconds after arriving in the space; once per session */
@@ -324,7 +328,7 @@ function armUpsell(sub) {
   upsellTimer = setTimeout(showUpsell, 30000);
 }
 function showUpsell() {
-  if (!S.user || S.plan !== 'free' || !location.hash.startsWith('#/app')) return;
+  if (!S.user || S.plan !== 'free' || !location.hash.startsWith('#/app') || (L() && L().staff && L().staff())) return;
   try { sessionStorage.setItem('icel-upsell-shown', '1'); } catch (e) {}
   const box = $('upsell'); box.textContent = '';
   box.append(el('button', {class:'btn ghost sm x', onclick:hideUpsell, 'aria-label':'Close'}, '✕'),

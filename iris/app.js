@@ -718,7 +718,7 @@ function vCeo() {
   const box = el('div', null, el('div', {class:'ceo-empty'}, 'Loading the CEO dashboard…'));
   view().append(box);
   if (!/(^|\.)icelestial\.com$/.test(location.hostname) && !/[?&]live=1/.test(location.search)) { box.textContent = ''; box.append(el('div', {class:'ceo-empty'}, 'The CEO dashboard reads live company data, so it opens at icelestial.com/iris. ', el('a', {href:'https://icelestial.com/iris/#ceo'}, 'Open it there'))); return; }
-  Promise.all([loadAsset('/vendor/supabase.js'), loadAsset('/ceo.css?v=20261212c', true), loadAsset('/ceo.js?v=20261212c')]).then(() => {
+  Promise.all([loadAsset('/vendor/supabase.js'), loadAsset('/ceo.css?v=20261212d', true), loadAsset('/ceo.js?v=20261212d')]).then(() => {
     ceoSb = ceoSb || window.supabase.createClient('https://fiozgamkvcwtumanaqnh.supabase.co', 'sb_publishable_pp4hqLS7tIuA_lS20brv2g_AVaTTAZo', { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
     box.textContent = ''; window.ICEL_CEO.mount(box, ceoSb);
   }).catch(() => { box.textContent = 'Could not load the dashboard. Check your connection and refresh.'; });

@@ -39,10 +39,10 @@ LIVE.init = async api => {
   if (session) await load(session.user); else clearUser();
   if (fromLink) {
     const invited = /type=invite/.test(location.hash);
-    history.replaceState(null, '', '/' + (D.staff ? (landing() || '#/admin/ceo') : '#/app'));
+    history.replaceState(null, '', '/' + (D.staff ? (landing() || '#/app/ceo') : '#/app'));
     if (invited) setPasswordDrawer('Welcome to iCelestial. Set a password for next time');
-  } else if (p === '/login' || p === '/portal' || p === '/dashboard') { history.replaceState(null, '', '/' + (session ? (D.staff ? '#/admin/ceo' : '#/app') : '#/login')); }
-  else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/admin/ceo' : '#/login')); }
+  } else if (p === '/login' || p === '/portal' || p === '/dashboard') { history.replaceState(null, '', '/' + (session ? (D.staff ? '#/app/ceo' : '#/app') : '#/login')); }
+  else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/app/ceo' : '#/login')); }
   else if (p === '/pricing') { history.replaceState(null, '', '/#/pricing'); }
   A.render();
 };
@@ -52,7 +52,7 @@ let leaving = false;
 function landing() { if (leaving) return null; let next = null; try { next = sessionStorage.getItem('icel-next'); sessionStorage.removeItem('icel-next'); sessionStorage.removeItem('icel-want-admin'); } catch (e) {}
   if (!D.staff) return '#/app';
   if (next && next.startsWith('/') && !next.startsWith('//')) { leaving = true; location.href = next; return null; }
-  return '#/admin/ceo'; }
+  return '#/app/ceo'; }
 function go() { const h = landing(); if (h && !leaving) { location.hash = h; A.render(); } }
 LIVE.staff = () => !!D.staff;
 LIVE.home = go;
@@ -263,11 +263,15 @@ LIVE.message = async t => { const r = await request(t.length > 150 ? t.slice(0, 
 LIVE.subscribe = async (p, seats) => { await request(`Upgrade interest: ${p.name}, ${seats} user${seats > 1 ? 's' : ''}`, `Wants ${p.name} at US$${p.usd} per user (${seats} user${seats > 1 ? 's' : ''}). Paid plans open with the January launch.`); A.hideUpsell(); A.toast(`Noted. We'll switch on ${p.name} for you at launch in January.`); location.hash = '#/app/home'; };
 
 /* ---------- Staff view (only for accounts in the staff table) ---------- */
+/* Staff and CEO pages live inside the one account dashboard (#/app/staff, #/app/ceo). Old #/admin links forward there. */
 LIVE.admin = () => {
   const el = A.el;
   if (!A.S.user) { setTimeout(() => { location.hash = '#/login'; }, 0); return el('div'); }
-  if (D.staff && location.hash.startsWith('#/admin/ceo')) return ceoShell();
-  if (!D.staff) return el('div', null, A.siteNav(), el('div', { class:'auth' }, el('h1', null, 'Staff only'), el('p', null, 'This area is for the iCelestial team.'), el('a', { class:'btn primary', href:'#/app' }, 'Go to my space')));
+  setTimeout(() => { location.hash = D.staff ? (location.hash.startsWith('#/app/ceo') ? '#/app/ceo' : '#/app/staff') : '#/app'; }, 0); return el('div');
+};
+LIVE.staffBody = () => {
+  const el = A.el;
+  if (!D.staff) return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
   const box = el('div', { class:'grid' }, el('div', { class:'empty' }, 'Loading…'));
   (async () => {
     const [quotes, due, reqs] = await Promise.all([
@@ -284,20 +288,15 @@ LIVE.admin = () => {
         el('tbody', null, (quotes || []).map(q => el('tr', null, el('td', null, q.ref), el('td', null, q.business || q.name), el('td', null, q.site_type), el('td', null, q.status.replace('_', ' ')), el('td', { class:'n' }, `${money(q.quote_low_jmd)} – ${money(q.quote_high_jmd)}`), el('td', { class:'n' }, A.ago(q.created_at)))))))),
       el('section', { class:'panel' }, el('header', null, el('h2', null, 'Invite an existing client')), el('div', { class:'body' }, inviteForm())));
   })();
-  return el('div', { class:'app admin' },
-    el('aside', { class:'side' }, el('div', { class:'brand' }, A.logo(30), el('div', null, el('b', null, 'IRIS'), el('span', null, 'iCelestial staff'))),
-      el('nav', { class:'nav' }, el('a', { href:'#/admin', 'aria-current':'page' }, 'Today'), el('a', { href:'#/admin/ceo' }, 'CEO dashboard'), el('a', { href:'/iris/', target:'_blank', rel:'noopener' }, 'IRIS CRM'), el('a', { href:'#/app' }, 'My space'))),
-    el('div', { class:'main' }, el('header', { class:'top' }, el('div', null, el('h1', null, 'Staff'), el('div', { class:'sub' }, 'Live from the iCelestial Portal'))), el('main', { class:'view' }, box)));
+  return box;
 };
 function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.querySelector(`[data-asset="${src}"]`)) return ok(); const t = css ? Object.assign(document.createElement('link'), { rel:'stylesheet', href:src }) : Object.assign(document.createElement('script'), { src }); t.dataset.asset = src; t.onload = ok; t.onerror = bad; document.head.append(t); }); }
-function ceoShell() {
-  const el = A.el, box = el('div', null, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
-  Promise.all([loadAsset('/ceo.css?v=20261212c', true), loadAsset('/ceo.js?v=20261212c')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
-  return el('div', { class:'app admin' },
-    el('aside', { class:'side' }, el('div', { class:'brand' }, A.logo(30), el('div', null, el('b', null, 'IRIS'), el('span', null, 'iCelestial staff'))),
-      el('nav', { class:'nav' }, el('a', { href:'#/admin' }, 'Today'), el('a', { href:'#/admin/ceo', 'aria-current':'page' }, 'CEO dashboard'), el('a', { href:'/iris/#ceo' }, 'IRIS CRM'), el('a', { href:'#/app' }, 'My space'))),
-    el('div', { class:'main' }, el('header', { class:'top' }, el('div', null, el('h1', null, 'CEO dashboard'), el('div', { class:'sub' }, 'Six months of work, the numbers and the rolling business plan'))), el('main', { class:'view' }, box)));
-}
+LIVE.ceoBody = () => {
+  const el = A.el; if (!D.staff) return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
+  const box = el('div', { class:'ceo-host' }, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
+  Promise.all([loadAsset('/ceo.css?v=20261212d', true), loadAsset('/ceo.js?v=20261212d')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  return box;
+};
 function inviteForm() {
   const el = A.el;
   const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(f)); const b = f.querySelector('button'); b.disabled = true;
