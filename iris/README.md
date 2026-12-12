@@ -1,42 +1,28 @@
-# IRIS Console — preview (v0.2, Q4 sync)
+# IRIS — iCelestial CRM (installable preview, v0.3)
 
-How IRIS, iCelestial's AI Chief of Staff, would run **Q4 FY 2026–27 (Jan–Mar 2027)**, synced to the iCelestial Q4 Plan and the HQ Pipeline & Billing Ledger (as of 11 Dec 2026).
+IRIS is iCelestial's AI Chief of Staff, rebuilt as a CRM you can install as an app.
 
-## What is synced
+**Open / install:** https://icelestial21-cmd.github.io/client-previews/iris/
+On iPhone: Share → Add to Home Screen. On Android or desktop Chrome: Install IRIS (sidebar or Settings).
 
-- **Objectives** = the plan's 7 workstreams (WS1 Group set-up … WS7 Finance and tax), with finish dates.
-- **Escalations** go to the workstream's accountable owner from the plan's RACI (Kamal Harvey, Knox, Czedale Heath).
-- **Money rules** use the plan's budget lines (COJ, FSC, JIPO, OIC, February push channels) and the J$49,600 Q4 cash headroom. Spend inside a line is pre-approved; over a line is L2; unbudgeted spend over J$25,000 or over headroom is L3.
-- **Plan rules** IRIS enforces: nothing built before a deposit, the February freeze on custom work, new SaaS builds out of scope, client email drafted for Knox, external parties (attorney, accountant) briefed by the owner.
-- **Intake** is real Q4 work and live pipeline: Enterprises incorporation, KOC deposit and MASVS handover, drop-servicing close-out, OIC registration, CSQ KYC, Ferncourt deposit, association follow-ups, 2026 books.
-- **Q4 tracker** tab: milestones and gates, budget lines, KPIs (headroom, 60 leads, 5 Launch sales, J$122,000 maintenance).
-
-Illustrative only: the Gleaner and broker quotes, and people's weekly hours.
-
-**Live preview:** https://icelestial21-cmd.github.io/client-previews/iris/
-
-## What you can do
-
-| Area | What it shows |
+## Screens
+| Screen | What it does |
 |---|---|
-| Intake | Nine sample items (KOC fixtures, Meta ads top-up, FSC signature, LexStop "make it pop", Czedale's Consult Gem request and more), plus a form to add your own |
-| Aperture | The five checks from the Soul doc (alignment, impact, urgency, dependency, ownership fit) lighting up in turn, with the priority score (impact × urgency) |
-| Verdict | IRIS's output in her own voice: assignment, clarification request, escalation with options A and B, draft for Knox, or flag |
-| Waiting on Knox | L1–L3 items only Knox can close; choosing an option routes or holds the item and logs it |
-| Team load | Hours booked against capacity for Knox, Czedale, Builders 1–3 (planned), N.I.C.O.L.E. and ALICE |
-| Decision log | Every decision with ID, time, level and reason; filter, override with a note, export CSV |
-| Morning brief | The 7:30am summary IRIS would send Knox |
-| Stand down | The header switch pauses all act-tier actions; IRIS keeps logging |
+| Today | Owner decisions (L1–L3) with options, what IRIS noticed (overdue deposits, idle proposals, care invoices, gates, capacity, cash), tasks due this week, next gates |
+| Inbox | Triage list + detail. Run IRIS: five checks (alignment, impact, urgency, dependency, ownership fit), then route, draft, brief, ask, block or escalate. Keys: j / k / Enter / n |
+| Pipeline | Ledger stages as a board. Drag to move. IRIS refuses In build / Balance due / Paid in full until the deposit is recorded |
+| Clients | Accounts, contacts, care plans (with start and end dates), deals and payments per client |
+| Billing | Deposits and balances owed, Record payment (auto-advances the stage and unblocks linked work), 28th care invoices, payments, ledger CSV export in the HQ sheet's column order |
+| Tasks | Open and done tasks; weekly load per person |
+| Plan | Workstreams, gates, budget lines and cash headroom used by IRIS's rules |
+| Decision log | Every call, filter, override, CSV export |
+| Settings | Export backup, import a workspace file, import the HQ ledger (Deals sheet) as CSV, reset weekly load, install |
 
-## Rules it follows (from the spec)
+## Data
+- Everything is stored in the browser on the device (localStorage). Nothing is uploaded; there is no server.
+- This public build ships with a **sample workspace** of fictional clients. The real iCelestial workspace is a private file imported in Settings. It is never committed here.
+- Export a backup before clearing browser data or moving devices. Each device has its own copy.
+- IRIS's rules are deterministic (no AI model calls yet).
 
-- L3: spend over J$25,000 or outside a budget line, legal/registration/signature, security.
-- L2: spend J$5,000–25,000, conflicts with a Knox priority, nobody with room.
-- Client-facing work is drafted for Knox; IRIS never sends it.
-- Unclear low-risk items proceed on a stated default after 24 working hours; client-facing ones never do.
-
-## Notes
-
-- All people loads, items and amounts are **sample data**. Nothing is sent anywhere.
-- State is kept in the visitor's browser (localStorage). "Reset preview" in the Decision log tab clears it.
-- `noindex` is set; the page is reachable by link only.
+## Design references
+Linear (DESIGN.md via awesome-design-md): tonal surface ladder, hairline borders, single accent for action and focus. Superhuman: triage inbox with list/detail and keyboard. Mercury: sober money tables, tabular figures. Toggle adapted from Uiverse (AnthonyPreite, MIT). Brand: iCelestial indigo, sky blue #279EFE, blaze #FF4E02 only where an owner must decide.

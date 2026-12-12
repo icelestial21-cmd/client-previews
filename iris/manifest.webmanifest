@@ -1,0 +1,20 @@
+{
+  "name": "IRIS — iCelestial CRM",
+  "short_name": "IRIS",
+  "description": "iCelestial's AI Chief of Staff and CRM: pipeline, clients, billing, tasks and decisions.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#120D33",
+  "theme_color": "#120D33",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today", "url": "./#today" },
+    { "name": "Inbox", "url": "./#inbox" },
+    { "name": "Pipeline", "url": "./#pipeline" }
+  ]
+}
