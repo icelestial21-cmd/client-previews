@@ -214,7 +214,7 @@ function intentWhy() {
   return {build:`Your quote (${jmd(r.lo)} – ${jmd(r.hi)}) is saved to your space.`, audit:S.audit ? `Your Quick Scan of ${S.audit.url} (score ${S.audit.score}) is saved to your space.` : 'Your audits are saved to your space.', learn:'Your course progress is saved to your space.'}[intent];
 }
 function whatsappFlow(mode) {
-  if (L()) { toast('WhatsApp sign-in codes are being connected. Use email or Google for now.'); return; }
+  if (L()) return L().whatsapp(mode);
   const body = el('div', {class:'form'});
   const step1 = () => { body.textContent = '';
     const f = el('form', {class:'form', onsubmit:e => { e.preventDefault(); const phone = new FormData(f).get('phone').trim(); if (phone.replace(/\D/g, '').length < 7) { toast('Enter your WhatsApp number'); return; } step2(phone); }},
@@ -433,6 +433,7 @@ function pAcademy() {
     el('button', {class:'btn sm', disabled:done >= c.lessons, onclick:() => { S.courses[c.id] = Math.min(c.lessons, done + 1); save(); render(); if (S.courses[c.id] === c.lessons) toast('Course complete. Nice work.'); }}, done >= c.lessons ? 'Completed' : done ? 'Next lesson' : 'Start')); }));
 }
 function pCrm() {
+  if (L()) return L().crm();
   const c = S.crm, free = S.plan === 'free', cap = free ? 100 : Infinity;
   const addC = el('form', {class:'form', style:'grid-template-columns:1fr 1fr auto;display:grid;align-items:end', onsubmit:e => { e.preventDefault(); if (c.contacts.length >= cap) { toast('The free plan holds 100 contacts. Upgrade for unlimited.'); return; } const x = Object.fromEntries(new FormData(e.target)); c.contacts.push({name:x.name, company:x.company, note:''}); save(); render(); }},
     el('label', null, 'Name', el('input', {name:'name', required:true})), el('label', null, 'Company', el('input', {name:'company'})), el('button', {class:'btn', type:'submit'}, 'Add'));

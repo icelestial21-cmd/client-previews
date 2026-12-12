@@ -15,7 +15,7 @@ if (!on) return;
 /* Project stages as stored in projects.stage (0–4) */
 const DB_STAGES = ['Kickoff', 'Design', 'Build', 'Review', 'Live'];
 const SITE_TYPE = { business:'biz', store:'shop', booking:'book', league:'biz' };
-let A, sb, D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], bank:'', staff:false };
+let A, sb, D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], uploads:[], bank:'', staff:false };
 
 const errText = e => (e && (e.message || e.error_description || e.error)) || 'Something went wrong. Try again.';
 async function safe(p, fallback) { try { const r = await p; if (r && r.error) throw r.error; return r ? r.data : fallback; } catch (e) { console.warn(e); return fallback; } }
@@ -47,7 +47,7 @@ LIVE.init = async api => {
   A.render();
 };
 
-function clearUser() { const S = A.S; S.user = null; S.project = null; S.audit = S.audit && S.audit.live ? S.audit : null; D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], bank:'', staff:false }; A.save(); }
+function clearUser() { const S = A.S; S.user = null; S.project = null; S.audit = S.audit && S.audit.live ? S.audit : null; D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], uploads:[], bank:'', staff:false }; A.S.crm = { contacts:[], deals:[], tasks:[] }; A.save(); }
 
 async function load(user) {
   const S = A.S;
@@ -62,8 +62,9 @@ async function load(user) {
     safe(sb.rpc('is_admin'), false),
     safe(sb.from('audits').select('site_url,score,findings,created_at').eq('user_id', user.id).order('created_at', { ascending:false }).limit(1), [])
   ]);
-  D = { profile, projects:projects || [], payments:payments || [], documents:documents || [], notes:notes || [], requests:requests || [], bank:(bank && bank.bank_details) || '', staff:!!staff, checklist:[] };
+  D = { profile, uploads:[], projects:projects || [], payments:payments || [], documents:documents || [], notes:notes || [], requests:requests || [], bank:(bank && bank.bank_details) || '', staff:!!staff, checklist:[] };
   const pr = D.projects[0];
+  D.uploads = await safe(sb.from('uploads').select('id,filename,size_bytes,created_at').eq('owner_id', user.id).order('created_at', { ascending:false }), []) || [];
   if (pr) D.checklist = await safe(sb.from('checklist_items').select('*').eq('project_id', pr.id).order('position'), []) || [];
   const meta = user.user_metadata || {};
   const first = (profile && profile.first_name) || meta.first_name || (profile && profile.display_name) || (user.email || '').split('@')[0];
@@ -75,10 +76,65 @@ async function load(user) {
   S.project = pr ? { name:pr.name, stage:pr.stage, live:true, site:pr.site_url, care:pr.care_plan, careJmd:pr.care_monthly_jmd, files:[], history:[], paid:!depositDue, deposit:depositDue ? Number(depositDue.amount_jmd) - Number(depositDue.amount_paid_jmd || 0) : 0 } : null;
   S.messages = D.requests.flatMap(r => [{ from:'me', text:r.subject + (r.details && r.details !== r.subject ? ` — ${r.details}` : ''), at:r.created_at }, r.status !== 'new' ? { from:'iCelestial', text:`${r.code || 'Request'}: ${r.status === 'done' ? 'done' : 'in progress'}`, at:r.created_at } : null].filter(Boolean));
   if (!S.messages.length) S.messages = [{ from:'iCelestial', text:`Welcome, ${first}. Send us a message here and the team replies within 30 minutes during business hours.`, at:new Date().toISOString() }];
+  await loadCrm(user.id);
   if (audits && audits[0]) S.audit = { url:audits[0].site_url, score:audits[0].score, findings:(audits[0].findings || []).map(f => f.txt || f.label || String(f)), live:true, at:audits[0].created_at };
-  if (!S.crm || !S.crm.contacts || !S.crm.contacts.length) S.crm = { contacts:[{ name:`${first} ${last}`.trim(), company:S.user.business, note:'You' }], deals:[], tasks:[] };
   A.save();
 }
+
+/* ---------- CRM (crm_contacts, crm_deals, crm_tasks; Free plan limits enforced in the database) ---------- */
+async function loadCrm(uid) {
+  const [contacts, deals, tasks, sub] = await Promise.all([
+    safe(sb.from('crm_contacts').select('*').eq('owner_id', uid).order('created_at'), []),
+    safe(sb.from('crm_deals').select('*').eq('owner_id', uid).order('created_at'), []),
+    safe(sb.from('crm_tasks').select('*').eq('owner_id', uid).order('created_at'), []),
+    safe(sb.from('subscriptions').select('plan,seats,status').eq('user_id', uid).maybeSingle(), null)]);
+  A.S.crm = { contacts:(contacts || []).map(c => ({ ...c, company:c.company || '' })), deals:(deals || []).map(d => ({ ...d, value:Number(d.value_jmd) })), tasks:tasks || [] };
+  if (sub && sub.status === 'active') { A.S.plan = sub.plan; A.S.seats = sub.seats; } else A.S.plan = 'free';
+}
+async function crmDo(q, ok) { const { error } = await q; if (error) { A.toast(error.message || errText(error)); return false; } await loadCrm(A.S.user.id); A.save(); A.render(); if (ok) A.toast(ok); return true; }
+LIVE.crm = () => {
+  const el = A.el, c = A.S.crm, free = A.S.plan === 'free';
+  const addC = el('form', { class:'form', style:'grid-template-columns:1fr 1fr 1fr auto;display:grid;align-items:end', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); crmDo(sb.from('crm_contacts').insert({ name:x.name.trim(), company:x.company.trim() || null, phone:x.phone.trim() || null }), 'Contact added'); } },
+    el('label', null, 'Name', el('input', { name:'name', required:true })), el('label', null, 'Company', el('input', { name:'company' })), el('label', null, 'Phone', el('input', { name:'phone', type:'tel' })), el('button', { class:'btn', type:'submit' }, 'Add'));
+  const stages = ['New', 'Talking', 'Won'];
+  const board = el('div', { class:'board-mini' }, stages.map(s => el('div', { class:'colm' }, el('h4', null, s), c.deals.filter(d => d.stage === s).map(d => el('div', { class:'cardm' }, el('div', null, d.name), d.value ? el('div', { class:'muted num', style:'font-size:12.5px' }, A.jmd(d.value)) : null,
+    s !== 'Won' ? el('button', { class:'btn ghost sm', style:'padding:2px 0', onclick:() => crmDo(sb.from('crm_deals').update({ stage:stages[stages.indexOf(s) + 1], updated_at:new Date().toISOString() }).eq('id', d.id), stages[stages.indexOf(s) + 1] === 'Won' ? 'Deal won.' : null) }, `Move to ${stages[stages.indexOf(s) + 1]}`) : null)))));
+  const addD = el('form', { class:'form', style:'grid-template-columns:1fr 1fr auto;display:grid;align-items:end;margin-top:12px', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); crmDo(sb.from('crm_deals').insert({ name:x.name.trim(), value_jmd:Number(x.value) || 0 }), 'Deal added'); } },
+    el('label', null, 'Deal', el('input', { name:'name', required:true })), el('label', null, 'Value (J$)', el('input', { name:'value', type:'number', min:'0' })), el('button', { class:'btn', type:'submit' }, 'Add'));
+  const tl = el('ul', { class:'rows' }, c.tasks.map(t => el('li', null, el('input', { type:'checkbox', checked:t.done, 'aria-label':t.title, onchange:() => crmDo(sb.from('crm_tasks').update({ done:!t.done }).eq('id', t.id)) }), el('div', { class:'t', style:t.done ? 'text-decoration:line-through;color:var(--ink-3)' : '' }, t.title))));
+  const addT = el('form', { class:'form', style:'grid-template-columns:1fr auto;display:grid;align-items:end;padding:12px 16px', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); crmDo(sb.from('crm_tasks').insert({ title:x.title.trim() })); } }, el('label', null, 'Task', el('input', { name:'title', required:true })), el('button', { class:'btn', type:'submit' }, 'Add'));
+  return el('div', { class:'grid' },
+    el('div', { class:'grid g-2' },
+      el('section', { class:'panel' }, el('header', null, el('h2', null, 'Contacts'), el('div', { class:'grow' }), el('span', { class:'muted num' }, free ? `${c.contacts.length} of 100` : String(c.contacts.length))),
+        c.contacts.length ? el('ul', { class:'rows' }, c.contacts.map(x => el('li', null, el('span', { class:'dot ac' }), el('div', null, el('div', { class:'t' }, x.name), el('div', { class:'m' }, [x.company, x.phone].filter(Boolean).join(' · '))), el('button', { class:'btn ghost sm r', 'aria-label':`Delete ${x.name}`, onclick:() => { if (confirmDel(x.name)) crmDo(sb.from('crm_contacts').delete().eq('id', x.id), 'Contact deleted'); } }, 'Delete')))) : el('div', { class:'empty' }, 'Add your first customer below.'),
+        el('div', { class:'body' }, addC)),
+      el('section', { class:'panel' }, el('header', null, el('h2', null, free ? 'Pipeline (1 on Free)' : 'Pipeline')), el('div', { class:'body' }, board, addD))),
+    el('section', { class:'panel' }, el('header', null, el('h2', null, 'Tasks')), c.tasks.length ? tl : el('div', { class:'empty' }, 'No tasks yet.'), addT),
+    el('p', { class:'muted', style:'font-size:13px;margin:0' }, 'Saved to your iCelestial account. Only you and the iCelestial team can see it.'));
+};
+let delArmed = '';
+function confirmDel(name) { if (delArmed === name) { delArmed = ''; return true; } delArmed = name; A.toast(`Tap Delete again to remove ${name}`); setTimeout(() => { delArmed = ''; }, 4000); return false; }
+
+/* ---------- WhatsApp code sign-in (edge function wa-otp) ---------- */
+LIVE.whatsapp = mode => {
+  const el = A.el, body = el('div', { class:'form' });
+  const call = async payload => { const { data, error } = await sb.functions.invoke('wa-otp', { body:payload }); if (data && (data.error || data.need_name || data.ok)) return data; let msg = 'Something went wrong. Try again.'; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} return { error:msg }; };
+  const step1 = () => { body.textContent = '';
+    const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const phone = new FormData(f).get('phone'); const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Sending…'; const r = await call({ action:'send', phone }); b.disabled = false; b.textContent = 'Send me a code'; if (r.error) { A.toast(r.error); return; } step2(r.phone || phone, false); } },
+      el('label', null, 'Your WhatsApp number', el('input', { name:'phone', type:'tel', inputmode:'tel', autocomplete:'tel', placeholder:'+1 876 555 0123', required:true })), el('button', { class:'btn primary', type:'submit', style:'min-height:48px' }, 'Send me a code'));
+    body.append(el('p', { class:'muted', style:'margin:0' }, 'We send a 6-digit code to your WhatsApp. No password needed.'), f); };
+  const step2 = (phone, needName, code) => { body.textContent = '';
+    const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(f)); const b = f.querySelector('button'); b.disabled = true;
+      const r = await call({ action:'verify', phone, code:x.code || code, first_name:x.first, last_name:x.last, business:x.business }); b.disabled = false;
+      if (r.need_name) { step2(phone, true, x.code); return; } if (r.error) { A.toast(r.error); return; }
+      const { data, error } = await sb.auth.verifyOtp({ type:'magiclink', token_hash:r.token_hash }); if (error) { A.toast(errText(error)); return; }
+      A.closeDrawer(); await load(data.user); location.hash = '#/app'; A.render(); } },
+      needName ? null : el('label', null, '6-digit code', el('input', { name:'code', inputmode:'numeric', autocomplete:'one-time-code', maxlength:'6', required:true })),
+      needName ? [el('p', { style:'margin:0' }, 'New here. Tell us who you are.'), el('div', { class:'two' }, el('label', null, 'First name', el('input', { name:'first', required:true })), el('label', null, 'Last name', el('input', { name:'last', required:true }))), el('label', null, 'Business name', el('input', { name:'business', required:true }))] : null,
+      el('button', { class:'btn primary', type:'submit', style:'min-height:48px' }, needName ? 'Create my account' : 'Verify'));
+    body.append(el('p', { class:'muted', style:'margin:0' }, `Code sent to ${phone} on WhatsApp.`), f); };
+  step1(); A.openDrawer(mode === 'login' ? 'Log in with WhatsApp' : 'Sign up with WhatsApp', body);
+};
 
 /* ---------- Auth ---------- */
 LIVE.signUp = async (x, intent) => {
@@ -147,8 +203,23 @@ LIVE.project = () => {
       items.length ? el('div', null, items.map(c => el('label', { class:'check' + (c.done ? ' done' : ''), style:'cursor:' + (c.party === 'iCelestial' || c.party === 'admin' ? 'default' : 'pointer') },
         el('input', { type:'checkbox', class:'sr', checked:c.done, disabled:!(c.party === 'client' || c.party === 'both'), onchange:async e => { const { error } = await sb.from('checklist_items').update({ done:e.target.checked }).eq('id', c.id); if (error) { A.toast(errText(error)); e.target.checked = !e.target.checked; return; } c.done = e.target.checked; A.render(); } }),
         el('i', null, c.done ? '✓' : ''), el('span', { class:'t' }, c.title, c.party === 'client' || c.party === 'both' ? el('span', { class:'tag' }, 'you') : null)))) : el('div', { class:'empty' }, 'The team adds your checklist when the project starts.')),
-    el('section', { class:'panel' }, el('header', null, el('h2', null, 'Send files')), el('div', { class:'body muted' }, 'Upload in the current portal for now, or send them on WhatsApp to +1 876 487 6913. Uploads move here before launch.')));
+    el('section', { class:'panel' }, el('header', null, el('h2', null, 'Files'), el('div', { class:'grow' }), el('label', { class:'btn sm' }, 'Upload', el('input', { type:'file', class:'sr', multiple:true, onchange:e => upload([...e.target.files]) }))),
+      D.uploads.length ? el('ul', { class:'rows' }, D.uploads.map(u => el('li', null, el('span', { class:'dot ac' }), el('div', null, el('div', { class:'t' }, u.filename), el('div', { class:'m' }, `${Math.max(1, Math.round((u.size_bytes || 0) / 1024))} KB · ${A.ago(u.created_at)}`))))) : el('div', { class:'empty' }, 'Logo, photos and page text go here. The team is notified when you upload.')));
 };
+async function upload(files) {
+  const S = A.S, pr = D.projects[0];
+  for (const f of files) {
+    if (f.size > 25 * 1024 * 1024) { A.toast(`${f.name} is over 25 MB. Send it on WhatsApp instead.`); continue; }
+    A.toast(`Uploading ${f.name}…`);
+    const path = `${S.user.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_')}`;
+    const { error } = await sb.storage.from('client-uploads').upload(path, f, { contentType:f.type || 'application/octet-stream' });
+    if (error) { A.toast(errText(error)); continue; }
+    const { error: e2 } = await sb.from('uploads').insert({ owner_id:S.user.id, project_id:pr ? pr.id : null, path, filename:f.name.slice(0, 200), size_bytes:f.size });
+    if (e2) { A.toast(errText(e2)); continue; }
+  }
+  D.uploads = await safe(sb.from('uploads').select('id,filename,size_bytes,created_at').eq('owner_id', S.user.id).order('created_at', { ascending:false }), []) || [];
+  A.toast('Uploaded. The team can see your files.'); A.render();
+}
 LIVE.billing = () => {
   const el = A.el;
   const rows = D.payments.map(x => el('tr', null, el('td', null, x.title, x.period ? el('div', { class:'muted', style:'font-size:12.5px' }, x.period) : null), el('td', null, ({ due:'Due', overdue:'Overdue', paid:'Paid', void:'Void' })[x.status] || x.status, x.due_date && x.status !== 'paid' ? el('div', { class:'muted', style:'font-size:12.5px' }, `by ${x.due_date}`) : null), el('td', { class:'n' }, money(x.amount_jmd)), el('td', null, x.status === 'due' || x.status === 'overdue' ? el('button', { class:'btn sm primary', onclick:() => LIVE.deposit(x) }, 'Pay') : null)));
