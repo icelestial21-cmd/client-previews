@@ -13,7 +13,7 @@ const LIVE = window.ICEL_LIVE = { on };
 if (!on) return;
 
 /* Project stages as stored in projects.stage (0–4) */
-const DB_STAGES = ['Kickoff', 'Design', 'Build', 'Review', 'Live'];
+const DB_STAGES = ['Brief', 'Design', 'Build', 'Review', 'Live'];
 const SITE_TYPE = { business:'biz', store:'shop', booking:'book', league:'biz' };
 let A, sb, D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], uploads:[], bank:'', staff:false };
 
