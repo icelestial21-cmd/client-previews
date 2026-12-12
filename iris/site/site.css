@@ -1,0 +1,74 @@
+/* iCelestial content pages (About, Contact, FAQs, Terms, Privacy). Crimson/Pearl brand on top of app.css tokens + journey.css nav/footer. */
+.page-hero{background:#161616;color:#F2F1ED;padding:64px 0 56px;position:relative;overflow:hidden}
+.page-hero::after{content:"";position:absolute;right:-60px;top:40px;width:260px;height:260px;border:1.5px solid #B38F6F;border-radius:4px;opacity:.55}
+.page-hero::before{content:"";position:absolute;right:40px;bottom:-40px;width:120px;height:120px;background:#710014}
+.page-hero .wrap{position:relative;z-index:1}
+.page-hero .kicker{color:#B38F6F;font-weight:600;font-size:14px;margin:0 0 12px}
+.page-hero h1{font-size:clamp(40px,6vw,68px);line-height:1.03;margin:0;color:#F2F1ED;max-width:16ch}
+.page-hero p{color:#D9D5CC;font-size:18px;max-width:56ch;margin:16px 0 0}
+.page-hero .opts{margin-top:24px}
+.page-hero .btn.ghost{color:#F2F1ED;border-color:rgba(242,241,237,.35)}
+.content{padding:56px 0 72px}
+.content .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
+.prose{max-width:72ch;color:var(--ink-2);font-size:16.5px;line-height:1.7}
+.prose h2{color:var(--ink);font-size:clamp(26px,3vw,34px);margin:40px 0 10px;scroll-margin-top:96px}
+.prose h2:first-child{margin-top:0}
+.prose p{margin:0 0 14px}
+.prose a{color:var(--act);font-weight:600}
+.draft-note{background:var(--s2);border-left:4px solid #B38F6F;border-radius:8px;padding:12px 16px;color:var(--ink-2);font-size:14.5px;margin:0 0 28px}
+.legal-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;align-items:start}
+.toc{position:sticky;top:96px;background:var(--s1);border:1px solid var(--hair);border-radius:14px;padding:16px 18px}
+.toc b{display:block;font-size:13px;color:var(--ink-3);margin-bottom:8px}
+.toc ol{margin:0;padding-left:20px;font-size:14px;line-height:1.9}
+.toc a{color:var(--ink-2);text-decoration:none}
+.toc a:hover{color:var(--act)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--s1);border:1px solid var(--hair);border-radius:14px;padding:22px}
+.card .step{color:#710014;font-weight:700;font-size:13px}
+.card h3{font-size:24px;margin:6px 0 8px;color:var(--ink)}
+.card p{margin:0 0 10px;color:var(--ink-2)}
+.card a{color:var(--act);font-weight:600}
+.section-title{font-size:clamp(30px,3.6vw,42px);margin:0 0 16px}
+.contact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.contact-grid .card b.big{display:block;font-family:var(--font-display);font-size:26px;font-weight:500;color:var(--ink);margin:4px 0 6px}
+.contact-grid .label{font-size:13px;color:var(--ink-3);font-weight:600}
+.msg-form{max-width:640px}
+.msg-form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.msg-form label{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--ink)}
+.msg-form input,.msg-form textarea{font:inherit;font-weight:400;padding:12px 14px;border-radius:10px;border:1px solid var(--hair-2);background:var(--s1);color:var(--ink);min-height:48px}
+.msg-form textarea{min-height:140px;resize:vertical}
+.msg-form .opts{margin-top:14px}
+.msg-status{margin-top:12px;font-weight:600}
+/* FAQs */
+.faq-tools{display:grid;gap:14px;margin-bottom:22px}
+.faq-search{display:flex;gap:10px}
+.faq-search input{flex:1;font:inherit;font-size:17px;padding:14px 16px;border-radius:12px;border:1px solid var(--hair-2);background:var(--s1);color:var(--ink);min-height:52px}
+.faq-cats{display:flex;flex-wrap:wrap;gap:8px}
+.faq-cats button{border:1px solid var(--hair-2);background:var(--s1);border-radius:999px;padding:9px 14px;font:inherit;font-weight:500;color:var(--ink);min-height:44px;cursor:pointer}
+.faq-cats button[aria-pressed="true"]{background:#710014;border-color:#710014;color:#F2F1ED}
+.faq-count{color:var(--ink-3);font-size:14px}
+.faq-list{display:grid;gap:10px;max-width:880px}
+.faq-item{background:var(--s1);border:1px solid var(--hair);border-radius:12px}
+.faq-item summary{cursor:pointer;list-style:none;padding:16px 48px 16px 18px;font-weight:600;font-size:16.5px;color:var(--ink);position:relative;min-height:44px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";position:absolute;right:18px;top:12px;font-size:24px;color:#710014;font-weight:400}
+.faq-item[open] summary::after{content:"–"}
+.faq-item .a{padding:0 18px 18px;color:var(--ink-2);line-height:1.7}
+.faq-item .cat{display:inline-block;font-size:12px;color:var(--ink-3);margin-top:8px}
+.faq-empty{background:var(--s2);border-radius:12px;padding:20px;max-width:880px}
+.cta-band{background:#161616;color:#F2F1ED;padding:56px 0;text-align:center}
+.cta-band h2{color:#F2F1ED;font-size:clamp(30px,4vw,44px);margin:0 0 8px}
+.cta-band p{color:#D9D5CC;margin:0 0 20px}
+.cta-band .opts{justify-content:center}
+.cta-band .btn.ghost{color:#F2F1ED;border-color:rgba(242,241,237,.35)}
+@media (max-width:900px){.legal-grid{grid-template-columns:minmax(0,1fr)}.toc{position:static}.contact-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.msg-form .row{grid-template-columns:minmax(0,1fr)}.page-hero::after{width:160px;height:160px;right:-70px}.page-hero::before{width:70px;height:70px}}
+@media (max-width:560px){.site-foot .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.site-foot .cols>div:first-child{grid-column:1/-1}.site-foot a{overflow-wrap:anywhere}}
+.toc ol{list-style:none;padding-left:0}
+.faq-item .cat{display:block;margin-top:10px}
+@media (max-width:700px){
+  .page-hero::after,.page-hero::before{display:none}
+  .page-hero{border-bottom:6px solid #710014;padding:44px 0 40px}
+  .faq-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;margin-right:-24px;padding-right:24px}
+  .faq-cats button{white-space:nowrap;flex:none}
+}

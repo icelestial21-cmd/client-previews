@@ -124,7 +124,7 @@ function siteFooter() {
       el('div', null, el('a', {class:'wordmark', href:'#/', style:'margin-bottom:10px'}, logo(30), el('b', null, 'iCelestial')), el('div', null, 'Innovate. Build. Elevate.'), el('div', {style:'margin-top:8px'}, 'Mon–Fri 9am–5pm, Sat 10am–3pm (Jamaica)')),
       el('div', null, el('h4', null, 'Start'), el('a', {href:'#/start/build'}, 'Build your website'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing'}, 'Pricing')),
       el('div', null, el('h4', null, 'Account'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
-      el('div', null, el('h4', null, 'Company'), el('a', {href:'#/'}, 'About'), el('a', {href:'#/'}, 'FAQs'), el('a', {href:'#/'}, 'Privacy'), el('a', {href:'#/'}, 'Terms'))),
+      el('div', null, el('h4', null, 'Company'), el('a', {href:'/about'}, 'About'), el('a', {href:'/contact'}, 'Contact'), el('a', {href:'/faqs'}, 'FAQs'), el('a', {href:'/privacy'}, 'Privacy'), el('a', {href:'/terms'}, 'Terms'))),
       el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, 'Prototype for testing'))))];
 }
 function vPricing() {
