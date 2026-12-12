@@ -34,19 +34,28 @@ LIVE.init = async api => {
   sb.auth.onAuthStateChange(async (ev, s) => {
     if (ev === 'PASSWORD_RECOVERY') { setPasswordDrawer('Choose a new password'); }
     if (ev === 'SIGNED_OUT') { clearUser(); A.render(); }
-    if (ev === 'SIGNED_IN' && s && !(A.S.user && A.S.user.id === s.user.id)) { await load(s.user); if (!location.hash.startsWith('#/app') && !location.hash.startsWith('#/admin')) location.hash = '#/app'; else A.render(); }
+    if (ev === 'SIGNED_IN' && s && !(A.S.user && A.S.user.id === s.user.id)) { await load(s.user); if (D.staff && !location.hash.startsWith('#/admin')) go(); else if (!location.hash.startsWith('#/app') && !location.hash.startsWith('#/admin')) { location.hash = '#/app'; } else A.render(); }
   });
   if (session) await load(session.user); else clearUser();
   if (fromLink) {
     const invited = /type=invite/.test(location.hash);
-    history.replaceState(null, '', '/' + '#/app');
+    history.replaceState(null, '', '/' + (D.staff ? (landing() || '#/admin/ceo') : '#/app'));
     if (invited) setPasswordDrawer('Welcome to iCelestial. Set a password for next time');
-  } else if (p === '/login' || p === '/portal') { history.replaceState(null, '', '/' + (session ? '#/app' : '#/login')); }
-  else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/admin' : '#/login')); }
+  } else if (p === '/login' || p === '/portal') { history.replaceState(null, '', '/' + (session ? (D.staff ? '#/admin/ceo' : '#/app') : '#/login')); }
+  else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/admin/ceo' : '#/login')); }
   else if (p === '/pricing') { history.replaceState(null, '', '/#/pricing'); }
   A.render();
 };
 
+/* After sign-in: staff land on the CEO dashboard (or the page they were sent from), clients on their space. */
+let leaving = false;
+function landing() { if (leaving) return null; let next = null; try { next = sessionStorage.getItem('icel-next'); sessionStorage.removeItem('icel-next'); sessionStorage.removeItem('icel-want-admin'); } catch (e) {}
+  if (!D.staff) return '#/app';
+  if (next && next.startsWith('/') && !next.startsWith('//')) { leaving = true; location.href = next; return null; }
+  return '#/admin/ceo'; }
+function go() { const h = landing(); if (h && !leaving) { location.hash = h; A.render(); } }
+LIVE.staff = () => !!D.staff;
+LIVE.home = go;
 function clearUser() { const S = A.S; S.user = null; S.project = null; S.audit = S.audit && S.audit.live ? S.audit : null; D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], uploads:[], bank:'', staff:false }; A.S.crm = { contacts:[], deals:[], tasks:[] }; A.save(); }
 
 async function load(user) {
@@ -128,7 +137,7 @@ LIVE.whatsapp = mode => {
       const r = await call({ action:'verify', phone, code:x.code || code, first_name:x.first, last_name:x.last, business:x.business }); b.disabled = false;
       if (r.need_name) { step2(phone, true, x.code); return; } if (r.error) { A.toast(r.error); return; }
       const { data, error } = await sb.auth.verifyOtp({ type:'magiclink', token_hash:r.token_hash }); if (error) { A.toast(errText(error)); return; }
-      A.closeDrawer(); await load(data.user); location.hash = '#/app'; A.render(); } },
+      A.closeDrawer(); await load(data.user); go(); } },
       needName ? null : el('label', null, '6-digit code', el('input', { name:'code', inputmode:'numeric', autocomplete:'one-time-code', maxlength:'6', required:true })),
       needName ? [el('p', { style:'margin:0' }, 'New here. Tell us who you are.'), el('div', { class:'two' }, el('label', null, 'First name', el('input', { name:'first', required:true })), el('label', null, 'Last name', el('input', { name:'last', required:true }))), el('label', null, 'Business name', el('input', { name:'business', required:true }))] : null,
       el('button', { class:'btn primary', type:'submit', style:'min-height:48px' }, needName ? 'Create my account' : 'Verify'));
@@ -149,8 +158,7 @@ LIVE.signUp = async (x, intent) => {
 LIVE.login = async (email, pw) => {
   const { data, error } = await sb.auth.signInWithPassword({ email:String(email).trim(), password:pw });
   if (error) { A.toast(error.message === 'Invalid login credentials' ? 'That email and password do not match.' : errText(error)); return; }
-  await load(data.user); let want = false; try { want = sessionStorage.getItem('icel-want-admin') === '1'; sessionStorage.removeItem('icel-want-admin'); } catch (e) {}
-  location.hash = D.staff && want ? '#/admin' : '#/app';
+  await load(data.user); go();
 };
 LIVE.google = async () => {
   const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:location.origin + '/#/app' } });
@@ -258,6 +266,7 @@ LIVE.subscribe = async (p, seats) => { await request(`Upgrade interest: ${p.name
 LIVE.admin = () => {
   const el = A.el;
   if (!A.S.user) { setTimeout(() => { location.hash = '#/login'; }, 0); return el('div'); }
+  if (D.staff && location.hash.startsWith('#/admin/ceo')) return ceoShell();
   if (!D.staff) return el('div', null, A.siteNav(), el('div', { class:'auth' }, el('h1', null, 'Staff only'), el('p', null, 'This area is for the iCelestial team.'), el('a', { class:'btn primary', href:'#/app' }, 'Go to my space')));
   const box = el('div', { class:'grid' }, el('div', { class:'empty' }, 'Loading…'));
   (async () => {
@@ -277,9 +286,18 @@ LIVE.admin = () => {
   })();
   return el('div', { class:'app admin' },
     el('aside', { class:'side' }, el('div', { class:'brand' }, A.logo(30), el('div', null, el('b', null, 'IRIS'), el('span', null, 'iCelestial staff'))),
-      el('nav', { class:'nav' }, el('a', { href:'#/admin', 'aria-current':'page' }, 'Today'), el('a', { href:'/iris/', target:'_blank', rel:'noopener' }, 'IRIS CRM'), el('a', { href:'#/app' }, 'My space'))),
+      el('nav', { class:'nav' }, el('a', { href:'#/admin', 'aria-current':'page' }, 'Today'), el('a', { href:'#/admin/ceo' }, 'CEO dashboard'), el('a', { href:'/iris/', target:'_blank', rel:'noopener' }, 'IRIS CRM'), el('a', { href:'#/app' }, 'My space'))),
     el('div', { class:'main' }, el('header', { class:'top' }, el('div', null, el('h1', null, 'Staff'), el('div', { class:'sub' }, 'Live from the iCelestial Portal'))), el('main', { class:'view' }, box)));
 };
+function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.querySelector(`[data-asset="${src}"]`)) return ok(); const t = css ? Object.assign(document.createElement('link'), { rel:'stylesheet', href:src }) : Object.assign(document.createElement('script'), { src }); t.dataset.asset = src; t.onload = ok; t.onerror = bad; document.head.append(t); }); }
+function ceoShell() {
+  const el = A.el, box = el('div', null, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
+  Promise.all([loadAsset('/ceo.css', true), loadAsset('/ceo.js')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  return el('div', { class:'app admin' },
+    el('aside', { class:'side' }, el('div', { class:'brand' }, A.logo(30), el('div', null, el('b', null, 'IRIS'), el('span', null, 'iCelestial staff'))),
+      el('nav', { class:'nav' }, el('a', { href:'#/admin' }, 'Today'), el('a', { href:'#/admin/ceo', 'aria-current':'page' }, 'CEO dashboard'), el('a', { href:'/iris/#ceo' }, 'IRIS CRM'), el('a', { href:'#/app' }, 'My space'))),
+    el('div', { class:'main' }, el('header', { class:'top' }, el('div', null, el('h1', null, 'CEO dashboard'), el('div', { class:'sub' }, 'Six months of work, the numbers and the rolling business plan'))), el('main', { class:'view' }, box)));
+}
 function inviteForm() {
   const el = A.el;
   const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(f)); const b = f.querySelector('button'); b.disabled = true;

@@ -88,7 +88,7 @@ function siteNav() {
   return el('nav', {class:'site-nav', 'aria-label':'iCelestial'}, el('div', {class:'wrap'},
     el('a', {class:'wordmark', href:'#/'}, logo(34), el('b', null, 'iCelestial')),
     el('div', {class:'links'}, el('a', {href:'#/start/build'}, 'Build'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing', 'aria-current':location.hash === '#/pricing' ? 'page' : null}, 'Pricing'),
-      S.user ? el('a', {class:'btn primary', href:'#/app'}, 'My space') : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
+      S.user ? (L() && L().staff && L().staff() ? [el('a', {class:'btn ghost', href:'#/app'}, 'My space'), el('a', {class:'btn primary', href:'#/admin/ceo'}, 'CEO dashboard')] : el('a', {class:'btn primary', href:'#/app'}, 'My space')) : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
 }
 function heroVisual() {
   return el('div', {class:'stage-vis', 'aria-hidden':'true'},
@@ -259,6 +259,7 @@ function createAccount(u, intent, source) {
   save(); location.hash = '#/app'; toast('Account created. Welcome to your space.');
 }
 function vLogin() {
+  if (S.user && L()) { setTimeout(() => L().home(), 0); return el('div'); }
   return el('div', null, siteNav(), el('div', {class:'auth'}, el('h1', null, 'Log in'),
     el('button', {class:'btn oauth', type:'button', onclick:() => whatsappFlow('login')}, 'Log in with a WhatsApp code'),
     el('button', {class:'btn oauth', type:'button', onclick:() => { if (L()) return L().google(); if (S.user) location.hash = '#/app'; else toast('No account on this device yet.'); }}, 'Continue with Google'),
@@ -304,6 +305,7 @@ let upsellTimer = null;
 function portal(sub) {
   if (!S.user) { location.hash = '#/'; return el('div'); }
   const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
+  if (L() && L().staff && L().staff()) nav.prepend(el('div', {class:'nav-group'}, 'iCelestial'), el('a', {href:'#/admin/ceo'}, 'CEO dashboard'), el('a', {href:'#/admin'}, 'Staff view'));
   const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
   const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps};
   const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps'};

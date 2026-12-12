@@ -15,6 +15,7 @@ const ICON = {
   clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c1.8.7 3 2.3 3.5 5.2"/>',
   billing:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   tasks:'<path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 20h16"/>',
+  ceo:'<path d="M4 20h16M7 16V10M12 16V5M17 16v-4"/>',
   plan:'<path d="M4 20V4M4 6h11l-2 3 2 3H4"/>',
   log:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
@@ -22,6 +23,7 @@ const ICON = {
 };
 const ROUTES = [
   {id:'today', label:'Today', sub:'What IRIS needs from you'},
+  {id:'ceo', label:'CEO dashboard', sub:'Six months of work, the numbers and the rolling plan'},
   {id:'inbox', label:'Inbox', sub:'New work, triaged by IRIS'},
   {id:'pipeline', label:'Pipeline', sub:'Deals by stage'},
   {id:'clients', label:'Clients', sub:'Accounts, contacts and care plans'},
@@ -709,12 +711,24 @@ function openMore() {
   const sd = el('label', {class:'sd', style:'margin-top:16px'}, el('span', {class:'switch'}, el('input', {type:'checkbox', checked:!!W.standDown, onchange:e => setStandDown(e.target.checked)}), el('span', {class:'slider'})), 'Stand down');
   openDrawer('More', el('div', null, l, sd, el('p', null, el('a', {class:'btn', href:'https://wa.me/18764876913?text=IRIS%20feedback%3A%20', target:'_blank', rel:'noopener'}, 'Feedback on WhatsApp'))));
 }
+/* CEO dashboard: live data from the iCelestial Portal (staff only); shares the icelestial.com sign-in */
+function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.querySelector(`[data-asset="${src}"]`)) return ok(); const t = css ? Object.assign(document.createElement('link'), { rel:'stylesheet', href:src }) : Object.assign(document.createElement('script'), { src }); t.dataset.asset = src; t.onload = ok; t.onerror = bad; document.head.append(t); }); }
+let ceoSb = null;
+function vCeo() {
+  const box = el('div', null, el('div', {class:'ceo-empty'}, 'Loading the CEO dashboard…'));
+  view().append(box);
+  if (!/(^|\.)icelestial\.com$/.test(location.hostname) && !/[?&]live=1/.test(location.search)) { box.textContent = ''; box.append(el('div', {class:'ceo-empty'}, 'The CEO dashboard reads live company data, so it opens at icelestial.com/iris. ', el('a', {href:'https://icelestial.com/iris/#ceo'}, 'Open it there'))); return; }
+  Promise.all([loadAsset('/vendor/supabase.js'), loadAsset('/ceo.css', true), loadAsset('/ceo.js')]).then(() => {
+    ceoSb = ceoSb || window.supabase.createClient('https://fiozgamkvcwtumanaqnh.supabase.co', 'sb_publishable_pp4hqLS7tIuA_lS20brv2g_AVaTTAZo', { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
+    box.textContent = ''; window.ICEL_CEO.mount(box, ceoSb);
+  }).catch(() => { box.textContent = 'Could not load the dashboard. Check your connection and refresh.'; });
+}
 function render() {
   renderChrome();
   const r = route(), meta = ROUTES.find(x => x.id === r);
   $('title').textContent = meta.label; $('subtitle').textContent = meta.sub;
   view().textContent = '';
-  ({today:vToday, inbox:vInbox, pipeline:vPipeline, clients:vClients, billing:vBilling, tasks:vTasks, plan:vPlan, log:vLog, settings:vSettings})[r]();
+  ({today:vToday, ceo:vCeo, inbox:vInbox, pipeline:vPipeline, clients:vClients, billing:vBilling, tasks:vTasks, plan:vPlan, log:vLog, settings:vSettings})[r]();
 }
 function setStandDown(on) { W.standDown = on; log('IRIS', 'Owner decided', on ? 'IRIS, stand down: act-tier actions paused' : 'IRIS, resume: act-tier actions restored', 'L0'); save(); render(); }
 
