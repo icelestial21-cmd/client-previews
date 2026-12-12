@@ -41,7 +41,7 @@ LIVE.init = async api => {
     const invited = /type=invite/.test(location.hash);
     history.replaceState(null, '', '/' + (D.staff ? (landing() || '#/admin/ceo') : '#/app'));
     if (invited) setPasswordDrawer('Welcome to iCelestial. Set a password for next time');
-  } else if (p === '/login' || p === '/portal') { history.replaceState(null, '', '/' + (session ? (D.staff ? '#/admin/ceo' : '#/app') : '#/login')); }
+  } else if (p === '/login' || p === '/portal' || p === '/dashboard') { history.replaceState(null, '', '/' + (session ? (D.staff ? '#/admin/ceo' : '#/app') : '#/login')); }
   else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/admin/ceo' : '#/login')); }
   else if (p === '/pricing') { history.replaceState(null, '', '/#/pricing'); }
   A.render();
