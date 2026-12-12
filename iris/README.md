@@ -5,6 +5,9 @@ IRIS is iCelestial's AI Chief of Staff, rebuilt as a CRM you can install as an a
 **Open / install:** https://icelestial21-cmd.github.io/client-previews/iris/
 On iPhone: Share → Add to Home Screen. On Android or desktop Chrome: Install IRIS (sidebar or Settings).
 
+## Journey prototype
+Website → free account → client space and free CRM → upgrade, plus the iCelestial admin view: https://icelestial21-cmd.github.io/client-previews/iris/journey/ (sample data; nothing is sent or charged).
+
 ## Screens
 | Screen | What it does |
 |---|---|
