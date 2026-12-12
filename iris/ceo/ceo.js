@@ -50,9 +50,12 @@ function hbars(rows, opt = {}) {
 const panel = (title, sub, ...body) => el('section', { class: 'panel ceo-panel' }, el('header', null, el('div', null, el('h2', null, title), sub ? el('div', { class: 'ceo-sub' }, sub) : null)), el('div', { class: 'body' }, body));
 
 /* ---------- Mount ---------- */
-function mount(root, sb) {
-  const st = { tab: 'overview', data: null, plan: null, editing: false, filter: { area: 'all', q: '' } };
+function mount(root, sb, opts) {
+  opts = opts || {}; const extra = opts.extra || [];
+  const st = { tab: opts.tab || 'overview', data: null, plan: null, editing: false, filter: { area: 'all', q: '' } };
   const toast = m => { const t = document.getElementById('toast'); if (t) { t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); } };
+  const nice = e => { const c = e && e.code; if (c === '23514' || c === '23502') return 'Fill in every field marked as needed, then try again.'; if (c === '42501') return 'Your sign-in has expired. Sign in again, then retry.'; return (e && e.message) || 'Something went wrong. Try again.'; };
+  const pop = (title, body) => window.ICEL_MODAL ? window.ICEL_MODAL(title, body) : (root.prepend(body), () => body.remove());
   async function load() {
     const since = lastMonths(6)[0] + '-01';
     const q = (p) => p.then(r => { if (r.error) throw r.error; return r.data; });
@@ -91,9 +94,9 @@ function mount(root, sb) {
   }
   function render() {
     root.textContent = '';
-    const tabs = [['overview', 'Overview'], ['work', 'Work log'], ['pipeline', 'Pipeline'], ['plan', 'Business plan']];
+    const tabs = [['overview', 'Overview'], ['work', 'Work log'], ...extra.map(x => [x.id, x.label]), ['pipeline', 'Pipeline'], ['plan', 'Business plan']];
     root.append(el('div', { class: 'ceo-tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { st.tab = k; st.editing = false; render(); } }, l)), el('span', { class: 'ceo-who' }, st.email)));
-    root.append(({ overview, work: workLog, pipeline, plan: planView })[st.tab]());
+    const ex = extra.find(x => x.id === st.tab); root.append(ex ? ex.render() : (({ overview, work: workLog, pipeline, plan: planView })[st.tab] || overview)());
   }
 
   /* Overview */
@@ -131,40 +134,45 @@ function mount(root, sb) {
   function workLog() {
     const D = st.data, f = st.filter;
     const rows = D.work.filter(w => (f.area === 'all' || w.area === f.area) && (!f.q || (w.client + ' ' + w.title).toLowerCase().includes(f.q.toLowerCase())));
-    const add = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target));
+    const logForm = () => { let close = null; const f = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target));
+      if (!x.client.trim() || !x.title.trim()) return toast('Add the client and what happened.');
+      const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
       const { error } = await sb.from('ceo_work_log').insert({ occurred_on: x.date, client: x.client.trim(), area: x.area, title: x.title.trim(), status: x.status, value_jmd: x.value ? Number(x.value) : null, source: 'manual' });
-      if (error) return toast(error.message); toast('Logged'); await load(); render(); } },
+      b.disabled = false; if (error) return toast(nice(error)); if (close) close(); toast('Logged'); await load(); render(); } },
       el('label', null, 'Date', el('input', { name: 'date', type: 'date', value: today(), required: true })), el('label', null, 'Client', el('input', { name: 'client', required: true, list: 'ceo-clients' })),
       el('label', { class: 'wide' }, 'What happened', el('input', { name: 'title', required: true })),
       el('label', null, 'Area', el('select', { name: 'area' }, AREAS.map(a => el('option', null, a)))), el('label', null, 'Status', el('select', { name: 'status' }, STATUSES.map(a => el('option', null, a)))),
       el('label', null, 'Value (J$)', el('input', { name: 'value', type: 'number', min: '0' })), el('button', { class: 'btn primary', type: 'submit' }, 'Add to log'),
       el('datalist', { id: 'ceo-clients' }, [...new Set(D.work.map(w => w.client))].map(c => el('option', { value: c }))));
+      close = pop('Log work', f); };
     const tools = el('div', { class: 'ceo-tools' }, el('input', { type: 'search', placeholder: 'Search client or work', value: f.q, oninput: e => { f.q = e.target.value; const pos = e.target.selectionStart; render(); const i = root.querySelector('.ceo-tools input'); i.focus(); i.setSelectionRange(pos, pos); } }),
       el('div', { class: 'ceo-chips' }, ['all', ...AREAS].map(a => el('button', { type: 'button', 'aria-pressed': String(f.area === a), onclick: () => { f.area = a; render(); } }, a === 'all' ? 'All' : a))));
     const table = el('div', { class: 'tbl-wrap' }, el('table', null, el('thead', null, el('tr', null, ['Date', 'Client', 'Work', 'Area', 'Status', 'Value', ''].map((h, i) => el('th', { class: i === 5 ? 'n' : null }, h)))),
       el('tbody', null, rows.map(w => el('tr', null, el('td', { class: 'num' }, w.occurred_on), el('td', null, w.client), el('td', null, w.title), el('td', null, w.area), el('td', null, w.status), el('td', { class: 'n' }, w.value_jmd ? jmd(w.value_jmd) : '—'),
-        el('td', null, el('button', { class: 'btn ghost sm', 'aria-label': 'Delete ' + w.title, onclick: async () => { if (!confirm2(w.id)) return; const { error } = await sb.from('ceo_work_log').delete().eq('id', w.id); if (error) return toast(error.message); await load(); render(); } }, 'Delete')))))));
-    return el('div', { class: 'grid' }, panel('Log work', 'Everything you or the team finished, sent or won', add), panel(`Work log (${rows.length})`, 'June 2026 onwards, from the portal, the HQ ledger, Drive and our chats', tools, table));
+        el('td', null, el('button', { class: 'btn ghost sm', 'aria-label': 'Delete ' + w.title, onclick: async () => { if (!confirm2(w.id)) return; const { error } = await sb.from('ceo_work_log').delete().eq('id', w.id); if (error) return toast(nice(error)); await load(); render(); } }, 'Delete')))))));
+    return el('div', { class: 'grid' }, panel(`Work log (${rows.length})`, 'June 2026 onwards, from the portal, the HQ ledger, Drive and our chats', el('div', { class: 'ceo-bar' }, el('button', { class: 'btn primary', type: 'button', onclick: logForm }, 'Log work')), tools, table));
   }
   let armed = null; function confirm2(id) { if (armed === id) { armed = null; return true; } armed = id; toast('Press Delete again to remove it'); setTimeout(() => { if (armed === id) armed = null; }, 4000); return false; }
 
   /* Pipeline */
   function pipeline() {
     const D = st.data;
-    const upd = async (id, patch) => { const { error } = await sb.from('ceo_pipeline').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id); if (error) return toast(error.message); await load(); render(); toast('Saved'); };
+    const upd = async (id, patch) => { const { error } = await sb.from('ceo_pipeline').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id); if (error) return toast(nice(error)); await load(); render(); toast('Saved'); };
     const table = el('div', { class: 'tbl-wrap' }, el('table', null, el('thead', null, el('tr', null, ['Client', 'Project', 'Stage', 'Value', 'Deposit', 'Paid', 'Close by', 'Next step'].map((h, i) => el('th', { class: [3, 4, 5].includes(i) ? 'n' : null }, h)))),
       el('tbody', null, D.pipe.map(p => el('tr', null, el('td', null, p.client), el('td', null, p.project, p.notes ? el('div', { class: 'ceo-sub' }, p.notes) : null),
         el('td', null, el('select', { 'aria-label': 'Stage for ' + p.client, onchange: e => upd(p.id, { stage: e.target.value }) }, STAGES.map(sg => el('option', { selected: sg === p.stage }, sg)))),
         el('td', { class: 'n' }, p.value_jmd ? jmd(p.value_jmd) : '—'), el('td', { class: 'n' }, p.deposit_jmd ? jmd(p.deposit_jmd) : '—'),
         el('td', { class: 'n' }, el('input', { type: 'number', min: '0', value: p.paid_jmd || 0, class: 'ceo-num', 'aria-label': 'Paid by ' + p.client, onchange: e => upd(p.id, { paid_jmd: Number(e.target.value) || 0 }) })),
         el('td', { class: 'num' }, p.expected_close || '—'), el('td', null, p.next_step || '—'))))));
-    const add = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target));
+    const dealForm = () => { let close = null; const f = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target));
+      if (!x.client.trim() || !x.project.trim()) return toast('Add the client and the project.');
       const { error } = await sb.from('ceo_pipeline').insert({ client: x.client.trim(), project: x.project.trim(), value_jmd: x.value ? Number(x.value) : null, stage: x.stage, deposit_jmd: x.value ? Math.round(Number(x.value) / 2) : null, expected_close: x.close || null, next_step: x.next || null });
-      if (error) return toast(error.message); toast('Deal added'); await load(); render(); } },
+      if (error) return toast(nice(error)); if (close) close(); toast('Deal added'); await load(); render(); } },
       el('label', null, 'Client', el('input', { name: 'client', required: true })), el('label', { class: 'wide' }, 'Project', el('input', { name: 'project', required: true })),
       el('label', null, 'Value (J$)', el('input', { name: 'value', type: 'number', min: '0' })), el('label', null, 'Stage', el('select', { name: 'stage' }, STAGES.map(sg => el('option', null, sg)))),
       el('label', null, 'Close by', el('input', { name: 'close', type: 'date' })), el('label', { class: 'wide' }, 'Next step', el('input', { name: 'next' })), el('button', { class: 'btn primary', type: 'submit' }, 'Add deal'));
-    return el('div', { class: 'grid' }, panel(`Pipeline (${D.pipe.length})`, 'Imported from the HQ ledger on 12 Dec 2026; change stages and payments here', table), panel('Add a deal', null, add));
+      close = pop('Add a deal', f); };
+    return el('div', { class: 'grid' }, panel(`Pipeline (${D.pipe.length})`, 'Imported from the HQ ledger on 12 Dec 2026; change stages and payments here', el('div', { class: 'ceo-bar' }, el('button', { class: 'btn primary', type: 'button', onclick: dealForm }, 'Add a deal')), table));
   }
 
   /* Business plan */

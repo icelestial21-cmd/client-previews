@@ -79,6 +79,19 @@ const myLead = () => S.leads.find(l => l.you);
 
 /* Drawer */
 function openDrawer(title, body) { $('drawer-title').textContent = title; const b = $('drawer-body'); b.textContent = ''; b.append(body); $('drawer').classList.add('open'); $('scrim').classList.add('open'); setTimeout(() => { const f = b.querySelector('input,button,select'); if (f) f.focus(); }, 60); }
+/* Pop-up dialog: used for tasks, work log entries, deals and team members. Esc or the backdrop closes it. */
+function modal(title, body, opts) {
+  const prev = document.activeElement;
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+  const box = el('div', {class:'modal-box' + (opts && opts.wide ? ' wide' : ''), role:'dialog', 'aria-modal':'true', 'aria-label':title},
+    el('header', null, el('h2', null, title), el('button', {class:'btn ghost sm', type:'button', 'aria-label':'Close', onclick:() => close()}, '✕')), el('div', {class:'modal-body'}, body));
+  const wrap = el('div', {class:'modal-wrap', onclick:e => { if (e.target === wrap) close(); }}, box);
+  document.body.append(wrap); document.addEventListener('keydown', onKey);
+  setTimeout(() => { const f = box.querySelector('.modal-body input:not([type=checkbox]), .modal-body select, .modal-body textarea'); if (f) f.focus(); }, 30);
+  return close;
+}
+window.ICEL_MODAL = modal;
 function closeDrawer() { $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); }
 $('drawer-close').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); hideUpsell(); } });
@@ -300,20 +313,22 @@ function acceptInvite(inv, x) {
 }
 
 /* ---------- Client space ---------- */
-const PNAV = [['Work', [['home','Home'],['project','My project'],['messages','Messages']]], ['Grow', [['crm','CRM'],['audits','Audits'],['academy','Academy']]], ['Account', [['billing','Billing'],['upgrade','Upgrade']]]];
+const PNAV_HOME = ['Home', [['home','Home'],['project','My project'],['audits','Audits'],['academy','Academy']]];
+const PNAV_CLIENT = [PNAV_HOME, ['Your business', [['crm','CRM'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
+const PNAV_STAFF = [PNAV_HOME, ['Company', [['crm','My CRM'],['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
 let upsellTimer = null;
 function portal(sub) {
   if (!S.user) { location.hash = '#/'; return el('div'); }
-  const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
   const staff = !!(L() && L().staff && L().staff());
-  const SNAV = [['ceo','CEO dashboard'],['staff','Staff view'],['crm','My CRM']];
-  if (staff) { nav.querySelectorAll('a[href="#/app/crm"]').forEach(a => a.remove()); nav.prepend(el('div', {class:'nav-group'}, 'Company'), ...SNAV.map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l))); }
-  if (!staff && (sub === 'ceo' || sub === 'staff')) sub = 'home';
-  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, (staff ? SNAV : []).concat(PNAV.flatMap(([, items]) => items).filter(([id]) => !(staff && id === 'crm'))).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
-  const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps, ceo:() => L().ceoBody(), staff:() => L().staffBody()};
-  const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps', ceo:'CEO dashboard', staff:'Staff view'};
+  const PNAV = staff ? PNAV_STAFF : PNAV_CLIENT;
+  if (!staff && (sub === 'ceo' || sub === 'team' || sub === 'staff')) sub = 'home';
+  if (staff && sub === 'staff') sub = 'ceo';
+  const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
+  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
+  const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps, ceo:() => L().ceoBody(), team:() => L().teamBody()};
+  const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps', ceo:'CEO dashboard', team:'Team'};
   if (staff) titles.crm = 'My CRM';
-  const subs = {ceo:'Six months of work, the numbers and the rolling business plan', staff:'New requests, money due, quotes and client invites', crm:staff ? 'Your contacts, deals and tasks' : ''};
+  const subs = {ceo:'Work log, operations, pipeline and the rolling business plan', team:'Who is on the iCelestial team and what they do', crm:staff ? 'Your contacts, deals and tasks' : ''};
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
   return el('div', {class:'app portal'},
     el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, 'iCelestial'), el('span', null, S.user.business))),
@@ -544,6 +559,6 @@ function render() {
 window.addEventListener('hashchange', () => { closeDrawer(); render(); window.scrollTo(0, 0); });
 $('reset').onclick = () => { S = seed(); try { sessionStorage.removeItem('icel-upsell-shown'); } catch (e) {} save(); location.hash = '#/'; render(); toast('Prototype reset'); };
 $('show-upsell').onclick = () => { if (!S.user) { toast('Create an account first'); return; } if (S.plan !== 'free') { toast('Already upgraded'); return; } if (!location.hash.startsWith('#/app')) location.hash = '#/app'; setTimeout(showUpsell, 100); };
-if (L()) L().init({S, save, render, toast, el, openDrawer, closeDrawer, siteNav, jmd, usdJ, usd, both, logo, stagesBar, quoteRange, TYPES, ago, now, today, hideUpsell, kpi, set:v => { S = v; } });
+if (L()) L().init({S, save, render, toast, el, openDrawer, closeDrawer, modal, siteNav, jmd, usdJ, usd, both, logo, stagesBar, quoteRange, TYPES, ago, now, today, hideUpsell, kpi, set:v => { S = v; } });
 else render();
 })();

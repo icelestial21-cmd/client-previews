@@ -110,15 +110,26 @@ LIVE.crm = () => {
     s !== 'Won' ? el('button', { class:'btn ghost sm', style:'padding:2px 0', onclick:() => crmDo(sb.from('crm_deals').update({ stage:stages[stages.indexOf(s) + 1], updated_at:new Date().toISOString() }).eq('id', d.id), stages[stages.indexOf(s) + 1] === 'Won' ? 'Deal won.' : null) }, `Move to ${stages[stages.indexOf(s) + 1]}`) : null)))));
   const addD = el('form', { class:'form', style:'grid-template-columns:1fr 1fr auto;display:grid;align-items:end;margin-top:12px', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); crmDo(sb.from('crm_deals').insert({ name:x.name.trim(), value_jmd:Number(x.value) || 0 }), 'Deal added'); } },
     el('label', null, 'Deal', el('input', { name:'name', required:true })), el('label', null, 'Value (J$)', el('input', { name:'value', type:'number', min:'0' })), el('button', { class:'btn', type:'submit' }, 'Add'));
-  const tl = el('ul', { class:'rows' }, c.tasks.map(t => el('li', null, el('input', { type:'checkbox', checked:t.done, 'aria-label':t.title, onchange:() => crmDo(sb.from('crm_tasks').update({ done:!t.done }).eq('id', t.id)) }), el('div', { class:'t', style:t.done ? 'text-decoration:line-through;color:var(--ink-3)' : '' }, t.title))));
-  const addT = el('form', { class:'form', style:'grid-template-columns:1fr auto;display:grid;align-items:end;padding:12px 16px', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); crmDo(sb.from('crm_tasks').insert({ title:x.title.trim() })); } }, el('label', null, 'Task', el('input', { name:'title', required:true })), el('button', { class:'btn', type:'submit' }, 'Add'));
+  const today = new Date().toISOString().slice(0, 10);
+  const taskPop = t => { let close = null; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); const title = (x.title || '').trim(); if (!title) { A.toast('Give the task a name.'); return; }
+      const row = { title, due:x.due || null, done:!!x.done };
+      const ok = await crmDo(t ? sb.from('crm_tasks').update(row).eq('id', t.id) : sb.from('crm_tasks').insert(row), t ? 'Task saved' : 'Task added'); if (ok && close) close(); } },
+    el('label', null, 'Task', el('input', { name:'title', required:true, value:t ? t.title : '', maxlength:'300' })),
+    el('label', null, 'Due date', el('input', { name:'due', type:'date', value:t && t.due ? t.due : '' })),
+    t ? el('label', { style:'display:flex;gap:8px;align-items:center' }, el('input', { name:'done', type:'checkbox', checked:t.done }), 'Done') : null,
+    el('div', { class:'actions' }, t ? el('button', { class:'btn ghost', type:'button', onclick:async () => { if (!confirmDel(t.title)) return; if (await crmDo(sb.from('crm_tasks').delete().eq('id', t.id), 'Task deleted') && close) close(); } }, 'Delete') : null, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, t ? 'Save task' : 'Add task')));
+    close = A.modal(t ? 'Task' : 'New task', f); };
+  const open = c.tasks.filter(t => !t.done), done = c.tasks.filter(t => t.done);
+  const tl = el('ul', { class:'rows' }, open.concat(done).map(t => el('li', null, el('input', { type:'checkbox', checked:t.done, 'aria-label':`Mark ${t.title} done`, onchange:() => crmDo(sb.from('crm_tasks').update({ done:!t.done }).eq('id', t.id)) }),
+    el('button', { class:'task-row', type:'button', onclick:() => taskPop(t) }, el('span', { class:'t', style:t.done ? 'text-decoration:line-through;color:var(--ink-3)' : '' }, t.title), t.due ? el('span', { class:'due' + (!t.done && t.due < today ? ' late' : '') }, t.due < today && !t.done ? `Overdue · ${t.due}` : t.due) : null))));
+  const addT = el('div', { class:'body' }, el('button', { class:'btn primary', type:'button', onclick:() => taskPop(null) }, 'New task'));
   return el('div', { class:'grid' },
     el('div', { class:'grid g-2' },
       el('section', { class:'panel' }, el('header', null, el('h2', null, 'Contacts'), el('div', { class:'grow' }), el('span', { class:'muted num' }, free ? `${c.contacts.length} of 100` : String(c.contacts.length))),
         c.contacts.length ? el('ul', { class:'rows' }, c.contacts.map(x => el('li', null, el('span', { class:'dot ac' }), el('div', null, el('div', { class:'t' }, x.name), el('div', { class:'m' }, [x.company, x.phone].filter(Boolean).join(' · '))), el('button', { class:'btn ghost sm r', 'aria-label':`Delete ${x.name}`, onclick:() => { if (confirmDel(x.name)) crmDo(sb.from('crm_contacts').delete().eq('id', x.id), 'Contact deleted'); } }, 'Delete')))) : el('div', { class:'empty' }, 'Add your first customer below.'),
         el('div', { class:'body' }, addC)),
       el('section', { class:'panel' }, el('header', null, el('h2', null, free ? 'Pipeline (1 on Free)' : 'Pipeline')), el('div', { class:'body' }, board, addD))),
-    el('section', { class:'panel' }, el('header', null, el('h2', null, 'Tasks')), c.tasks.length ? tl : el('div', { class:'empty' }, 'No tasks yet.'), addT),
+    el('section', { class:'panel' }, el('header', null, el('h2', null, 'Tasks'), el('div', { class:'grow' }), el('span', { class:'muted num' }, `${open.length} open`)), c.tasks.length ? tl : el('div', { class:'empty' }, 'No tasks yet.'), addT),
     el('p', { class:'muted', style:'font-size:13px;margin:0' }, D.staff ? 'Saved to your iCelestial account. No limits on team accounts.' : 'Saved to your iCelestial account. Only you and the iCelestial team can see it.'));
 };
 let delArmed = '';
@@ -267,7 +278,7 @@ LIVE.subscribe = async (p, seats) => { await request(`Upgrade interest: ${p.name
 LIVE.admin = () => {
   const el = A.el;
   if (!A.S.user) { setTimeout(() => { location.hash = '#/login'; }, 0); return el('div'); }
-  setTimeout(() => { location.hash = D.staff ? (location.hash.startsWith('#/app/ceo') ? '#/app/ceo' : '#/app/staff') : '#/app'; }, 0); return el('div');
+  setTimeout(() => { location.hash = D.staff ? '#/app/ceo' : '#/app'; }, 0); return el('div');
 };
 LIVE.staffBody = () => {
   const el = A.el;
@@ -290,11 +301,36 @@ LIVE.staffBody = () => {
   })();
   return box;
 };
+/* ---------- Team (edge function "team": list, add or invite, change role, remove) ---------- */
+LIVE.teamBody = () => {
+  const el = A.el; if (!D.staff) return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
+  const box = el('div', { class:'grid' }, el('div', { class:'empty' }, 'Loading the team…'));
+  const call = async payload => { const { data, error } = await sb.functions.invoke('team', { body:payload }); if (data && (data.ok || data.error)) return data; let msg = 'Something went wrong. Try again.'; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} return { error:msg }; };
+  const memberPop = m => { let close = null; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
+      const r = m ? await call({ action:'role', user_id:m.user_id, role:x.role }) : await call({ action:'add', email:x.email, role:x.role, first_name:x.first, last_name:x.last }); b.disabled = false;
+      if (r.error) { A.toast(r.error); return; } close(); A.toast(m ? 'Role saved' : r.invited ? `Invite sent to ${x.email}` : 'Added to the team'); refresh(); } },
+    m ? el('p', { style:'margin:0' }, el('b', null, m.name || m.email), m.name ? el('span', { class:'muted' }, ` · ${m.email}`) : null) : [el('div', { class:'two' }, el('label', null, 'First name', el('input', { name:'first' })), el('label', null, 'Last name', el('input', { name:'last' }))), el('label', null, 'Email', el('input', { name:'email', type:'email', required:true, autocomplete:'off' }))],
+    el('label', null, 'Role', el('input', { name:'role', required:true, value:m ? m.role : '', placeholder:'e.g. Director of Technology', maxlength:'80' })),
+    m ? null : el('p', { class:'muted', style:'margin:0;font-size:13px' }, 'If they already have an iCelestial account they get team access straight away. Otherwise we email them an invite. Team members see the CEO dashboard, client payments and everyone\u2019s CRM records.'),
+    el('div', { class:'actions' }, m && !m.you ? el('button', { class:'btn ghost', type:'button', onclick:async () => { if (!confirmDel(m.name || m.email)) return; const r = await call({ action:'remove', user_id:m.user_id }); if (r.error) { A.toast(r.error); return; } close(); A.toast('Removed from the team'); refresh(); } }, 'Remove from team') : null, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, m ? 'Save' : 'Add to team')));
+    close = A.modal(m ? 'Team member' : 'Add a team member', f); };
+  const refresh = async () => {
+    const r = await call({ action:'list' }); box.textContent = '';
+    if (r.error) { box.append(el('div', { class:'empty' }, r.error)); return; }
+    const ms = r.members || [];
+    box.append(el('section', { class:'panel' }, el('header', null, el('h2', null, `Team (${ms.length})`), el('div', { class:'grow' }), el('button', { class:'btn primary sm', type:'button', onclick:() => memberPop(null) }, 'Add a team member')),
+      el('ul', { class:'rows' }, ms.map(m => el('li', null, el('span', { class:'dot ' + (m.invited ? 'L1' : 'ac') }),
+        el('button', { class:'task-row', type:'button', onclick:() => memberPop(m) }, el('span', { class:'t' }, el('div', null, (m.name || m.email) + (m.you ? ' (you)' : '')), el('div', { class:'team-role' }, [m.role, m.name ? m.email : null].filter(Boolean).join(' · '))),
+          el('span', { class:'due' }, m.invited ? 'Invite sent' : m.last_sign_in_at ? `Active ${A.ago(m.last_sign_in_at)}` : '')))))),
+      el('p', { class:'muted', style:'font-size:13px;margin:0' }, 'Select a person to change their role or remove them.'));
+  };
+  refresh(); return box;
+};
 function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.querySelector(`[data-asset="${src}"]`)) return ok(); const t = css ? Object.assign(document.createElement('link'), { rel:'stylesheet', href:src }) : Object.assign(document.createElement('script'), { src }); t.dataset.asset = src; t.onload = ok; t.onerror = bad; document.head.append(t); }); }
 LIVE.ceoBody = () => {
   const el = A.el; if (!D.staff) return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
   const box = el('div', { class:'ceo-host' }, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
-  Promise.all([loadAsset('/ceo.css?v=20261212d', true), loadAsset('/ceo.js?v=20261212d')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  Promise.all([loadAsset('/ceo.css?v=20261212f', true), loadAsset('/ceo.js?v=20261212f')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
   return box;
 };
 function inviteForm() {
