@@ -250,3 +250,6 @@ a.btn{text-decoration:none}
 .pp-cta p{color:var(--ink-2);margin:8px 0 18px}
 @media (max-width:980px){.oneoff{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.oneoff{grid-template-columns:minmax(0,1fr)}.pp-head{padding-top:32px}}
+
+/* Live mode: no prototype bar */
+.is-live .site-nav{top:0}.is-live .portal .top,.is-live .admin .top{top:0}

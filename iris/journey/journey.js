@@ -5,6 +5,7 @@
 const KEY = 'icel-platform-v2';
 const FX = 155;
 const $ = id => document.getElementById(id);
+const L = () => (window.ICEL_LIVE && window.ICEL_LIVE.on) ? window.ICEL_LIVE : null;
 const el = (tag, attrs, ...kids) => {
   const n = document.createElement(tag);
   if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
@@ -194,7 +195,7 @@ function vBuild() {
 }
 function vAudit() {
   const a = S.audit;
-  const form = el('form', {class:'form panel', style:'padding:16px', onsubmit:e => { e.preventDefault(); const url = new FormData(e.target).get('url').trim(); if (!url) return; const h = hash(url); const f = [0, 1, 2].map(i => FINDINGS[(h >> (i * 3)) % FINDINGS.length]); S.audit = {url, score:42 + h % 41, findings:[...new Set(f)], at:now()}; S.intent = 'audit'; save(); render(); }},
+  const form = el('form', {class:'form panel', style:'padding:16px', onsubmit:e => { e.preventDefault(); const url = new FormData(e.target).get('url').trim(); if (!url) return; if (L()) { L().scan(url); return; } const h = hash(url); const f = [0, 1, 2].map(i => FINDINGS[(h >> (i * 3)) % FINDINGS.length]); S.audit = {url, score:42 + h % 41, findings:[...new Set(f)], at:now()}; S.intent = 'audit'; save(); render(); }},
     el('label', null, 'Your website address', el('input', {name:'url', type:'text', required:true, placeholder:'e.g. yourbusiness.com', value:a ? a.url : ''})), el('button', {class:'btn primary', type:'submit', style:'min-height:48px'}, a ? 'Scan again' : 'Run free Quick Scan'));
   const res = a ? el('div', {class:'panel', style:'margin-top:16px'}, el('div', {class:'body'},
     el('div', {class:'score'}, el('b', {class:'num'}, a.score), el('div', null, el('strong', null, `Quick Scan for ${a.url}`), el('div', {class:'muted'}, 'Out of 100. Sample scan for this prototype.'))),
@@ -213,6 +214,7 @@ function intentWhy() {
   return {build:`Your quote (${jmd(r.lo)} – ${jmd(r.hi)}) is saved to your space.`, audit:S.audit ? `Your Quick Scan of ${S.audit.url} (score ${S.audit.score}) is saved to your space.` : 'Your audits are saved to your space.', learn:'Your course progress is saved to your space.'}[intent];
 }
 function whatsappFlow(mode) {
+  if (L()) { toast('WhatsApp sign-in codes are being connected. Use email or Google for now.'); return; }
   const body = el('div', {class:'form'});
   const step1 = () => { body.textContent = '';
     const f = el('form', {class:'form', onsubmit:e => { e.preventDefault(); const phone = new FormData(f).get('phone').trim(); if (phone.replace(/\D/g, '').length < 7) { toast('Enter your WhatsApp number'); return; } step2(phone); }},
@@ -231,7 +233,7 @@ function whatsappFlow(mode) {
 }
 function vSignup() {
   const intent = S.intent || 'build';
-  const f = el('form', {class:'form', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.agree) { toast('Please accept the terms to continue'); return; } createAccount({first:x.first, last:x.last, business:x.business, email:x.email}, intent, 'Website sign-up'); }},
+  const f = el('form', {class:'form', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.agree) { toast('Please accept the terms to continue'); return; } if (L()) { L().signUp(x, intent); return; } createAccount({first:x.first, last:x.last, business:x.business, email:x.email}, intent, 'Website sign-up'); }},
     el('div', {class:'two'}, el('label', null, 'First name', el('input', {name:'first', required:true, autocomplete:'given-name'})), el('label', null, 'Last name', el('input', {name:'last', required:true, autocomplete:'family-name'}))),
     el('label', null, 'Business name', el('input', {name:'business', required:true, placeholder:'Or your name if you are just starting'})),
     el('label', null, 'Email', el('input', {name:'email', type:'email', required:true, autocomplete:'email'})),
@@ -242,7 +244,7 @@ function vSignup() {
     el('div', {class:'progress-steps', 'aria-hidden':'true'}, el('i', {class:'on'}), el('i', {class:'on'}), el('i', {class:'on'})),
     el('h1', null, 'Create your free account'), el('div', {class:'why'}, intentWhy()),
     el('button', {class:'btn oauth', type:'button', onclick:() => whatsappFlow('signup')}, 'Continue with WhatsApp'),
-    el('button', {class:'btn oauth', type:'button', onclick:() => createAccount({first:'Sample', last:'User', business:'Sample Business', email:'sample@example.com'}, intent, 'Google sign-up')}, 'Continue with Google'),
+    el('button', {class:'btn oauth', type:'button', onclick:() => L() ? L().google() : createAccount({first:'Sample', last:'User', business:'Sample Business', email:'sample@example.com'}, intent, 'Google sign-up')}, 'Continue with Google'),
     el('div', {class:'or'}, 'or with email'), f, el('p', {class:'muted', style:'margin-top:14px'}, 'Already have an account? ', el('a', {href:'#/login'}, 'Log in'))));
 }
 function createAccount(u, intent, source) {
@@ -259,13 +261,14 @@ function createAccount(u, intent, source) {
 function vLogin() {
   return el('div', null, siteNav(), el('div', {class:'auth'}, el('h1', null, 'Log in'),
     el('button', {class:'btn oauth', type:'button', onclick:() => whatsappFlow('login')}, 'Log in with a WhatsApp code'),
-    el('button', {class:'btn oauth', type:'button', onclick:() => { if (S.user) location.hash = '#/app'; else toast('No account on this device yet.'); }}, 'Continue with Google'),
+    el('button', {class:'btn oauth', type:'button', onclick:() => { if (L()) return L().google(); if (S.user) location.hash = '#/app'; else toast('No account on this device yet.'); }}, 'Continue with Google'),
     el('div', {class:'or'}, 'or with email'),
-    el('form', {class:'form', onsubmit:e => { e.preventDefault(); if (S.user) location.hash = '#/app'; else toast('No account on this device yet. Create one, or accept an invite.'); }},
-      el('label', null, 'Email', el('input', {type:'email', required:true, autocomplete:'email'})), el('label', null, 'Password', el('input', {type:'password', required:true, autocomplete:'current-password'})), el('button', {class:'btn primary', type:'submit', style:'justify-content:center;min-height:48px'}, 'Log in')),
+    el('form', {class:'form', onsubmit:e => { e.preventDefault(); if (L()) { const x = Object.fromEntries(new FormData(e.target)); L().login(x.email, x.pw); return; } if (S.user) location.hash = '#/app'; else toast('No account on this device yet. Create one, or accept an invite.'); }},
+      el('label', null, 'Email', el('input', {name:'email', type:'email', required:true, autocomplete:'email'})), el('label', null, 'Password', el('input', {name:'pw', type:'password', required:true, autocomplete:'current-password'})), el('button', {class:'btn primary', type:'submit', style:'justify-content:center;min-height:48px'}, 'Log in')),
     el('p', {class:'muted', style:'margin-top:14px'}, 'New here? ', el('a', {href:'#/'}, 'Choose what you want to do'))));
 }
 function vInvite() {
+  if (L()) return L().inviteView();
   const inv = S.invites.find(i => i.status !== 'Accepted');
   return el('div', null, siteNav(), el('div', {class:'auth'}, el('h1', null, 'Accept your invite'),
     inv ? el('div', {class:'why'}, `iCelestial invited ${inv.client}. Your builds, invoices and care reports are already in your space.`) : el('div', {class:'why'}, 'No open invites. Ask iCelestial to send one, or create an account.'),
@@ -308,7 +311,7 @@ function portal(sub) {
   return el('div', {class:'app portal'},
     el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, 'iCelestial'), el('span', null, S.user.business))),
       el('div', {class:'plan'}, `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`), nav,
-      el('div', {class:'foot'}, el('button', {class:'btn ghost sm', onclick:() => { S.user = null; save(); location.hash = '#/'; }}, 'Log out'))),
+      el('div', {class:'foot'}, el('button', {class:'btn ghost sm', onclick:() => { if (L()) return L().logout(); S.user = null; save(); location.hash = '#/'; }}, 'Log out'))),
     el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, S.user.business)), el('div', {class:'grow'}), el('span', {class:'preview-badge'}, `${planOf().name} plan`)),
       mnav, el('main', {class:'view'}, (views[sub] || pHome)())));
 }
@@ -339,7 +342,7 @@ function nextSteps() {
 }
 const kpi = (v, l) => el('div', {class:'kpi'}, el('b', {class:'num'}, v), el('span', null, l));
 const STAGES = ['Quote', 'Deposit', 'Build', 'Review', 'Launch', 'Care'];
-function stagesBar(cur) { return el('div', {class:'stages', role:'list', 'aria-label':'Project stages'}, STAGES.map((s, i) => el('div', {role:'listitem', class:i < cur ? 'done' : i === cur ? 'now' : ''}, s))); }
+function stagesBar(cur) { if (L() && S.project && S.project.live) return L().stagesBar(cur); return el('div', {class:'stages', role:'list', 'aria-label':'Project stages'}, STAGES.map((s, i) => el('div', {role:'listitem', class:i < cur ? 'done' : i === cur ? 'now' : ''}, s))); }
 function pHome() {
   const steps = nextSteps(), done = steps.filter(s => s[1]).length;
   const list = el('div', null, el('div', {style:'padding:12px 16px 4px'}, el('div', {style:'display:flex;justify-content:space-between'}, el('strong', null, `${done} of ${steps.length} done`), el('span', {class:'muted num'}, `${Math.round(done / steps.length * 100)}%`)), el('div', {class:'bar', style:'height:8px;margin-top:6px'}, el('i', {style:`width:${Math.round(done / steps.length * 100)}%`}))),
@@ -363,6 +366,7 @@ function upsell() {
     el('div', {class:'body'}, el('div', {class:'locked'}, [['Connect your apps','WhatsApp Business, Gmail, Instagram, Google Calendar, QuickBooks','Pro'],['No limits','Unlimited contacts and pipelines, and your team','Pro'],['IRIS works for you','Routes new work, drafts replies, chases payments','Business'],['Your workflows','Custom workflows and the sports-league module','Business']].map(([b, s, t]) => el('div', {class:'lock'}, el('b', null, b), s, el('div', null, el('span', {class:'tag L2', style:'margin:8px 0 0'}, `${t} plan`)))))));
 }
 function pProject() {
+  if (L()) return L().project();
   const p = S.project;
   if (!p) return el('div', {class:'panel'}, el('div', {class:'body'}, el('p', {style:'margin-top:0'}, 'No project yet.'), el('a', {class:'btn primary', href:'#/start/build'}, 'Get a price')));
   const hist = p.history && p.history.length ? el('section', {class:'panel'}, el('header', null, el('h2', null, 'Built with iCelestial')), el('ul', {class:'rows'}, p.history.map(h => el('li', null, el('span', {class:'dot ok'}), el('div', null, el('div', {class:'t'}, h.what), el('div', {class:'m'}, h.status)))))) : null;
@@ -380,6 +384,7 @@ function pProject() {
 }
 /* Deposit: the client picks PayPal or bank transfer; IRIS generates a payment link or an invoice to match */
 function payDeposit() {
+  if (L()) return L().deposit();
   const p = S.project;
   const f = el('form', {class:'form', onsubmit:e => { e.preventDefault(); const m = new FormData(f).get('method'); S.seq += 1;
     p.pending = m === 'paypal' ? {method:'paypal', ref:`ICL-PL-${S.seq}`, at:now()} : {method:'bank', ref:`INV-${new Date().getFullYear()}-${S.seq}`, at:now()};
@@ -446,6 +451,7 @@ function pCrm() {
     free ? upsell() : el('section', {class:'panel'}, el('header', null, el('h2', null, S.plan === 'business' ? 'IRIS is on' : 'Your apps'), el('div', {class:'grow'}), el('a', {class:'btn', href:'#/app/apps'}, 'Connected apps')), el('div', {class:'body muted'}, S.plan === 'business' ? 'IRIS triages new work from your connected apps, drafts replies for you to send, and flags payments and deadlines. (Simulated here.)' : 'Your connected apps feed this CRM. Upgrade to Business for IRIS routing and drafts.')));
 }
 function pBilling() {
+  if (L()) return L().billing();
   const p = S.project, rows = [];
   if (p && p.deposit) rows.push([`${p.name}: deposit`, p.paid ? `Paid (${p.via || 'recorded'})` : p.pending ? (p.pending.method === 'paypal' ? `PayPal link ${p.pending.ref}` : `Invoice ${p.pending.ref}${p.pending.sent ? ', transfer sent' : ''}`) : 'Due', both(p.deposit)]);
   (S.care || []).forEach(c => rows.push([c.name, c.note, 'As agreed']));
@@ -455,7 +461,7 @@ function pBilling() {
 }
 function pMessages() {
   const box = el('div', {class:'thread'}, S.messages.map(m => el('div', {class:'msg' + (m.from === 'me' ? ' me' : '')}, m.text, el('small', null, `${m.from === 'me' ? 'You' : 'iCelestial'} · ${ago(m.at)}`))));
-  const f = el('form', {class:'form', style:'display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 16px;border-top:1px solid var(--hair)', onsubmit:e => { e.preventDefault(); const t = new FormData(e.target).get('t').trim(); if (!t) return; S.messages.push({from:'me', text:t, at:now()});
+  const f = el('form', {class:'form', style:'display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 16px;border-top:1px solid var(--hair)', onsubmit:e => { e.preventDefault(); const t = new FormData(e.target).get('t').trim(); if (!t) return; if (L()) { L().message(t); return; } S.messages.push({from:'me', text:t, at:now()});
     S.messages.push({from:'iCelestial', text:'Got it. IRIS logged this for the team; you get a reply within 30 minutes during business hours (sample auto-reply).', at:now()}); save(); render(); }},
     el('label', {class:'sr', for:'msg'}, 'Message'), el('input', {id:'msg', name:'t', placeholder:'Write to the iCelestial team', autocomplete:'off'}), el('button', {class:'btn primary', type:'submit'}, 'Send'));
   return el('section', {class:'panel'}, el('header', null, el('h2', null, 'iCelestial team')), box, f);
@@ -468,6 +474,7 @@ function pUpgrade() {
     el('p', {class:'muted', style:'margin-top:14px;font-size:13px'}, 'Draft prices for testing. For reference, HubSpot Starter lists US$20 per seat monthly, Zoho CRM Standard US$20 monthly, Pipedrive Lite US$14 billed annually.'));
 }
 function subscribe(p) {
+  if (L()) return L().subscribe(p, S.seats);
   S.plan = p.id; S.upgrades.unshift({business:S.user.business, plan:p.name, seats:S.seats, usd:p.usd * S.seats, at:now()});
   const l = myLead(); if (l) l.status = `Upgraded to ${p.name} (${S.seats} user${S.seats > 1 ? 's' : ''})`;
   hideUpsell(); save(); location.hash = '#/app/apps'; toast(`Subscribed to ${p.name} with PayPal (simulated)`);
@@ -481,6 +488,7 @@ function pApps() {
 
 /* ---------- iCelestial admin ---------- */
 function vAdmin() {
+  if (L()) return L().admin();
   const week = S.leads.filter(l => Date.now() - new Date(l.at) < 7 * 864e5);
   const mrr = S.upgrades.reduce((s, u) => s + u.usd, 0);
   const p = S.project, awaiting = p && p.pending && p.pending.method === 'bank' && p.pending.sent ? p : null, linkOut = p && p.pending && p.pending.method === 'paypal' ? p : null;
@@ -528,5 +536,6 @@ function render() {
 window.addEventListener('hashchange', () => { closeDrawer(); render(); window.scrollTo(0, 0); });
 $('reset').onclick = () => { S = seed(); try { sessionStorage.removeItem('icel-upsell-shown'); } catch (e) {} save(); location.hash = '#/'; render(); toast('Prototype reset'); };
 $('show-upsell').onclick = () => { if (!S.user) { toast('Create an account first'); return; } if (S.plan !== 'free') { toast('Already upgraded'); return; } if (!location.hash.startsWith('#/app')) location.hash = '#/app'; setTimeout(showUpsell, 100); };
-render();
+if (L()) L().init({S, save, render, toast, el, openDrawer, closeDrawer, siteNav, jmd, usdJ, usd, both, logo, stagesBar, quoteRange, TYPES, ago, now, today, hideUpsell, kpi, set:v => { S = v; } });
+else render();
 })();
