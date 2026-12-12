@@ -306,13 +306,14 @@ function portal(sub) {
   if (!S.user) { location.hash = '#/'; return el('div'); }
   const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
   const staff = !!(L() && L().staff && L().staff());
-  const SNAV = [['ceo','CEO dashboard'],['staff','Staff view']];
-  if (staff) nav.prepend(el('div', {class:'nav-group'}, 'Company'), ...SNAV.map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)), el('a', {href:'/iris/'}, 'IRIS CRM'));
+  const SNAV = [['ceo','CEO dashboard'],['staff','Staff view'],['crm','My CRM']];
+  if (staff) { nav.querySelectorAll('a[href="#/app/crm"]').forEach(a => a.remove()); nav.prepend(el('div', {class:'nav-group'}, 'Company'), ...SNAV.map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l))); }
   if (!staff && (sub === 'ceo' || sub === 'staff')) sub = 'home';
-  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, (staff ? SNAV : []).concat(PNAV.flatMap(([, items]) => items)).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
+  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, (staff ? SNAV : []).concat(PNAV.flatMap(([, items]) => items).filter(([id]) => !(staff && id === 'crm'))).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
   const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps, ceo:() => L().ceoBody(), staff:() => L().staffBody()};
   const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps', ceo:'CEO dashboard', staff:'Staff view'};
-  const subs = {ceo:'Six months of work, the numbers and the rolling business plan', staff:'New requests, money due, quotes and client invites'};
+  if (staff) titles.crm = 'My CRM';
+  const subs = {ceo:'Six months of work, the numbers and the rolling business plan', staff:'New requests, money due, quotes and client invites', crm:staff ? 'Your contacts, deals and tasks' : ''};
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
   return el('div', {class:'app portal'},
     el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, 'iCelestial'), el('span', null, S.user.business))),

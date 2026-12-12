@@ -98,7 +98,7 @@ async function loadCrm(uid) {
     safe(sb.from('crm_tasks').select('*').eq('owner_id', uid).order('created_at'), []),
     safe(sb.from('subscriptions').select('plan,seats,status').eq('user_id', uid).maybeSingle(), null)]);
   A.S.crm = { contacts:(contacts || []).map(c => ({ ...c, company:c.company || '' })), deals:(deals || []).map(d => ({ ...d, value:Number(d.value_jmd) })), tasks:tasks || [] };
-  if (sub && sub.status === 'active') { A.S.plan = sub.plan; A.S.seats = sub.seats; } else A.S.plan = 'free';
+  if (D.staff) { A.S.plan = 'business'; A.S.seats = 1; } else if (sub && sub.status === 'active') { A.S.plan = sub.plan; A.S.seats = sub.seats; } else A.S.plan = 'free';
 }
 async function crmDo(q, ok) { const { error } = await q; if (error) { A.toast(error.message || errText(error)); return false; } await loadCrm(A.S.user.id); A.save(); A.render(); if (ok) A.toast(ok); return true; }
 LIVE.crm = () => {
@@ -119,7 +119,7 @@ LIVE.crm = () => {
         el('div', { class:'body' }, addC)),
       el('section', { class:'panel' }, el('header', null, el('h2', null, free ? 'Pipeline (1 on Free)' : 'Pipeline')), el('div', { class:'body' }, board, addD))),
     el('section', { class:'panel' }, el('header', null, el('h2', null, 'Tasks')), c.tasks.length ? tl : el('div', { class:'empty' }, 'No tasks yet.'), addT),
-    el('p', { class:'muted', style:'font-size:13px;margin:0' }, 'Saved to your iCelestial account. Only you and the iCelestial team can see it.'));
+    el('p', { class:'muted', style:'font-size:13px;margin:0' }, D.staff ? 'Saved to your iCelestial account. No limits on team accounts.' : 'Saved to your iCelestial account. Only you and the iCelestial team can see it.'));
 };
 let delArmed = '';
 function confirmDel(name) { if (delArmed === name) { delArmed = ''; return true; } delArmed = name; A.toast(`Tap Delete again to remove ${name}`); setTimeout(() => { delArmed = ''; }, 4000); return false; }

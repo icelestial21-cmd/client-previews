@@ -253,3 +253,9 @@ a.btn{text-decoration:none}
 
 /* Live mode: no prototype bar */
 .is-live .site-nav{top:0}.is-live .portal .top,.is-live .admin .top{top:0}
+
+/* Inline add forms (CRM contacts, deals, tasks) stack on phones */
+.portal .view form.form[style*="grid-template-columns"] input { min-width: 0; }
+@media (max-width: 600px) {
+  .portal .view form.form[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+}
