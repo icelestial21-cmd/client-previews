@@ -1,5 +1,5 @@
 /* iCelestial CEO dashboard: six months of work, charts and the rolling business plan.
-   Staff only (Supabase RLS: is_admin). Mounted in the staff view (icelestial.com/#/admin/ceo) and in IRIS (icelestial.com/iris/#ceo).
+   Staff only (Supabase RLS: is_admin). Mounted in the account dashboard at icelestial.com/#/app/ceo. Live: refreshes on any change (Supabase Realtime).
    window.ICEL_CEO.mount(container, supabaseClient) */
 (() => {
 'use strict';
@@ -7,6 +7,7 @@ const PAL = ['#710014', '#B38F6F', '#6E6A64', '#D9566A', '#3E3A36', '#C9C3B8'];
 const AREAS = ['Build', 'Care', 'Sales', 'Strategy', 'Content', 'Internal'];
 const STAGES = ['Lead', 'Proposal sent', 'Invoiced - deposit due', 'Deposit paid', 'In delivery', 'Paid in full', 'Lost'];
 const STATUSES = ['done', 'in progress', 'sent', 'won', 'lost', 'paused'];
+const MONTHS = 7; // June 2026 to now, rolling
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const el = (t, a, ...k) => { const n = document.createElement(t); if (a) for (const x in a) { const v = a[x]; if (v == null || v === false) continue; if (x === 'class') n.className = v; else if (x.startsWith('on')) n.addEventListener(x.slice(2), v); else n.setAttribute(x, v === true ? '' : v); } k.flat(9).forEach(c => { if (c != null && c !== false) n.append(c.nodeType ? c : String(c)); }); return n; };
 const NS = 'http://www.w3.org/2000/svg';
@@ -25,10 +26,10 @@ function bars(labels, series, opt = {}) {
   const W = 640, H = opt.h || 240, pl = 48, pr = 8, pt = 12, pb = 28, stacked = !!opt.stacked;
   const tot = labels.map((_, i) => stacked ? series.reduce((a, x) => a + Math.max(0, x.values[i] || 0), 0) : Math.max(...series.map(x => x.values[i] || 0)));
   const minV = Math.min(0, ...series.flatMap(x => x.values.map(v => v || 0)));
-  const maxV = Math.max(1, ...tot) * 1.1, span = maxV - minV;
+  let maxV = Math.max(1, ...tot) * 1.1; if (opt.int) maxV = Math.max(4, Math.ceil(Math.max(1, ...tot) / 4) * 4); const span = maxV - minV;
   const y = v => pt + (H - pt - pb) * (1 - (v - minV) / span);
   const g = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ceo-chart', role: 'img', 'aria-label': opt.label || 'Chart' });
-  for (let t = 0; t <= 4; t++) { const v = minV + span * t / 4; g.append(s('line', { x1: pl, x2: W - pr, y1: y(v), y2: y(v), class: 'grid' }), s('text', { x: pl - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'ax' }, short(v))); }
+  for (let t = 0; t <= 4; t++) { const v = minV + span * t / 4; g.append(s('line', { x1: pl, x2: W - pr, y1: y(v), y2: y(v), class: 'grid' }), s('text', { x: pl - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'ax' }, opt.int ? String(Math.round(v)) : short(v))); }
   if (minV < 0) g.append(s('line', { x1: pl, x2: W - pr, y1: y(0), y2: y(0), class: 'zero' }));
   const bw = (W - pl - pr) / labels.length, inner = bw * 0.7, gap = (bw - inner) / 2;
   labels.forEach((lab, i) => {
@@ -57,17 +58,20 @@ function mount(root, sb, opts) {
   const nice = e => { const c = e && e.code; if (c === '23514' || c === '23502') return 'Fill in every field marked as needed, then try again.'; if (c === '42501') return 'Your sign-in has expired. Sign in again, then retry.'; return (e && e.message) || 'Something went wrong. Try again.'; };
   const pop = (title, body) => window.ICEL_MODAL ? window.ICEL_MODAL(title, body) : (root.prepend(body), () => body.remove());
   async function load() {
-    const since = lastMonths(6)[0] + '-01';
+    const since = lastMonths(MONTHS)[0] + '-01';
     const q = (p) => p.then(r => { if (r.error) throw r.error; return r.data; });
-    const [pay, fin, reqs, work, pipe, plan, quotes] = await Promise.all([
+    const [pay, fin, reqs, work, pipe, plan, quotes, cash, contacts, tasks] = await Promise.all([
       q(sb.from('payments').select('title,status,amount_jmd,amount_paid_jmd,due_date,paid_at,kind')),
       q(sb.from('finance_lines').select('kind,amount_jmd,entry_date').gte('entry_date', since)),
       q(sb.from('project_requests').select('status,created_at').gte('created_at', since)),
       q(sb.from('ceo_work_log').select('*').order('occurred_on', { ascending: false })),
       q(sb.from('ceo_pipeline').select('*').order('expected_close', { ascending: true, nullsFirst: false })),
       q(sb.from('ceo_plan').select('doc,updated_at').eq('id', 'main').maybeSingle()),
-      q(sb.from('build_quotes').select('created_at,quote_low_jmd,status').gte('created_at', since))]);
-    st.data = { pay, fin, reqs, work, pipe, quotes }; st.plan = plan ? plan.doc : null; st.planAt = plan ? plan.updated_at : null;
+      q(sb.from('build_quotes').select('created_at,quote_low_jmd,status').gte('created_at', since)),
+      q(sb.from('ceo_cash').select('*').order('occurred_on', { ascending: false })),
+      q(sb.from('crm_contacts').select('*').eq('owner_id', st.uid).order('name')),
+      q(sb.from('crm_tasks').select('*').eq('owner_id', st.uid).order('due', { ascending: true, nullsFirst: false }))]);
+    st.data = { pay, fin, reqs, work, pipe, quotes, cash, contacts, tasks }; st.loadedAt = new Date(); st.plan = plan ? plan.doc : null; st.planAt = plan ? plan.updated_at : null;
   }
   async function start() {
     root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, 'Loading your numbers…'));
@@ -75,9 +79,30 @@ function mount(root, sb, opts) {
     if (!session) return signIn();
     const { data: staff } = await sb.rpc('is_admin');
     if (!staff) { root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, el('b', null, 'Staff only. '), `Signed in as ${session.user.email}, which is not on the staff list.`, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn', onclick: async () => { await sb.auth.signOut(); start(); } }, 'Use another account')))); return; }
+    st.uid = session.user.id;
     try { await load(); } catch (e) { root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, 'Could not load: ' + (e.message || e))); return; }
-    st.email = session.user.email; render();
+    st.email = session.user.email; render(); live();
   }
+  /* Live: any change to these tables (from this screen, another device, the portal or a teammate) reloads the numbers and redraws. */
+  function live() {
+    if (window.__icelCeoCh) { try { sb.removeChannel(window.__icelCeoCh); } catch (e) {} }
+    let t = null;
+    const refresh = async () => {
+      if (!root.isConnected) { try { sb.removeChannel(ch); } catch (e) {} document.removeEventListener('visibilitychange', vis); return; }
+      const busy = document.querySelector('.modal-wrap') || st.editing || (document.activeElement && root.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+      if (busy) { clearTimeout(t); t = setTimeout(refresh, 2000); return; }
+      try { await load(); const y = window.scrollY; render(); window.scrollTo(0, y); } catch (e) {}
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(refresh, 500); };
+    const ch = sb.channel('ceo-live-' + Math.random().toString(36).slice(2));
+    ['ceo_work_log', 'ceo_pipeline', 'ceo_plan', 'ceo_cash', 'payments', 'finance_lines', 'crm_contacts', 'crm_tasks', 'project_requests', 'build_quotes'].forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb }, soon));
+    ch.subscribe(status => { st.live = status === 'SUBSCRIBED'; const w = root.querySelector('.ceo-live'); if (w) w.replaceWith(liveTag()); });
+    window.__icelCeoCh = ch;
+    const vis = () => { if (document.visibilityState === 'visible') soon(); };
+    document.addEventListener('visibilitychange', vis);
+  }
+  const liveTag = () => el('span', { class: 'ceo-live' + (st.live ? ' on' : ''), title: st.live ? 'Charts update by themselves when anything changes' : 'Connecting…' }, st.live ? 'Live' : 'Connecting', st.loadedAt ? ' · updated ' + st.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+  const after = async (msg) => { await load(); render(); if (msg) toast(msg); };
   function signIn() {
     root.textContent = '';
     if (/(^|\.)icelestial\.com$/.test(location.hostname) || /workers\.dev$/.test(location.hostname)) {
@@ -94,39 +119,47 @@ function mount(root, sb, opts) {
   }
   function render() {
     root.textContent = '';
-    const tabs = [['overview', 'Overview'], ['work', 'Work log'], ...extra.map(x => [x.id, x.label]), ['pipeline', 'Pipeline'], ['plan', 'Business plan']];
-    root.append(el('div', { class: 'ceo-tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { st.tab = k; st.editing = false; render(); } }, l)), el('span', { class: 'ceo-who' }, st.email)));
-    const ex = extra.find(x => x.id === st.tab); root.append(ex ? ex.render() : (({ overview, work: workLog, pipeline, plan: planView })[st.tab] || overview)());
+    const tabs = [['overview', 'Overview'], ['work', 'Work log'], ...extra.map(x => [x.id, x.label]), ['pipeline', 'Pipeline'], ['contacts', 'Contacts'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
+    root.append(el('div', { class: 'ceo-tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { st.tab = k; st.editing = false; render(); } }, l)), el('span', { class: 'ceo-who' }, liveTag(), ' ', st.email)));
+    const ex = extra.find(x => x.id === st.tab); root.append(ex ? ex.render() : (({ overview, work: workLog, pipeline, contacts: contactsView, tasks: tasksView, plan: planView })[st.tab] || overview)());
   }
 
   /* Overview */
   function overview() {
-    const D = st.data, months = lastMonths(6);
+    const D = st.data, months = lastMonths(MONTHS);
+    const cashBy = dir => months.map(m => D.cash.filter(c => c.direction === dir && ym(c.occurred_on) === m).reduce((a, c) => a + Number(c.amount_jmd || 0), 0));
+    const cIn = cashBy('in'), cOut = cashBy('out');
     const inBy = months.map(m => D.pay.filter(p => p.paid_at && ym(p.paid_at) === m).reduce((a, p) => a + Number(p.amount_paid_jmd || p.amount_jmd || 0), 0) + D.pay.filter(p => !p.paid_at && Number(p.amount_paid_jmd) > 0 && p.due_date && ym(p.due_date) === m && p.status !== 'paid').reduce((a, p) => a + Number(p.amount_paid_jmd), 0));
-    const outBy = months.map(m => D.fin.filter(f => (f.kind === 'expense' || f.kind === 'monthly_cost') && ym(f.entry_date) === m).reduce((a, f) => a + Number(f.amount_jmd || 0), 0));
+    const outBy = months.map(m => D.fin.filter(f => (f.kind === 'expense' || f.kind === 'monthly_cost') && ym(f.entry_date) === m).reduce((a, f) => a + Number(f.amount_jmd || 0), 0) + cOut[months.indexOf(m)]);
+    inBy.forEach((v, i) => { inBy[i] = v + cIn[i]; });
     const open = D.pipe.filter(p => !['Paid in full', 'Lost'].includes(p.stage));
     const openVal = open.reduce((a, p) => a + Number(p.value_jmd || 0), 0);
     const ahead = nextMonths(12), owed = D.pay.filter(p => p.status === 'due' || p.status === 'overdue');
-    const recv = ahead.map(m => owed.filter(p => p.due_date && (ym(p.due_date) === m || (m === ahead[0] && ym(p.due_date) < m))).reduce((a, p) => a + Number(p.amount_jmd) - Number(p.amount_paid_jmd || 0), 0));
+    const billed = D.pipe.filter(p => ['Invoiced - deposit due', 'Deposit paid', 'In delivery'].includes(p.stage) && Number(p.value_jmd || 0) > Number(p.paid_jmd || 0));
+    const inMonth = (d, m) => d && (ym(d) === m || (m === ahead[0] && ym(d) < m));
+    const recv = ahead.map(m => owed.filter(p => inMonth(p.due_date, m)).reduce((a, p) => a + Number(p.amount_jmd) - Number(p.amount_paid_jmd || 0), 0)
+      + billed.filter(p => inMonth(p.expected_close || today(), m)).reduce((a, p) => a + Number(p.value_jmd) - Number(p.paid_jmd || 0), 0));
+    const openTasks = D.tasks.filter(t => !t.done), late = openTasks.filter(t => t.due && t.due < today());
     const plan = st.plan || {}, cash = (plan.horizons || []).find(h => h.key === 'now')?.cash;
     const kpis = el('div', { class: 'ceo-kpis' },
-      kpi(jmd(inBy.reduce((a, b) => a + b, 0)), 'Cash in, last 6 months', 'Portal payments'),
-      kpi(jmd(outBy.reduce((a, b) => a + b, 0)), 'Spend, last 6 months', 'Finance lines'),
+      kpi(jmd(inBy.reduce((a, b) => a + b, 0)), `Cash in, ${monLabel(months[0])} to now`, 'Portal and recorded payments'),
+      kpi(jmd(outBy.reduce((a, b) => a + b, 0)), `Spend, ${monLabel(months[0])} to now`, 'Finance lines and recorded spend'),
       kpi(jmd(openVal), `Open pipeline (${open.length} deals)`, 'Proposals and unpaid invoices'),
-      kpi(jmd(recv.reduce((a, b) => a + b, 0)), 'Due to you, next 12 months', 'Unpaid portal invoices'),
-      kpi(cash ? jmd(cash.in[0]) : '—', 'Recurring a month from January', 'From the plan'));
+      kpi(jmd(recv.reduce((a, b) => a + b, 0)), 'Due to you, next 12 months', 'Unpaid invoices and billed deals'),
+      kpi(cash ? jmd(cash.in[0]) : '—', 'Recurring a month from January', 'From the plan'),
+      kpi(String(openTasks.length), 'Open tasks', late.length ? `${late.length} overdue` : 'None overdue'));
     const byStage = STAGES.filter(sg => sg !== 'Lost').map((sg, i) => ({ label: sg.replace(' - deposit due', ''), value: D.pipe.filter(p => p.stage === sg).reduce((a, p) => a + Number(p.value_jmd || 0), 0), color: PAL[i % PAL.length] })).filter(r => r.value > 0);
     const workBy = AREAS.map((a, i) => ({ name: a, color: PAL[i], values: months.map(m => D.work.filter(w => w.area === a && ym(w.occurred_on) === m).length) }));
     const rp = plan.revenuePath;
     const grid = el('div', { class: 'ceo-grid' },
-      panel('Money in and out', 'Last six months, J$', legend([{ name: 'In' }, { name: 'Out', color: PAL[1] }]), bars(months.map(monLabel), [{ name: 'In', values: inBy }, { name: 'Out', values: outBy, color: PAL[1] }], { fmt: jmd, label: 'Money in and out by month' })),
+      panel('Money in and out', `${monLabel(months[0])} to now, J$`, legend([{ name: 'In' }, { name: 'Out', color: PAL[1] }]), bars(months.map(monLabel), [{ name: 'In', values: inBy }, { name: 'Out', values: outBy, color: PAL[1] }], { fmt: jmd, label: 'Money in and out by month' })),
       panel('Pipeline by stage', 'Value of deals, J$', hbars(byStage, { fmt: v => 'J$' + short(v), label: 'Pipeline value by stage' })),
-      panel('Work delivered', 'Items logged per month, by area', legend(workBy), bars(months.map(monLabel), workBy, { stacked: true, totals: true, label: 'Work items per month' })),
-      panel('Money due to you', 'Unpaid invoices by due month, J$ (earlier months roll into this one)', bars(ahead.map(monLabel), [{ name: 'Due', values: recv }], { fmt: jmd, label: 'Receivables by month' })),
-      cash ? panel('Q4 cash plan', 'January to March 2027, J$', legend([{ name: 'In' }, { name: 'Out', color: PAL[1] }, { name: 'Net', color: PAL[2] }]), bars(cash.months.map(m => m.slice(0, 3)), [{ name: 'In', values: cash.in }, { name: 'Out', values: cash.out, color: PAL[1] }, { name: 'Net', values: cash.net, color: PAL[2] }], { fmt: jmd, label: 'Q4 cash plan' }), el('p', { class: 'ceo-note' }, cash.note)) : null,
+      panel('Work delivered', 'Items logged per month, by area', legend(workBy), bars(months.map(monLabel), workBy, { stacked: true, totals: true, int: true, label: 'Work items per month' })),
+      panel('Money due to you', 'Unpaid invoices and billed deals by due month, J$ (overdue rolls into this month)', bars(ahead.map(monLabel), [{ name: 'Due', values: recv }], { fmt: jmd, label: 'Receivables by month' })),
+      cash ? panel('Q4 cash plan', 'January to March 2027, J$', legend([{ name: 'In' }, { name: 'Out', color: PAL[1] }, { name: 'Net', color: PAL[2] }]), bars(cash.months.map(m => m.slice(0, 3)), [{ name: 'In', values: cash.in }, { name: 'Out', values: cash.out, color: PAL[1] }, { name: 'Net', values: cash.in.map((v, i) => v - (cash.out[i] || 0)), color: PAL[2] }], { fmt: jmd, label: 'Q4 cash plan' }), el('p', { class: 'ceo-note' }, cash.note)) : null,
       rp ? panel('Path to J$100M', 'Revenue by line, J$ millions; staff count under each year', legend(rp.lines), bars(rp.years.map((y, i) => `${y.replace('FY ', '')} · ${rp.staff[i]} staff`), rp.lines, { stacked: true, totals: true, fmt: v => (Math.round(v * 10) / 10) + 'M', label: 'Revenue path to J$100 million' })) : null);
     const recent = el('ul', { class: 'rows' }, D.work.slice(0, 6).map(w => el('li', null, el('span', { class: 'dot ' + (w.status === 'done' || w.status === 'won' ? 'ok' : 'L1') }), el('div', null, el('div', { class: 't' }, w.title), el('div', { class: 'm' }, `${w.client} · ${w.area} · ${w.occurred_on}`)), w.value_jmd ? el('div', { class: 'r num' }, jmd(w.value_jmd)) : null)));
-    return el('div', null, kpis, grid, panel('Latest work', null, recent, el('button', { class: 'btn sm', style: 'margin-top:10px', onclick: () => { st.tab = 'work'; render(); } }, 'Open the work log')));
+    return el('div', null, el('div', { class: 'ceo-bar' }, el('button', { class: 'btn', type: 'button', onclick: () => moneyForm(null) }, 'Record money in or out'), el('button', { class: 'btn primary', type: 'button', onclick: () => taskForm(null) }, 'New task')), kpis, grid, panel('Latest work', null, recent, el('button', { class: 'btn sm', style: 'margin-top:10px', onclick: () => { st.tab = 'work'; render(); } }, 'Open the work log')));
   }
   function kpi(v, l, sub) { return el('div', { class: 'kpi' }, el('b', { class: 'num' }, v), el('span', null, l), el('small', null, sub)); }
 
@@ -155,14 +188,21 @@ function mount(root, sb, opts) {
   let armed = null; function confirm2(id) { if (armed === id) { armed = null; return true; } armed = id; toast('Press Delete again to remove it'); setTimeout(() => { if (armed === id) armed = null; }, 4000); return false; }
 
   /* Pipeline */
+  const busyDeal = {};
   function pipeline() {
     const D = st.data;
-    const upd = async (id, patch) => { const { error } = await sb.from('ceo_pipeline').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id); if (error) return toast(nice(error)); await load(); render(); toast('Saved'); };
+    const upd = async (p, patch) => {
+      if (busyDeal[p.id]) return; busyDeal[p.id] = true; try {
+      if (patch.stage === 'Paid in full' && Number(p.value_jmd || 0) > Number(p.paid_jmd || 0)) patch.paid_jmd = Number(p.value_jmd);
+      const { error } = await sb.from('ceo_pipeline').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', p.id); if (error) return toast(nice(error));
+      const delta = patch.paid_jmd != null ? Number(patch.paid_jmd) - Number(p.paid_jmd || 0) : 0;
+      if (delta) { const r = await sb.from('ceo_cash').insert({ direction: 'in', amount_jmd: delta, client: p.client, deal_id: p.id, note: delta > 0 ? `Payment on ${p.project}` : `Correction on ${p.project}` }); if (r.error) toast(nice(r.error)); }
+      await after(delta ? `Saved. ${delta > 0 ? jmd(delta) + ' added to money in' : jmd(-delta) + ' taken off money in'}.` : 'Saved'); } finally { busyDeal[p.id] = false; } };
     const table = el('div', { class: 'tbl-wrap' }, el('table', null, el('thead', null, el('tr', null, ['Client', 'Project', 'Stage', 'Value', 'Deposit', 'Paid', 'Close by', 'Next step'].map((h, i) => el('th', { class: [3, 4, 5].includes(i) ? 'n' : null }, h)))),
       el('tbody', null, D.pipe.map(p => el('tr', null, el('td', null, p.client), el('td', null, p.project, p.notes ? el('div', { class: 'ceo-sub' }, p.notes) : null),
-        el('td', null, el('select', { 'aria-label': 'Stage for ' + p.client, onchange: e => upd(p.id, { stage: e.target.value }) }, STAGES.map(sg => el('option', { selected: sg === p.stage }, sg)))),
+        el('td', null, el('select', { 'aria-label': 'Stage for ' + p.client, onchange: e => upd(p, { stage: e.target.value }) }, STAGES.map(sg => el('option', { selected: sg === p.stage }, sg)))),
         el('td', { class: 'n' }, p.value_jmd ? jmd(p.value_jmd) : '—'), el('td', { class: 'n' }, p.deposit_jmd ? jmd(p.deposit_jmd) : '—'),
-        el('td', { class: 'n' }, el('input', { type: 'number', min: '0', value: p.paid_jmd || 0, class: 'ceo-num', 'aria-label': 'Paid by ' + p.client, onchange: e => upd(p.id, { paid_jmd: Number(e.target.value) || 0 }) })),
+        el('td', { class: 'n' }, el('input', { type: 'number', min: '0', value: p.paid_jmd || 0, class: 'ceo-num', 'aria-label': 'Paid by ' + p.client, onchange: e => upd(p, { paid_jmd: Number(e.target.value) || 0 }) })),
         el('td', { class: 'num' }, p.expected_close || '—'), el('td', null, p.next_step || '—'))))));
     const dealForm = () => { let close = null; const f = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target));
       if (!x.client.trim() || !x.project.trim()) return toast('Add the client and the project.');
@@ -172,7 +212,50 @@ function mount(root, sb, opts) {
       el('label', null, 'Value (J$)', el('input', { name: 'value', type: 'number', min: '0' })), el('label', null, 'Stage', el('select', { name: 'stage' }, STAGES.map(sg => el('option', null, sg)))),
       el('label', null, 'Close by', el('input', { name: 'close', type: 'date' })), el('label', { class: 'wide' }, 'Next step', el('input', { name: 'next' })), el('button', { class: 'btn primary', type: 'submit' }, 'Add deal'));
       close = pop('Add a deal', f); };
-    return el('div', { class: 'grid' }, panel(`Pipeline (${D.pipe.length})`, 'Imported from the HQ ledger on 12 Dec 2026; change stages and payments here', el('div', { class: 'ceo-bar' }, el('button', { class: 'btn primary', type: 'button', onclick: dealForm }, 'Add a deal')), table));
+    return el('div', { class: 'grid' }, panel(`Pipeline (${D.pipe.length})`, 'Change a stage or the amount paid and the charts update. Payments you enter here count as money in.', el('div', { class: 'ceo-bar' }, el('button', { class: 'btn primary', type: 'button', onclick: dealForm }, 'Add a deal')), table));
+  }
+
+  /* Money in or out (ceo_cash) */
+  function moneyForm(c) { let close = null; const f = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); const amt = Number(x.amount);
+      if (!amt || amt <= 0) return toast('Enter the amount.');
+      const { error } = await sb.from('ceo_cash').insert({ direction: x.direction, amount_jmd: amt, occurred_on: x.date, client: x.client.trim() || null, note: x.note.trim() || null });
+      if (error) return toast(nice(error)); close(); await after(x.direction === 'in' ? 'Money in recorded' : 'Spend recorded'); } },
+    el('label', null, 'Type', el('select', { name: 'direction' }, el('option', { value: 'in' }, 'Money in'), el('option', { value: 'out' }, 'Money out'))), el('label', null, 'Amount (J$)', el('input', { name: 'amount', type: 'number', min: '1', required: true })),
+    el('label', null, 'Date', el('input', { name: 'date', type: 'date', value: today(), required: true })), el('label', null, 'Client or supplier', el('input', { name: 'client', list: 'ceo-clients2' })),
+    el('label', { class: 'wide' }, 'Note', el('input', { name: 'note', maxlength: '300' })), el('button', { class: 'btn primary', type: 'submit' }, 'Record'),
+    el('datalist', { id: 'ceo-clients2' }, [...new Set(st.data.pipe.map(w => w.client).concat(st.data.work.map(w => w.client)))].map(v => el('option', { value: v }))));
+    close = pop('Record money in or out', f); }
+
+  /* Tasks (crm_tasks, your own) */
+  function taskForm(t) { let close = null; const f = el('form', { class: 'form', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); const title = (x.title || '').trim(); if (!title) return toast('Give the task a name.');
+      const row = { title, due: x.due || null, done: !!x.done };
+      const { error } = t ? await sb.from('crm_tasks').update(row).eq('id', t.id) : await sb.from('crm_tasks').insert(row); if (error) return toast(nice(error)); close(); await after(t ? 'Task saved' : 'Task added'); } },
+    el('label', null, 'Task', el('input', { name: 'title', required: true, maxlength: '300', value: t ? t.title : '' })), el('label', null, 'Due date', el('input', { name: 'due', type: 'date', value: t && t.due ? t.due : '' })),
+    t ? el('label', { style: 'display:flex;gap:8px;align-items:center' }, el('input', { name: 'done', type: 'checkbox', checked: t.done }), 'Done') : null,
+    el('div', { class: 'actions' }, t ? el('button', { class: 'btn ghost', type: 'button', onclick: async () => { if (!confirm2(t.id)) return; const { error } = await sb.from('crm_tasks').delete().eq('id', t.id); if (error) return toast(nice(error)); close(); await after('Task deleted'); } }, 'Delete') : null, el('span', { class: 'grow' }), el('button', { class: 'btn primary', type: 'submit' }, t ? 'Save task' : 'Add task')));
+    close = pop(t ? 'Task' : 'New task', f); }
+  function tasksView() {
+    const T = st.data.tasks, open = T.filter(t => !t.done), done = T.filter(t => t.done), d0 = today();
+    const row = t => el('li', null, el('input', { type: 'checkbox', checked: t.done, 'aria-label': `Mark ${t.title} done`, onchange: async () => { const { error } = await sb.from('crm_tasks').update({ done: !t.done }).eq('id', t.id); if (error) return toast(nice(error)); await after(); } }),
+      el('button', { class: 'task-row', type: 'button', onclick: () => taskForm(t) }, el('span', { class: 't', style: t.done ? 'text-decoration:line-through;opacity:.6' : '' }, t.title), t.due ? el('span', { class: 'due' + (!t.done && t.due < d0 ? ' late' : '') }, !t.done && t.due < d0 ? 'Overdue · ' + t.due : t.due) : null));
+    return el('div', { class: 'grid' }, panel(`Tasks (${open.length} open)`, 'Your tasks. Select one to edit it.', el('div', { class: 'ceo-bar' }, el('button', { class: 'btn primary', type: 'button', onclick: () => taskForm(null) }, 'New task')),
+      T.length ? el('ul', { class: 'rows' }, open.concat(done).map(row)) : el('div', { class: 'ceo-empty' }, 'No tasks yet.')));
+  }
+
+  /* Contacts (crm_contacts, your own) */
+  function contactForm(c) { let close = null; const f = el('form', { class: 'form ceo-add', onsubmit: async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Add a name.');
+      const row = { name: x.name.trim(), company: x.company.trim() || null, phone: x.phone.trim() || null, email: x.email.trim() || null, note: x.note.trim() || null };
+      const { error } = c ? await sb.from('crm_contacts').update(row).eq('id', c.id) : await sb.from('crm_contacts').insert(row); if (error) return toast(nice(error)); close(); await after(c ? 'Contact saved' : 'Contact added'); } },
+    el('label', null, 'Name', el('input', { name: 'name', required: true, value: c ? c.name : '' })), el('label', null, 'Company', el('input', { name: 'company', value: c && c.company || '' })),
+    el('label', null, 'Phone', el('input', { name: 'phone', type: 'tel', value: c && c.phone || '' })), el('label', null, 'Email', el('input', { name: 'email', type: 'email', value: c && c.email || '' })),
+    el('label', { class: 'wide' }, 'Note', el('input', { name: 'note', value: c && c.note || '' })),
+    el('div', { class: 'actions wide' }, c ? el('button', { class: 'btn ghost', type: 'button', onclick: async () => { if (!confirm2(c.id)) return; const { error } = await sb.from('crm_contacts').delete().eq('id', c.id); if (error) return toast(nice(error)); close(); await after('Contact deleted'); } }, 'Delete') : null, el('span', { class: 'grow' }), el('button', { class: 'btn primary', type: 'submit' }, c ? 'Save contact' : 'Add contact')));
+    close = pop(c ? 'Contact' : 'New contact', f); }
+  function contactsView() {
+    const q = (st.cq || '').toLowerCase(), C = st.data.contacts.filter(c => !q || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(q));
+    const tools = el('div', { class: 'ceo-tools' }, el('input', { type: 'search', placeholder: 'Search contacts', value: st.cq || '', oninput: e => { st.cq = e.target.value; const pos = e.target.selectionStart; render(); const i = root.querySelector('.ceo-tools input'); i.focus(); i.setSelectionRange(pos, pos); } }));
+    return el('div', { class: 'grid' }, panel(`Contacts (${st.data.contacts.length})`, 'Your contacts. Select one to edit it. Deals live in the Pipeline tab.', el('div', { class: 'ceo-bar' }, el('button', { class: 'btn primary', type: 'button', onclick: () => contactForm(null) }, 'New contact')), tools,
+      C.length ? el('ul', { class: 'rows' }, C.map(c => el('li', null, el('button', { class: 'task-row', type: 'button', onclick: () => contactForm(c) }, el('span', { class: 't' }, el('div', null, c.name), el('div', { class: 'ceo-sub' }, [c.company, c.phone, c.email].filter(Boolean).join(' · '))))))) : el('div', { class: 'ceo-empty' }, q ? 'No contact matches that search.' : 'No contacts yet.')));
   }
 
   /* Business plan */
@@ -193,7 +276,7 @@ function mount(root, sb, opts) {
       ...p.horizons.filter(h => h.key !== 'now').map(h => panel(h.name, h.summary, list(h.items))),
       el('div', { class: 'grid g-2' }, panel('How the plan stays current', null, list(p.cadence)), panel('Risks to watch', null, list(p.risks))));
   }
-  async function savePlan(doc, msg) { const { error } = await sb.from('ceo_plan').upsert({ id: 'main', doc, updated_at: new Date().toISOString() }); if (error) { toast(error.message); return false; } st.plan = doc; st.planAt = new Date().toISOString(); toast(msg || 'Plan saved'); return true; }
+  async function savePlan(doc, msg) { const { error } = await sb.from('ceo_plan').upsert({ id: 'main', doc, updated_at: new Date().toISOString() }); if (error) { toast(nice(error)); return false; } st.plan = doc; st.planAt = new Date().toISOString(); toast(msg || 'Plan saved'); return true; }
   async function rollForward() { const d = new Date(); const n = new Date(d.getFullYear(), d.getMonth() + 1, 1); let day = n.getDay(); n.setDate(1 + ((8 - day) % 7)); const doc = { ...st.plan, nextReview: n.toISOString().slice(0, 10) }; if (await savePlan(doc, 'Reviewed. Next review set for ' + doc.nextReview)) render(); }
   function planEditor(p) {
     const now = p.horizons.find(h => h.key === 'now');
@@ -206,6 +289,8 @@ function mount(root, sb, opts) {
       n.months.forEach((m, i) => { m.theme = x['theme' + i].trim(); m.items = L('items' + i); m.gate = x['gate' + i].trim(); });
       doc.horizons.filter(h => h.key !== 'now').forEach(h => { h.name = x[h.key + 'Name'].trim(); h.summary = x[h.key + 'Summary'].trim(); h.items = L(h.key + 'Items'); });
       doc.cadence = L('cadence'); doc.risks = L('risks');
+      if (n.cash) { n.cash.in = n.cash.months.map((_, i) => Number(x['cin' + i]) || 0); n.cash.out = n.cash.months.map((_, i) => Number(x['cout' + i]) || 0); n.cash.net = n.cash.in.map((v, i) => v - n.cash.out[i]); }
+      if (doc.revenuePath) { const r = doc.revenuePath; r.lines.forEach((ln, k) => { ln.values = r.years.map((_, i) => Number(x[`rp${k}_${i}`]) || 0); }); r.staff = r.years.map((_, i) => Number(x['rs' + i]) || 0); }
       if (await savePlan(doc)) { st.editing = false; render(); } } },
       el('p', { class: 'ceo-sub' }, 'One item per line. Saved to your Supabase; only staff can read or change it.'),
       el('label', null, 'How the plan works', el('textarea', { name: 'how', rows: 3 }, p.how)), el('label', null, 'Next review', el('input', { type: 'date', name: 'nextReview', value: p.nextReview || '' })),
@@ -213,6 +298,12 @@ function mount(root, sb, opts) {
       el('h3', null, 'Now'), el('label', null, 'Name', el('input', { name: 'nowName', value: now.name })), el('label', null, 'Summary', el('textarea', { name: 'nowSummary', rows: 2 }, now.summary)),
       now.months.map((m, i) => el('fieldset', { class: 'ceo-fs' }, el('legend', null, m.month), el('label', null, 'Theme', el('input', { name: 'theme' + i, value: m.theme })), el('label', null, 'Work', ta('items' + i, m.items)), el('label', null, 'Gate', el('input', { name: 'gate' + i, value: m.gate })))),
       p.horizons.filter(h => h.key !== 'now').map(h => el('fieldset', { class: 'ceo-fs' }, el('legend', null, h.key === 'next' ? 'Next' : 'Later'), el('label', null, 'Name', el('input', { name: h.key + 'Name', value: h.name })), el('label', null, 'Summary', el('textarea', { name: h.key + 'Summary', rows: 2 }, h.summary)), el('label', null, 'Items', ta(h.key + 'Items', h.items)))),
+      now.cash ? el('fieldset', { class: 'ceo-fs' }, el('legend', null, 'Q4 cash plan (J$ a month)'), el('div', { class: 'tbl-wrap' }, el('table', { class: 'ceo-numtbl' }, el('thead', null, el('tr', null, el('th', null, ''), now.cash.months.map(m => el('th', null, m)))),
+        el('tbody', null, el('tr', null, el('td', null, 'Money in'), now.cash.months.map((_, i) => el('td', null, el('input', { type: 'number', name: 'cin' + i, value: now.cash.in[i] || 0, class: 'ceo-num', 'aria-label': 'Money in ' + now.cash.months[i] })))),
+          el('tr', null, el('td', null, 'Money out'), now.cash.months.map((_, i) => el('td', null, el('input', { type: 'number', name: 'cout' + i, value: now.cash.out[i] || 0, class: 'ceo-num', 'aria-label': 'Money out ' + now.cash.months[i] })))))))) : null,
+      p.revenuePath ? el('fieldset', { class: 'ceo-fs' }, el('legend', null, 'Path to J$100M (J$ millions)'), el('div', { class: 'tbl-wrap' }, el('table', { class: 'ceo-numtbl' }, el('thead', null, el('tr', null, el('th', null, ''), p.revenuePath.years.map(y => el('th', null, y)))),
+        el('tbody', null, p.revenuePath.lines.map((ln, k) => el('tr', null, el('td', null, ln.name), p.revenuePath.years.map((y, i) => el('td', null, el('input', { type: 'number', step: '0.1', name: `rp${k}_${i}`, value: ln.values[i] || 0, class: 'ceo-num', 'aria-label': `${ln.name} ${y}` }))))),
+          el('tr', null, el('td', null, 'Staff'), p.revenuePath.years.map((y, i) => el('td', null, el('input', { type: 'number', name: 'rs' + i, value: p.revenuePath.staff[i] || 0, class: 'ceo-num', 'aria-label': 'Staff ' + y })))))))) : null,
       el('label', null, 'Cadence', ta('cadence', p.cadence)), el('label', null, 'Risks', ta('risks', p.risks)),
       el('div', { class: 'opts' }, el('button', { class: 'btn primary', type: 'submit', style: 'min-height:48px' }, 'Save plan'), el('button', { class: 'btn', type: 'button', onclick: () => { st.editing = false; render(); } }, 'Cancel')));
     return panel('Edit the business plan', null, f);

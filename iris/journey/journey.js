@@ -315,14 +315,14 @@ function acceptInvite(inv, x) {
 /* ---------- Client space ---------- */
 const PNAV_HOME = ['Home', [['home','Home'],['project','My project'],['audits','Audits'],['academy','Academy']]];
 const PNAV_CLIENT = [PNAV_HOME, ['Your business', [['crm','CRM'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
-const PNAV_STAFF = [PNAV_HOME, ['Company', [['crm','My CRM'],['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
+const PNAV_STAFF = [PNAV_HOME, ['Company', [['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
 let upsellTimer = null;
 function portal(sub) {
   if (!S.user) { location.hash = '#/'; return el('div'); }
   const staff = !!(L() && L().staff && L().staff());
   const PNAV = staff ? PNAV_STAFF : PNAV_CLIENT;
   if (!staff && (sub === 'ceo' || sub === 'team' || sub === 'staff')) sub = 'home';
-  if (staff && sub === 'staff') sub = 'ceo';
+  if (staff && (sub === 'staff' || sub === 'crm')) sub = 'ceo';
   const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
   const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
   const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps, ceo:() => L().ceoBody(), team:() => L().teamBody()};
