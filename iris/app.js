@@ -542,7 +542,7 @@ function vSettings() {
     panel('Workspace', el('div', {class:'body'}, el('dl', {class:'dl'}, el('dt', null, 'Name'), el('dd', null, W.meta.name), el('dt', null, 'Type'), el('dd', null, W.meta.kind === 'demo' ? 'Sample data' : 'Live workspace'), el('dt', null, 'Clients'), el('dd', null, W.clients.length), el('dt', null, 'Deals'), el('dd', null, W.deals.length), el('dt', null, 'Last saved'), el('dd', null, W.meta.updated ? new Date(W.meta.updated).toLocaleString() : '—')),
       el('p', {class:'muted'}, 'Everything is stored in this browser on this device. Nothing is uploaded. Export a backup before clearing browser data or switching phones.'),
       el('div', {class:'opts'}, el('button', {class:'btn primary', onclick:() => download(`iris-${(W.meta.name || 'workspace').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${today()}.json`, JSON.stringify(W, null, 1), 'application/json')}, 'Export backup'), el('label', {class:'btn'}, 'Import workspace file', ji), el('label', {class:'btn'}, 'Import HQ ledger CSV', ci)))),
-    panel('Install and week', el('div', {class:'body'}, el('p', {class:'muted', style:'margin-top:0'}, 'Install IRIS to open it like an app, full screen and offline. On iPhone: Share, then Add to Home Screen. On Android or desktop Chrome: the Install button or the browser menu.'),
+    panel('Install, theme and week', el('div', {class:'body'}, el('label', {class:'sd', style:'margin-bottom:12px'}, 'Theme', el('select', {class:'btn', 'aria-label':'Theme', onchange:e => setTheme(e.target.value)}, [['dark','Obsidian (dark)'],['light','Pearl (light)'],['auto','Match this device']].map(([v, l]) => el('option', {value:v, selected:getTheme() === v}, l)))), el('p', {class:'muted', style:'margin-top:0'}, 'Install IRIS to open it like an app, full screen and offline. On iPhone: Share, then Add to Home Screen. On Android or desktop Chrome: the Install button or the browser menu.'),
       el('div', {class:'opts'}, inst, el('button', {class:'btn', onclick:() => { W.people.forEach(p => p.load = 0); log('Team load', 'New week', 'Weekly hours reset to zero', 'L0'); save(); render(); toast('Weekly load reset'); }}, 'New week: reset load')),
       el('p', {class:'muted'}, 'Reset to the sample workspace (your data is cleared from this device):'),
       el('div', {class:'opts'}, el('button', {class:'btn', onclick:() => { if (!confirmTwice()) return; W = sampleWorkspace(); save(); sel = null; render(); toast('Sample workspace loaded'); }}, 'Load sample workspace'))))));
@@ -724,6 +724,17 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && sel) { e.preventDefault(); run(item(sel)); }
   }
 });
+
+/* ---------- theme ---------- */
+const getTheme = () => { try { return localStorage.getItem('iris-theme') || 'dark'; } catch (e) { return 'dark'; } };
+function applyTheme(pref) {
+  const t = pref === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : pref;
+  document.documentElement.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#F2F1ED' : '#161616');
+}
+function setTheme(pref) { try { localStorage.setItem('iris-theme', pref); } catch (e) {} applyTheme(pref); }
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (getTheme() === 'auto') applyTheme('auto'); });
+applyTheme(getTheme());
 
 /* ---------- install (PWA) ---------- */
 let deferred = null;

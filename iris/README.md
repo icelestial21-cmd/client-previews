@@ -1,4 +1,4 @@
-# IRIS — iCelestial CRM (installable preview, v0.3)
+# IRIS — iCelestial CRM (installable preview, v0.4)
 
 IRIS is iCelestial's AI Chief of Staff, rebuilt as a CRM you can install as an app.
 
@@ -25,4 +25,4 @@ On iPhone: Share → Add to Home Screen. On Android or desktop Chrome: Install I
 - IRIS's rules are deterministic (no AI model calls yet).
 
 ## Design references
-Linear (DESIGN.md via awesome-design-md): tonal surface ladder, hairline borders, single accent for action and focus. Superhuman: triage inbox with list/detail and keyboard. Mercury: sober money tables, tabular figures. Toggle adapted from Uiverse (AnthonyPreite, MIT). Brand: iCelestial indigo, sky blue #279EFE, blaze #FF4E02 only where an owner must decide.
+Linear (DESIGN.md via awesome-design-md): tonal surface ladder, hairline borders, single accent for action and focus. Superhuman: triage inbox with list/detail and keyboard. Mercury: sober money tables, tabular figures. Toggle adapted from Uiverse (AnthonyPreite, MIT). Palette: Crimson Depth #710014 (primary actions, owner decisions), Warm Sand #B38F6F (focus, progress, passed checks), Soft Pearl #F2F1ED (text; light-theme canvas), Obsidian Black #161616 (dark canvas). Themes: Obsidian (default), Pearl, or match the device, in Settings.
