@@ -86,7 +86,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawe
 function siteNav() {
   return el('nav', {class:'site-nav', 'aria-label':'iCelestial'}, el('div', {class:'wrap'},
     el('a', {class:'wordmark', href:'#/'}, logo(34), el('b', null, 'iCelestial')),
-    el('div', {class:'links'}, el('a', {href:'#/start/build'}, 'Build'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/', onclick:e => { e.preventDefault(); location.hash = '#/'; setTimeout(() => { const p = document.getElementById('pricing'); if (p) p.scrollIntoView({behavior:'smooth'}); }, 50); }}, 'Pricing'),
+    el('div', {class:'links'}, el('a', {href:'#/start/build'}, 'Build'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing', 'aria-current':location.hash === '#/pricing' ? 'page' : null}, 'Pricing'),
       S.user ? el('a', {class:'btn primary', href:'#/app'}, 'My space') : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
 }
 function heroVisual() {
@@ -98,8 +98,6 @@ function heroVisual() {
 }
 function vHome() {
   const choice = (id, title, line) => el('a', {class:'choice', href:`#/start/${id}`}, el('span', {class:'ico'}, svg(IC[id])), el('span', null, el('b', null, title), el('span', null, line)), el('span', {class:'arrow', 'aria-hidden':'true'}, '→'));
-  const stat = (b, s) => el('div', {class:'stat'}, el('b', null, b), el('span', null, s));
-  const priceCard = p => el('div', {class:'price-card' + (p.id === 'pro' ? ' feature' : '')}, el('h3', null, p.name), el('div', {class:'amt'}, usd(p.usd)), el('div', {class:'per'}, p.usd ? 'per user, per month' : '1 user, always free'), el('ul', null, p.items.map(i => el('li', null, i))), el('a', {class:'btn' + (p.id === 'pro' ? ' primary' : ''), href:'#/signup'}, p.usd ? `Start free, upgrade to ${p.name}` : 'Start free'));
   return el('div', null, siteNav(),
     el('div', {class:'wrap'},
       el('section', {class:'hero'},
@@ -108,24 +106,71 @@ function vHome() {
           el('div', {class:'choices'}, choice('build', 'Build your website', 'Price range in a minute. Track, pay and approve in your space.'), choice('audit', 'Audit your site', 'Free Quick Scan. Full report from US$29.'), choice('learn', 'Learn with Academy', 'Free starter courses on getting found and selling.')),
           el('div', {class:'after'}, el('span', null, 'Already a client? ', el('a', {href:'#/login'}, 'Log in')), el('span', null, 'Invited by iCelestial? ', el('a', {href:'#/invite'}, 'Accept your invite')))),
         heroVisual())),
-    el('section', {class:'band'}, el('div', {class:'wrap stats'}, stat('50+', 'website templates to start from'), stat('14', 'days for a standard website'), stat('30', 'minutes to reply in business hours'), stat('J$ · US$', 'prices on everything we sell'))),
     el('div', {class:'wrap'},
       el('section', {class:'zrow'}, el('div', {class:'ztext'}, el('h2', null, 'Your client space'), el('p', null, 'Everything about your project in one place, on your phone or computer.'), el('ul', null, el('li', null, 'Quote, deposit and invoices, by PayPal or bank transfer'), el('li', null, 'A live tracker from quote to launch'), el('li', null, 'Files, approvals and messages with our team')), el('a', {class:'btn primary', href:'#/signup'}, 'Create your free account')),
         el('div', {class:'zvis'}, el('div', {class:'stages'}, ['Quote','Deposit','Build','Review','Launch','Care'].map((s, i) => el('div', {class:i < 2 ? 'done' : i === 2 ? 'now' : ''}, s))), el('p', {class:'muted', style:'margin:14px 0 0'}, 'Build in progress. Next: review the first draft.'))),
-      el('section', {class:'zrow rev'}, el('div', {class:'ztext'}, el('h2', null, 'IRIS runs the busywork'), el('p', null, 'Upgrade your CRM and connect the apps you already use. IRIS sorts new work, drafts replies for you to send, chases payments and only interrupts you when something needs a decision.'), el('a', {class:'btn', href:'#pricing', onclick:e => { e.preventDefault(); document.getElementById('pricing').scrollIntoView({behavior:'smooth'}); }}, 'See plans')),
+      el('section', {class:'zrow rev'}, el('div', {class:'ztext'}, el('h2', null, 'IRIS runs the busywork'), el('p', null, 'Upgrade your CRM and connect the apps you already use. IRIS sorts new work, drafts replies for you to send, chases payments and only interrupts you when something needs a decision.'), el('a', {class:'btn', href:'#/pricing'}, 'See plans and pricing')),
         el('div', {class:'zvis'}, el('ul', {class:'rows'}, [['WhatsApp lead: booking request', 'Drafted a reply for you', 'ac'], ['Invoice INV-1043 overdue 3 days', 'Reminder drafted', 'L1'], ['Spend over budget: ads top-up', 'Needs your decision', 'L3']].map(([t, m, d]) => el('li', null, el('span', {class:'dot ' + d}), el('div', null, el('div', {class:'t'}, t), el('div', {class:'m'}, m))))))),
       el('section', {class:'work'}, el('h2', null, 'Recent work'), el('p', {class:'sub'}, 'Platforms and stores built in-house by iCelestial.'),
         el('div', {class:'work-grid'},
           el('article', {class:'work-card'}, el('img', {src:'../../assets/shot_caribbean_sports_quest.png', alt:'Caribbean Sports Quest platform home page', loading:'lazy'}), el('div', null, el('b', null, 'Caribbean Sports Quest'), el('span', null, 'Sports discovery and media platform, with desktop and Android apps'))),
-          el('article', {class:'work-card'}, el('img', {src:'../../assets/shot_atelier_veylora.png', alt:'Atelier Veylora online store', loading:'lazy'}), el('div', null, el('b', null, 'Atelier Veylora'), el('span', null, 'E-commerce store on Shopify'))))),
-      el('section', {class:'pricing', id:'pricing'}, el('h2', null, 'Plans for your CRM'), el('p', {class:'sub'}, 'Start free. Upgrade per user, billed monthly in US$ by PayPal. Builds, audits and courses are priced separately.'), el('div', {class:'price-grid'}, PLANS.map(priceCard)))),
-    el('section', {class:'contact'}, el('div', {class:'wrap'}, el('a', {href:'https://wa.me/18764876913', target:'_blank', rel:'noopener'}, 'WhatsApp +1 876 487 6913'), el('span', {class:'sep', 'aria-hidden':'true'}), el('a', {href:'mailto:info@icelestial.com'}, 'info@icelestial.com'))),
+          el('article', {class:'work-card'}, el('img', {src:'../../assets/shot_atelier_veylora.png', alt:'Atelier Veylora online store', loading:'lazy'}), el('div', null, el('b', null, 'Atelier Veylora'), el('span', null, 'E-commerce store on Shopify')))))),
+    siteFooter());
+}
+function siteFooter() {
+  return [el('section', {class:'contact'}, el('div', {class:'wrap'}, el('a', {href:'https://wa.me/18764876913', target:'_blank', rel:'noopener'}, 'WhatsApp +1 876 487 6913'), el('span', {class:'sep', 'aria-hidden':'true'}), el('a', {href:'mailto:info@icelestial.com'}, 'info@icelestial.com'))),
     el('footer', {class:'site-foot'}, el('div', {class:'wrap'}, el('div', {class:'cols'},
       el('div', null, el('a', {class:'wordmark', href:'#/', style:'margin-bottom:10px'}, logo(30), el('b', null, 'iCelestial')), el('div', null, 'Innovate. Build. Elevate.'), el('div', {style:'margin-top:8px'}, 'Mon–Fri 9am–5pm, Sat 10am–3pm (Jamaica)')),
-      el('div', null, el('h4', null, 'Start'), el('a', {href:'#/start/build'}, 'Build your website'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy')),
+      el('div', null, el('h4', null, 'Start'), el('a', {href:'#/start/build'}, 'Build your website'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing'}, 'Pricing')),
       el('div', null, el('h4', null, 'Account'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
       el('div', null, el('h4', null, 'Company'), el('a', {href:'#/'}, 'About'), el('a', {href:'#/'}, 'FAQs'), el('a', {href:'#/'}, 'Privacy'), el('a', {href:'#/'}, 'Terms'))),
-      el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, 'Prototype for testing')))));
+      el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, 'Prototype for testing'))))];
+}
+function vPricing() {
+  const seats = S.pricingSeats || 1;
+  const setSeats = n => { S.pricingSeats = Math.max(1, Math.min(50, n)); save(); render(); };
+  const go = p => S.user ? '#/app/upgrade' : '#/signup';
+  const card = p => el('div', {class:'price-card' + (p.id === 'pro' ? ' feature' : '')},
+    p.id === 'pro' ? el('span', {class:'pill crim', style:'align-self:flex-start'}, 'Most teams start here') : null,
+    el('h3', null, p.name), el('div', {class:'amt num'}, usd(p.usd)),
+    el('div', {class:'per'}, p.usd ? `per user a month · ${seats} user${seats > 1 ? 's' : ''} = ${usd(p.usd * seats)}/mo` : '1 user, always free'),
+    el('div', null, p.line), el('ul', null, p.items.map(i => el('li', null, i))),
+    el('a', {class:'btn' + (p.id === 'pro' ? ' primary' : ''), style:'justify-content:center;min-height:48px', href:go(p)}, p.usd ? (S.user ? `Upgrade to ${p.name}` : `Start free, then upgrade to ${p.name}`) : (S.user ? 'Go to my space' : 'Create a free account')));
+  const Y = '✓', N = '—';
+  const ROWS = [
+    ['Client space: quote, deposit, tracker, files, invoices', Y, Y, Y], ['Messages with the iCelestial team', Y, Y, Y],
+    ['Users', '1', 'Up to 10', 'Unlimited'], ['Contacts', '100', 'Unlimited', 'Unlimited'], ['Pipelines', '1', 'Unlimited', 'Unlimited'], ['Tasks', Y, Y, Y],
+    ['Connect WhatsApp Business, Gmail, Instagram, Google Calendar, QuickBooks', N, Y, Y], ['Automated follow-ups and reminders', N, Y, Y],
+    ['IRIS routes new work and escalates what needs you', N, N, Y], ['IRIS drafts replies and chases payments', N, N, Y],
+    ['Custom workflows and the sports-league module', N, N, Y], ['AI subagents for sales and social', N, N, Y], ['Priority support', N, N, Y]];
+  const table = el('div', {class:'tbl-wrap compare'}, el('table', null,
+    el('thead', null, el('tr', null, el('th', {scope:'col'}, 'Compare plans'), PLANS.map(p => el('th', {scope:'col', class:'c' + (p.id === 'pro' ? ' hl' : '')}, p.name)))),
+    el('tbody', null, ROWS.map(r => el('tr', null, el('th', {scope:'row'}, r[0]), r.slice(1).map((v, i) => el('td', {class:'c' + (i === 1 ? ' hl' : '') + (v === N ? ' no' : '')}, v === N ? el('span', {'aria-label':'Not included'}, N) : v === Y ? el('span', {'aria-label':'Included'}, Y) : v)))))));
+  const one = (title, price, note, href, cta) => el('div', {class:'oneoff-card'}, el('b', null, title), el('div', {class:'op num'}, price), el('span', null, note), href ? el('a', {href}, cta) : null);
+  const faq = (q, a) => el('details', {class:'faq'}, el('summary', null, q), el('p', null, a));
+  return el('div', null, siteNav(),
+    el('div', {class:'wrap pricing-page'},
+      el('header', {class:'pp-head'}, el('h1', null, 'Pricing'),
+        el('p', {class:'lede'}, 'Your client space and a starter CRM are free. Pay per user, monthly in US$, when you want IRIS to run more of your business.'),
+        el('div', {class:'seats'}, el('span', null, 'How many people will use it?'), el('button', {type:'button', 'aria-label':'Fewer users', onclick:() => setSeats(seats - 1)}, '−'), el('b', {class:'num', 'aria-live':'polite'}, seats), el('button', {type:'button', 'aria-label':'More users', onclick:() => setSeats(seats + 1)}, '+'))),
+      el('section', {class:'price-grid'}, PLANS.map(card)),
+      el('p', {class:'muted', style:'font-size:13px;margin:12px 0 0'}, 'Billed monthly in US$ through PayPal. Draft prices for testing before the January launch.'),
+      el('section', {class:'pp-section'}, el('h2', null, 'Compare plans'), table),
+      el('section', {class:'pp-section'}, el('h2', null, 'Websites, audits and courses'),
+        el('p', {class:'sub'}, 'One-off work, priced separately from the CRM. Builds start with a 50% deposit, paid by PayPal (we send a payment link) or bank transfer (we send an invoice).'),
+        el('div', {class:'oneoff'},
+          TYPES.map(t => one(t.label, `from ${jmd(t.base)}`, `${t.note} · about ${usdJ(t.base)}`, '#/start/build', 'Get your price range')),
+          one('Quick Scan', 'Free', 'Score and top issues for any website', '#/start/audit', 'Run a Quick Scan'),
+          one('Complete Audit', 'US$29', 'Full report in your space', '#/start/audit', 'Start with a Quick Scan'),
+          one('Audit + Action Plan', 'US$79', 'Report plus a prioritised fix list', '#/start/audit', 'Start with a Quick Scan'),
+          one('Academy starter courses', 'Free', 'Getting found, WhatsApp selling, pricing', '#/start/learn', 'Browse courses'))),
+      el('section', {class:'pp-section'}, el('h2', null, 'Questions'),
+        faq('What counts as a user?', 'Anyone on your team who logs in to your space. The Free plan has one user; on Pro and Business you pay for each person you add.'),
+        faq('How do I pay?', 'CRM plans are billed monthly in US$ through PayPal. Website deposits can be paid by PayPal or bank transfer, and you choose which when you pay.'),
+        faq('I am already an iCelestial client. Do I sign up?', 'No. We send you an invite. Your builds, invoices and care reports are already in your space, on the Free plan, and you upgrade when you want IRIS connected to your apps.'),
+        faq('Can I start without a website project?', 'Yes. Create a free account and use the CRM, audits and Academy on their own.')),
+      el('section', {class:'pp-cta'}, el('h2', null, 'Start free today'), el('p', null, 'Get a price for your website, scan your site, or set up your CRM.'), el('div', {class:'opts', style:'justify-content:center'}, el('a', {class:'btn primary', href:'#/signup', style:'min-height:48px'}, 'Create a free account'), el('a', {class:'btn', href:'#/start/build', style:'min-height:48px'}, 'Get a website price')))),
+    siteFooter());
 }
 function stepShell(back, title, sub, step, ...body) {
   return el('div', null, siteNav(), el('div', {class:'step-wrap'}, el('a', {class:'back', href:back}, '← Back'),
@@ -467,6 +512,7 @@ function render() {
   document.documentElement.setAttribute('data-theme', h.startsWith('/admin') ? 'dark' : 'light');
   let node;
   if (h === '/' || h === '') node = vHome();
+  else if (h === '/pricing') node = vPricing();
   else if (h === '/start/build') node = vBuild();
   else if (h === '/start/audit') node = vAudit();
   else if (h === '/start/learn') node = vLearn();
