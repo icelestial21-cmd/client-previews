@@ -51,6 +51,7 @@ button{cursor:pointer}
 .app{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
 .side{background:var(--s1);border-right:1px solid var(--hair);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.brand .ic{color:var(--ink);flex:none}
 .brand b{font-family:var(--font-display);font-size:21px;font-weight:500;letter-spacing:0}
 .brand span{display:block;color:var(--ink-3);font-size:12px}
 .nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r-md);color:var(--ink-2);text-decoration:none;font-weight:500}
@@ -219,5 +220,8 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--s2)}
   .checks{width:100%}
   .wa{bottom:72px}
   .top .hide-sm,.panel .hide-sm{display:none}
+  .btn{min-height:44px}
+  .btn.sm{min-height:36px}
+  .tabbar a{min-height:52px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

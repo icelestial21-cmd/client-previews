@@ -1,4 +1,4 @@
-# IRIS — iCelestial CRM (installable preview, v0.5)
+# IRIS — iCelestial CRM (installable preview, v0.6)
 
 IRIS is iCelestial's AI Chief of Staff, rebuilt as a CRM you can install as an app.
 

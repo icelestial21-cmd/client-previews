@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>iCelestial — website, client space and IRIS (prototype)</title>
+<title>iCelestial — icelestial.com, client space and IRIS (prototype)</title>
 <meta name="description" content="Prototype of the iCelestial journey: choose what you want to do, create a free account, get your client space and CRM, upgrade to run your business.">
 <meta property="og:title" content="iCelestial journey prototype">
 <meta property="og:description" content="Website → free account → client space and CRM → upgrade. Clickable prototype with sample data.">
@@ -12,6 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F2F1ED">
 <link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
@@ -21,7 +22,7 @@
 <body>
 <div class="demo-bar" role="navigation" aria-label="Prototype">
   <span class="demo-label">Prototype · sample data · nothing is sent or charged</span>
-  <span class="demo-links"><a href="#/">Website</a><a href="#/app">Client space</a><a href="#/admin">iCelestial admin</a><button type="button" id="reset">Reset</button></span>
+  <span class="demo-links"><a href="#/">Website</a><a href="#/app">Client space</a><a href="#/admin">iCelestial admin</a><button type="button" id="show-upsell">Show upgrade prompt</button><button type="button" id="reset">Reset</button></span>
 </div>
 <div id="root"></div>
 <div class="scrim" id="scrim"></div>
@@ -29,6 +30,7 @@
   <header><h2 id="drawer-title"></h2><button class="btn ghost sm" id="drawer-close">Close</button></header>
   <div class="body" id="drawer-body"></div>
 </aside>
+<aside class="slideover" id="upsell" role="dialog" aria-label="Upgrade your CRM" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="journey.js"></script>
 </body>

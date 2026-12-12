@@ -326,12 +326,22 @@ function vToday() {
   if (!W.pending.length) dec.append(el('li', null, el('div', {class:'empty', style:'width:100%'}, 'Nothing waiting. IRIS only asks when a threshold is crossed.')));
   left.append(panel(`Waiting on owners${W.pending.length ? ` (${W.pending.length})` : ''}`, dec));
   // suggestions
-  const sug = scan(), sl = el('ul', {class:'rows'});
+  const sugAll = scan(), sl = el('ul', {class:'rows'});
+  const sug = showAllSug ? sugAll : sugAll.slice(0, 5);
   sug.forEach(s => sl.append(el('li', null, el('span', {class:`dot ${s.level}`}), el('div', null, el('div', {class:'t'}, s.title), el('div', {class:'m'}, s.note),
     el('div', {class:'opts'}, s.run ? el('button', {class:'btn sm', onclick:() => { s.run(); W.dismissed[s.key] = t; save(); render(); toast('Done. Added to Tasks.'); }}, s.action) : null,
       el('button', {class:'btn ghost sm', onclick:() => { W.dismissed[s.key] = t; save(); render(); }}, 'Dismiss for today'))))));
   if (!sug.length) sl.append(el('li', null, el('div', {class:'empty', style:'width:100%'}, 'IRIS has nothing to flag right now.')));
+  if (sugAll.length > 5) sl.append(el('li', null, el('button', {class:'btn ghost sm', onclick:() => { showAllSug = !showAllSug; render(); }}, showAllSug ? 'Show fewer' : `Show ${sugAll.length - 5} more`)));
   left.append(panel('IRIS noticed', sl, el('span', {class:'muted hide-sm', style:'font-size:12px'}, 'Rules-based scan of pipeline, billing, plan and load')));
+  // quarter progress (goal-gradient: show how close the plan is to done)
+  if (W.milestones.length) {
+    const passed = W.milestones.filter(m => m.d < t).length, total = W.milestones.length, pct = Math.round(passed / total * 100);
+    const nx = W.milestones.find(m => m.d >= t);
+    right.append(panel('Quarter progress', el('div', {class:'body'}, el('div', {style:'display:flex;justify-content:space-between;gap:8px;margin-bottom:8px'}, el('strong', {class:'num'}, `${passed} of ${total} gates passed`), el('span', {class:'muted num'}, `${pct}%`)),
+      el('div', {class:'bar', style:'height:10px', role:'progressbar', 'aria-valuemin':'0', 'aria-valuemax':String(total), 'aria-valuenow':String(passed), 'aria-label':'Gates passed'}, el('i', {style:`width:${Math.max(3, pct)}%`})),
+      nx ? el('p', {class:'muted', style:'margin:10px 0 0'}, `Next: ${nx.m.split(';')[0]}, ${fd(nx.d)} (${days(t, nx.d)} days)`) : null)));
+  }
   // tasks this week
   const tl = el('ul', {class:'rows'});
   const mine = W.tasks.filter(x => x.status === 'open' && x.due <= addDays(t, 7)).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 8);
@@ -378,7 +388,7 @@ function taskRow(x) {
   return el('li', null, cb, el('div', {style:'min-width:0'}, el('div', {class:'t', style:x.status === 'done' ? 'text-decoration:line-through;color:var(--ink-3)' : ''}, x.title), el('div', {class:'m'}, `${person(x.owner).name}${x.ws ? ` · ${x.ws}` : ''}${x.note ? ` · ${x.note}` : ''}`)), el('div', {class:'r num m', style:late ? 'color:var(--act)' : ''}, late ? `Late, ${fd(x.due)}` : fd(x.due)));
 }
 
-let sel = null;
+let sel = null, showAllSug = false;
 function vInbox() {
   const v = view();
   const items = W.inbox;
