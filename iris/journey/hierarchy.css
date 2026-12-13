@@ -123,7 +123,7 @@ input, textarea, select { caret-color: var(--act); }
 .load-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 54px; gap: 10px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--hair); }
 .load-row:last-child { border-bottom: 0; }
 .load-track { height: 6px; border-radius: 999px; background: var(--s3); overflow: hidden; }
-.load-track i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .2s ease; }
+.load-track i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .load-track i.high { background: var(--act-fill); }
 
 /* Request Triage Row */
