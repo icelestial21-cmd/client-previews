@@ -312,27 +312,62 @@ function acceptInvite(inv, x) {
   save(); location.hash = '#/app'; toast('Invite accepted');
 }
 
-/* ---------- Client space ---------- */
+/* ---------- Client space & Tiered Staff Workspaces ---------- */
 const PNAV_HOME = ['Home', [['home','Home'],['project','My project'],['audits','Audits'],['academy','Academy']]];
 const PNAV_CLIENT = [PNAV_HOME, ['Your business', [['crm','CRM'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
-const PNAV_STAFF = [PNAV_HOME, ['Company', [['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
+const PNAV_STAFF_EXEC = [PNAV_HOME, ['Company', [['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
+const PNAV_STAFF_MGR = [['Operations', [['manage','Manager dashboard'],['team','Team'],['messages','Messages']]]];
+const PNAV_STAFF_EMP = [['Workspace', [['work','My workspace'],['team','Team'],['messages','Messages']]]];
+const PNAV_STAFF_CON = [['Project', [['contractor','Assigned project']]]];
 let upsellTimer = null;
 function portal(sub) {
+  const H = window.ICEL_HIER;
+  const staffRoutes = ['ceo', 'manage', 'work', 'contractor', 'team', 'staff'];
+  if (!L() && staffRoutes.includes(sub) && !S.user) {
+    S.user = { first: 'Czedale', last: 'Heath', business: 'iCelestial', email: 'info@icelestial.com', since: now(), protoStaff: true };
+    save();
+  }
   if (!S.user) { location.hash = '#/'; return el('div'); }
-  const staff = !!(L() && L().staff && L().staff());
-  const PNAV = staff ? PNAV_STAFF : PNAV_CLIENT;
-  if (!staff && (sub === 'ceo' || sub === 'team' || sub === 'staff')) sub = 'home';
-  if (staff && (sub === 'staff' || sub === 'crm')) sub = 'ceo';
+  const isLiveStaff = !!(L() && L().staff && L().staff());
+  const isProtoStaff = !L() && (!!S.user.protoStaff || staffRoutes.includes(sub));
+  const staff = isLiveStaff || isProtoStaff;
+  const tier = staff && H ? H.activeTier() : (staff ? 'executive' : 'client');
+  const PNAV = !staff ? PNAV_CLIENT : (tier === 'executive' ? PNAV_STAFF_EXEC : tier === 'manager' ? PNAV_STAFF_MGR : tier === 'employee' ? PNAV_STAFF_EMP : PNAV_STAFF_CON);
+  if (!staff && staffRoutes.includes(sub)) sub = 'home';
+  if (staff && (sub === 'staff' || sub === 'crm')) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : 'work';
+  if (staff && tier === 'manager' && sub === 'ceo') sub = 'manage';
+  if (staff && tier === 'employee' && (sub === 'ceo' || sub === 'manage')) sub = 'work';
+  if (staff && tier === 'contractor' && sub !== 'contractor') sub = 'contractor';
   const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
   const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
-  const views = {home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps, ceo:() => L().ceoBody(), team:() => L().teamBody()};
-  const titles = {home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps', ceo:'CEO dashboard', team:'Team'};
+  const views = {
+    home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps,
+    ceo:() => L() ? L().ceoBody() : H.viewExecutive(render),
+    manage:() => H.viewManager(render),
+    work:() => H.viewEmployee(render),
+    contractor:() => H.viewContractor(render),
+    team:() => L() ? L().teamBody() : H.viewTeam(render)
+  };
+  const titles = {
+    home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
+    ceo:'CEO dashboard', manage:'Manager dashboard', work:'My workspace', contractor:'Assigned project', team:'Team & corporate hierarchy'
+  };
   if (staff) titles.crm = 'My CRM';
-  const subs = {ceo:'Work log, operations, pipeline and the rolling business plan', team:'Who is on the iCelestial team and what they do', crm:staff ? 'Your contacts, deals and tasks' : ''};
+  const subs = {
+    ceo:'Work log, operations, pipeline, treasury, and the rolling business plan',
+    manage:'Team projects, client requests, workload delegation, and scoped budgets',
+    work:'Your assigned tasks, project checklists, and daily work log',
+    contractor:'Single-project contractor workspace (dormant)',
+    team:'Corporate hierarchy, reporting lines, project assignments, and RLS permissions',
+    crm:staff ? 'Your contacts, deals and tasks' : ''
+  };
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
+  const tierLabel = { executive:'Executive tier', manager:'Manager tier', employee:'Employee tier', contractor:'Contractor tier' }[tier] || 'iCelestial team';
   return el('div', {class:'app portal'},
     el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, 'iCelestial'), el('span', null, S.user.business))),
-      el('div', {class:'plan'}, staff ? 'iCelestial team' : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`), nav,
+      el('div', {class:'plan'}, staff ? tierLabel : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`),
+      staff && H ? H.sidebarControls(render) : null,
+      nav,
       el('div', {class:'foot'}, el('button', {class:'btn ghost sm', onclick:() => { if (L()) return L().logout(); S.user = null; save(); location.hash = '#/'; }}, 'Log out'))),
     el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, `${planOf().name} plan`)),
       mnav, el('main', {class:'view'}, (views[sub] || pHome)())));
@@ -557,7 +592,7 @@ function render() {
   root.append(node);
 }
 window.addEventListener('hashchange', () => { closeDrawer(); render(); window.scrollTo(0, 0); });
-$('reset').onclick = () => { S = seed(); try { sessionStorage.removeItem('icel-upsell-shown'); } catch (e) {} save(); location.hash = '#/'; render(); toast('Prototype reset'); };
+$('reset').onclick = () => { S = seed(); if (window.ICEL_HIER) window.ICEL_HIER.reset(); try { sessionStorage.removeItem('icel-upsell-shown'); } catch (e) {} save(); location.hash = '#/'; render(); toast('Prototype reset'); };
 $('show-upsell').onclick = () => { if (!S.user) { toast('Create an account first'); return; } if (S.plan !== 'free') { toast('Already upgraded'); return; } if (!location.hash.startsWith('#/app')) location.hash = '#/app'; setTimeout(showUpsell, 100); };
 if (L()) L().init({S, save, render, toast, el, openDrawer, closeDrawer, modal, siteNav, jmd, usdJ, usd, both, logo, stagesBar, quoteRange, TYPES, ago, now, today, hideUpsell, kpi, set:v => { S = v; } });
 else render();
