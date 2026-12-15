@@ -86,6 +86,7 @@ async function load(user) {
   S.messages = D.requests.flatMap(r => [{ from:'me', text:r.subject + (r.details && r.details !== r.subject ? ` — ${r.details}` : ''), at:r.created_at }, r.status !== 'new' ? { from:'iCelestial', text:`${r.code || 'Request'}: ${r.status === 'done' ? 'done' : 'in progress'}`, at:r.created_at } : null].filter(Boolean));
   if (!S.messages.length) S.messages = [{ from:'iCelestial', text:`Welcome, ${first}. Send us a message here and the team replies within 30 minutes during business hours.`, at:new Date().toISOString() }];
   await loadCrm(user.id);
+  if (!D.staff && window.ICEL_OFFICE) { try { await window.ICEL_OFFICE.load(sb, A, user); } catch (e) { console.warn(e); } }
   if (audits && audits[0]) S.audit = { url:audits[0].site_url, score:audits[0].score, findings:(audits[0].findings || []).map(f => f.txt || f.label || String(f)), live:true, at:audits[0].created_at };
   A.save();
 }

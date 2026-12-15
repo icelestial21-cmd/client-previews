@@ -332,7 +332,10 @@ function portal(sub) {
   const isProtoStaff = !L() && (!!S.user.protoStaff || staffRoutes.includes(sub));
   const staff = isLiveStaff || isProtoStaff;
   const tier = staff && H ? H.activeTier() : (staff ? 'executive' : 'client');
-  const PNAV = !staff ? PNAV_CLIENT : (tier === 'executive' ? PNAV_STAFF_EXEC : tier === 'manager' ? PNAV_STAFF_MGR : tier === 'employee' ? PNAV_STAFF_EMP : PNAV_STAFF_CON);
+  const OF = !staff && L() && window.ICEL_OFFICE;
+  if (OF && !OF.org()) return OF.welcome();
+  const PNAV_ORG = OF ? [PNAV_HOME, ['Dashboards', OF.items()], ['Account', [['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]] : null;
+  const PNAV = !staff ? (PNAV_ORG || PNAV_CLIENT) : (tier === 'executive' ? PNAV_STAFF_EXEC : tier === 'manager' ? PNAV_STAFF_MGR : tier === 'employee' ? PNAV_STAFF_EMP : PNAV_STAFF_CON);
   if (!staff && staffRoutes.includes(sub)) sub = 'home';
   if (staff && (sub === 'staff' || sub === 'crm')) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : 'work';
   if (staff && tier === 'manager' && sub === 'ceo') sub = 'manage';
@@ -348,11 +351,13 @@ function portal(sub) {
     contractor:() => H.viewContractor(render),
     team:() => L() ? L().teamBody() : H.viewTeam(render)
   };
+  if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { views[id] = () => OF.view(id); });
   const titles = {
     home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
     ceo:'CEO dashboard', manage:'Manager dashboard', work:'My workspace', contractor:'Assigned project', team:'Team & corporate hierarchy'
   };
   if (staff) titles.crm = 'My CRM';
+  if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { titles[id] = `${OF.title(id)} dashboard`; });
   const subs = {
     ceo:'Work log, operations, pipeline, treasury, and the rolling business plan',
     manage:'Team projects, client requests, workload delegation, and scoped budgets',
@@ -361,16 +366,17 @@ function portal(sub) {
     team:'Corporate hierarchy, reporting lines, project assignments, and RLS permissions',
     crm:staff ? 'Your contacts, deals and tasks' : ''
   };
+  if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { subs[id] = OF.sub(id); });
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
   const tierLabel = { executive:'Executive tier', manager:'Manager tier', employee:'Employee tier', contractor:'Contractor tier' }[tier] || 'iCelestial team';
   return el('div', {class:'app portal'},
-    el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, 'iCelestial'), el('span', null, S.user.business))),
-      el('div', {class:'plan'}, staff ? tierLabel : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`),
+    el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, OF ? 'IRIS' : 'iCelestial'), el('span', null, OF ? OF.org().name : S.user.business))),
+      el('div', {class:'plan'}, staff ? tierLabel : OF && OF.trialing() ? `Free trial · ${OF.trialDays()} days left` : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`),
       staff && H ? H.sidebarControls(render) : null,
       nav,
       el('div', {class:'foot'}, el('button', {class:'btn ghost sm', onclick:() => { if (L()) return L().logout(); S.user = null; save(); location.hash = '#/'; }}, 'Log out'))),
-    el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, `${planOf().name} plan`)),
-      mnav, el('main', {class:'view'}, (views[sub] || pHome)())));
+    el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, OF && OF.trialing() ? 'Free trial' : `${planOf().name} plan`)),
+      mnav, el('main', {class:'view'}, OF ? OF.banner() : null, (views[sub] || pHome)())));
 }
 /* Upgrade slide-over: on the free plan, about 30 seconds after arriving in the space; once per session */
 function armUpsell(sub) {
