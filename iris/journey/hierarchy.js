@@ -707,8 +707,8 @@ function viewManager(rerender) {
             }, [el('option', { value: '' }, 'Unassigned'), ...[actor, ...reports].map(u => el('option', { value: u.id, selected: r.assigned_to === u.id }, u.name.split(' ')[0]))]),
             el('select', {
               class: 'inline-sel', 'aria-label': `Status for ${r.code}`,
-              onchange: e => { if (LIVE_ON) return liveDo(() => LV.sb.from('project_requests').update({ status: e.target.value }).eq('id', r.id), rerender, `${r.code} marked ${e.target.value}`); r.status = e.target.value; saveH(); rerender(); toast(`${r.code} marked ${r.status}`); }
-            }, ['new', 'in progress', 'done'].map(st => el('option', { value: st, selected: r.status === st }, st))))))) : el('div', { class: 'empty' }, 'No open client requests for your team.')),
+              onchange: e => { if (LIVE_ON) return liveDo(() => LV.sb.from('project_requests').update({ status: e.target.value }).eq('id', r.id), rerender, `${r.code} marked ${e.target.value.replace('_', ' ')}`); r.status = e.target.value; saveH(); rerender(); toast(`${r.code} marked ${r.status}`); }
+            }, (LIVE_ON ? [['new', 'New'], ['in_progress', 'In progress'], ['done', 'Done']] : [['new', 'new'], ['in progress', 'in progress'], ['done', 'done']]).map(([st, lab]) => el('option', { value: st, selected: r.status === st }, lab))))))) : el('div', { class: 'empty' }, 'No open client requests for your team.')),
       el('section', { class: 'panel' },
         el('header', null, el('h2', null, 'Team work log')),
         el('ul', { class: 'rows' }, teamLogs.map(w => {

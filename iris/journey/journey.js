@@ -1,4 +1,4 @@
-/* iCelestial platform prototype: website → account (email, Google, WhatsApp code, invite) → client space + free CRM → per-user upgrade,
+/* iCelestial platform prototype: website → account (email, Google, WhatsApp code, invite) → workspace + free CRM → per-user upgrade,
    plus the iCelestial admin view. Sample data only. Nothing is sent, charged or stored anywhere but this browser. */
 (() => {
 'use strict';
@@ -21,7 +21,8 @@ const logo = size => { const s = document.createElementNS(NS, 'svg'); s.setAttri
 const IC = {
   build:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/>',
   audit:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8.5 11l1.8 1.8 3.2-3.6"/>',
-  learn:'<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>'
+  learn:'<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',
+  iris:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><circle cx="17.25" cy="17.25" r="3.75"/>'
 };
 const jmd = n => 'J$' + Math.round(n).toLocaleString('en-US');
 const usdJ = n => 'US$' + Math.round(n / FX).toLocaleString('en-US');
@@ -47,7 +48,7 @@ const FEATURES = [
 ];
 /* Per-user plans in US$ (draft; references: HubSpot Starter US$20/seat monthly, Zoho CRM Standard US$20 monthly, Pipedrive Lite US$14 annual) */
 const PLANS = [
-  {id:'free', name:'Free', usd:0, line:'Your client space and a starter CRM', items:['Your project: quote, deposit, tracker, files, invoices','Quick Scan audits and free Academy courses','CRM: 1 user, 100 contacts, 1 pipeline, tasks','Messages with the iCelestial team']},
+  {id:'free', name:'Free', usd:0, line:'Your workspace and a starter CRM', items:['Your project: quote, deposit, tracker, files, invoices','Quick Scan audits and free Academy courses','CRM: 1 user, 100 contacts, 1 pipeline, tasks','Messages with the iCelestial team']},
   {id:'pro', name:'Pro', usd:15, line:'Run your business from IRIS', items:['Everything in Free','Connect WhatsApp Business, Gmail, Instagram, Google Calendar, QuickBooks','Unlimited contacts and pipelines','Automated follow-ups and reminders','Add your team (per user)']},
   {id:'business', name:'Business', usd:29, line:'IRIS works as your chief of staff', items:['Everything in Pro','IRIS routes new work, drafts replies, chases payments, escalates what needs you','Custom workflows and the sports-league module','AI subagents for sales and social','Priority support']}
 ];
@@ -100,30 +101,30 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawe
 function siteNav() {
   return el('nav', {class:'site-nav', 'aria-label':'iCelestial'}, el('div', {class:'wrap'},
     el('a', {class:'wordmark', href:'#/'}, logo(34), el('b', null, 'iCelestial')),
-    el('div', {class:'links'}, el('a', {href:'#/start/build'}, 'Build'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing', 'aria-current':location.hash === '#/pricing' ? 'page' : null}, 'Pricing'),
-      S.user ? (L() && L().staff && L().staff() ? [el('a', {class:'btn ghost', href:'#/app'}, 'My space'), el('a', {class:'btn primary', href:'#/app/ceo'}, 'CEO dashboard')] : el('a', {class:'btn primary', href:'#/app'}, 'My space')) : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
+    el('div', {class:'links'}, el('a', {href:'#/services', 'aria-current':location.hash === '#/services' ? 'page' : null}, 'Services'), el('a', {href:'#/pricing', 'aria-current':location.hash === '#/pricing' ? 'page' : null}, 'IRIS'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'),
+      S.user ? el('a', {class:'btn primary', href:L() && L().staff && L().staff() ? (L().homeHash ? L().homeHash() : '#/app/ceo') : '#/app'}, 'Open my workspace') : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
 }
 function heroVisual() {
   return el('div', {class:'stage-vis', 'aria-hidden':'true'},
     el('div', {class:'frame f1'}), el('div', {class:'frame f2'}),
     el('div', {class:'vcard vc1'}, el('div', {class:'k'}, 'Your project'), el('div', {class:'v'}, 'Online store'), el('div', {class:'mini-stages'}, el('i', {class:'on'}), el('i', {class:'on'}), el('i', {class:'now'}), el('i'), el('i'), el('i')), el('div', {class:'k'}, 'Build in progress · launch in about 14 days')),
-    el('div', {class:'vcard vc2'}, el('span', {class:'pill'}, 'Deposit received'), el('div', {class:'v', style:'margin-top:8px'}, jmd(88500)), el('div', {class:'k'}, 'Paid by bank transfer · invoice sent to your space')),
+    el('div', {class:'vcard vc2'}, el('span', {class:'pill'}, 'Deposit received'), el('div', {class:'v', style:'margin-top:8px'}, jmd(88500)), el('div', {class:'k'}, 'Paid by bank transfer · invoice sent to your workspace')),
     el('div', {class:'vcard vc3'}, el('div', {class:'k'}, 'IRIS · today'), el('div', {style:'font-weight:600;margin:4px 0'}, '3 things need you'), el('div', {class:'k'}, 'Approve the homepage draft'), el('div', {class:'k'}, 'Reply to 2 WhatsApp leads'), el('div', {class:'k'}, 'Care invoice due on the 28th')));
 }
 function vHome() {
-  const choice = (id, title, line) => el('a', {class:'choice', href:`#/start/${id}`}, el('span', {class:'ico'}, svg(IC[id])), el('span', null, el('b', null, title), el('span', null, line)), el('span', {class:'arrow', 'aria-hidden':'true'}, '→'));
+  const choice = (id, title, line, href) => el('a', {class:'choice', href:href || `#/start/${id}`}, el('span', {class:'ico'}, svg(IC[id])), el('span', null, el('b', null, title), el('span', null, line)), el('span', {class:'arrow', 'aria-hidden':'true'}, '→'));
   return el('div', null, siteNav(),
     el('div', {class:'wrap'},
       el('section', {class:'hero'},
         el('div', null, el('h1', null, 'What do you want to do?'),
-          el('p', {class:'lede'}, 'Pick one. You get a free iCelestial account with your own client space and a starter CRM, so your project, payments, audits and courses live in one place.'),
-          el('div', {class:'choices'}, choice('build', 'Build your website', 'Price range in a minute. Track, pay and approve in your space.'), choice('audit', 'Audit your site', 'Free Quick Scan. Full report from US$29.'), choice('learn', 'Learn with Academy', 'Free starter courses on getting found and selling.')),
-          el('div', {class:'after'}, el('span', null, 'Already a client? ', el('a', {href:'#/login'}, 'Log in')), el('span', null, 'Invited by iCelestial? ', el('a', {href:'#/invite'}, 'Accept your invite')))),
+          el('p', {class:'lede'}, 'One account for all of it. Our team builds your website, store or automation, and IRIS, your AI office, helps you run marketing, sales, operations and money in the same place.'),
+          el('div', {class:'choices'}, choice('build', 'Build your website', 'Price range in a minute. Track, pay and approve in your workspace.'), choice('iris', 'Run your business in IRIS', 'Dashboards with an AI assistant in each. 14 days free.', '#/signup'), choice('audit', 'Audit your site', 'Free Quick Scan. Full report from US$29.'), choice('learn', 'Learn with Academy', 'Free starter courses on getting found and selling.')),
+          el('div', {class:'after'}, el('span', null, 'Need something specific? ', el('a', {href:'#/services'}, 'Browse all services')), el('span', null, 'Already a client? ', el('a', {href:'#/login'}, 'Log in')), el('span', null, 'Invited by iCelestial? ', el('a', {href:'#/invite'}, 'Accept your invite')))),
         heroVisual())),
     el('div', {class:'wrap'},
-      el('section', {class:'zrow'}, el('div', {class:'ztext'}, el('h2', null, 'Your client space'), el('p', null, 'Everything about your project in one place, on your phone or computer.'), el('ul', null, el('li', null, 'Quote, deposit and invoices, by PayPal or bank transfer'), el('li', null, 'A live tracker from quote to launch'), el('li', null, 'Files, approvals and messages with our team')), el('a', {class:'btn primary', href:'#/signup'}, 'Create your free account')),
+      el('section', {class:'zrow'}, el('div', {class:'ztext'}, el('h2', null, 'Your workspace'), el('p', null, 'Everything about your project in one place, on your phone or computer.'), el('ul', null, el('li', null, 'Quote, deposit and invoices, by PayPal or bank transfer'), el('li', null, 'A live tracker from quote to launch'), el('li', null, 'Files, approvals and messages with our team')), el('a', {class:'btn primary', href:'#/signup'}, 'Create your free account')),
         el('div', {class:'zvis'}, el('div', {class:'stages'}, ['Quote','Deposit','Build','Review','Launch','Care'].map((s, i) => el('div', {class:i < 2 ? 'done' : i === 2 ? 'now' : ''}, s))), el('p', {class:'muted', style:'margin:14px 0 0'}, 'Build in progress. Next: review the first draft.'))),
-      el('section', {class:'zrow rev'}, el('div', {class:'ztext'}, el('h2', null, 'IRIS runs the busywork'), el('p', null, 'Upgrade your CRM and connect the apps you already use. IRIS sorts new work, drafts replies for you to send, chases payments and only interrupts you when something needs a decision.'), el('a', {class:'btn', href:'#/pricing'}, 'See plans and pricing')),
+      el('section', {class:'zrow rev'}, el('div', {class:'ztext'}, el('h2', null, 'IRIS, your AI office'), el('p', null, 'Choose the dashboards your business needs: marketing, operations, finance, sales, HR and admin. Each one has an AI assistant that knows your numbers, and IRIS takes on your brand colours and logo so it feels like your own.'), el('a', {class:'btn', href:'#/pricing'}, 'See IRIS plans')),
         el('div', {class:'zvis'}, el('ul', {class:'rows'}, [['WhatsApp lead: booking request', 'Drafted a reply for you', 'ac'], ['Invoice INV-1043 overdue 3 days', 'Reminder drafted', 'L1'], ['Spend over budget: ads top-up', 'Needs your decision', 'L3']].map(([t, m, d]) => el('li', null, el('span', {class:'dot ' + d}), el('div', null, el('div', {class:'t'}, t), el('div', {class:'m'}, m))))))),
       el('section', {class:'work'}, el('h2', null, 'Recent work'), el('p', {class:'sub'}, 'Platforms and stores built in-house by iCelestial.'),
         el('div', {class:'work-grid'},
@@ -135,7 +136,7 @@ function siteFooter() {
   return [el('section', {class:'contact'}, el('div', {class:'wrap'}, el('a', {href:'https://wa.me/18764876913', target:'_blank', rel:'noopener'}, 'WhatsApp +1 876 487 6913'), el('span', {class:'sep', 'aria-hidden':'true'}), el('a', {href:'mailto:info@icelestial.com'}, 'info@icelestial.com'))),
     el('footer', {class:'site-foot'}, el('div', {class:'wrap'}, el('div', {class:'cols'},
       el('div', null, el('a', {class:'wordmark', href:'#/', style:'margin-bottom:10px'}, logo(30), el('b', null, 'iCelestial')), el('div', null, 'Innovate. Build. Elevate.'), el('div', {style:'margin-top:8px'}, 'Mon–Fri 9am–5pm, Sat 10am–3pm (Jamaica)')),
-      el('div', null, el('h4', null, 'Start'), el('a', {href:'#/start/build'}, 'Build your website'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy'), el('a', {href:'#/pricing'}, 'Pricing')),
+      el('div', null, el('h4', null, 'Start'), el('a', {href:'#/services'}, 'Services'), el('a', {href:'#/start/build'}, 'Get a website price'), el('a', {href:'#/pricing'}, 'IRIS plans'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy')),
       el('div', null, el('h4', null, 'Account'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
       el('div', null, el('h4', null, 'Company'), el('a', {href:'/about'}, 'About'), el('a', {href:'/contact'}, 'Contact'), el('a', {href:'/faqs'}, 'FAQs'), el('a', {href:'/privacy'}, 'Privacy'), el('a', {href:'/terms'}, 'Terms'))),
       el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, 'Prototype for testing'))))];
@@ -149,10 +150,10 @@ function vPricing() {
     el('h3', null, p.name), el('div', {class:'amt num'}, usd(p.usd)),
     el('div', {class:'per'}, p.usd ? `per user a month · ${seats} user${seats > 1 ? 's' : ''} = ${usd(p.usd * seats)}/mo` : '1 user, always free'),
     el('div', null, p.line), el('ul', null, p.items.map(i => el('li', null, i))),
-    el('a', {class:'btn' + (p.id === 'pro' ? ' primary' : ''), style:'justify-content:center;min-height:48px', href:go(p)}, p.usd ? (S.user ? `Upgrade to ${p.name}` : `Start free, then upgrade to ${p.name}`) : (S.user ? 'Go to my space' : 'Create a free account')));
+    el('a', {class:'btn' + (p.id === 'pro' ? ' primary' : ''), style:'justify-content:center;min-height:48px', href:go(p)}, p.usd ? (S.user ? `Upgrade to ${p.name}` : `Start free, then upgrade to ${p.name}`) : (S.user ? 'Open my workspace' : 'Create a free account')));
   const Y = '✓', N = '—';
   const ROWS = [
-    ['Client space: quote, deposit, tracker, files, invoices', Y, Y, Y], ['Messages with the iCelestial team', Y, Y, Y],
+    ['Workspace: quote, deposit, tracker, files, invoices', Y, Y, Y], ['Messages with the iCelestial team', Y, Y, Y],
     ['Users', '1', 'Up to 10', 'Unlimited'], ['Contacts', '100', 'Unlimited', 'Unlimited'], ['Pipelines', '1', 'Unlimited', 'Unlimited'], ['Tasks', Y, Y, Y],
     ['Connect WhatsApp Business, Gmail, Instagram, Google Calendar, QuickBooks', N, Y, Y], ['Automated follow-ups and reminders', N, Y, Y],
     ['IRIS routes new work and escalates what needs you', N, N, Y], ['IRIS drafts replies and chases payments', N, N, Y],
@@ -164,26 +165,26 @@ function vPricing() {
   const faq = (q, a) => el('details', {class:'faq'}, el('summary', null, q), el('p', null, a));
   return el('div', null, siteNav(),
     el('div', {class:'wrap pricing-page'},
-      el('header', {class:'pp-head'}, el('h1', null, 'Pricing'),
-        el('p', {class:'lede'}, 'Your client space and a starter CRM are free. Pay per user, monthly in US$, when you want IRIS to run more of your business.'),
+      el('header', {class:'pp-head'}, el('h1', null, 'IRIS plans'),
+        el('p', {class:'lede'}, 'Every new workspace starts with 14 days of the Business plan, free. After that, stay on Free or pay per user, monthly in US$.'),
         el('div', {class:'seats'}, el('span', null, 'How many people will use it?'), el('button', {type:'button', 'aria-label':'Fewer users', onclick:() => setSeats(seats - 1)}, '−'), el('b', {class:'num', 'aria-live':'polite'}, seats), el('button', {type:'button', 'aria-label':'More users', onclick:() => setSeats(seats + 1)}, '+'))),
       el('section', {class:'price-grid'}, PLANS.map(card)),
       el('p', {class:'muted', style:'font-size:13px;margin:12px 0 0'}, 'Billed monthly in US$ through PayPal. Draft prices for testing before the January launch.'),
       el('section', {class:'pp-section'}, el('h2', null, 'Compare plans'), table),
-      el('section', {class:'pp-section'}, el('h2', null, 'Websites, audits and courses'),
-        el('p', {class:'sub'}, 'One-off work, priced separately from the CRM. Builds start with a 50% deposit, paid by PayPal (we send a payment link) or bank transfer (we send an invoice).'),
+      el('section', {class:'pp-section'}, el('h2', null, 'Services from our team'),
+        el('p', {class:'sub'}, 'One-off work, priced separately from IRIS. Builds start with a 50% deposit, paid by PayPal (we send a payment link) or bank transfer (we send an invoice). ', el('a', {href:'#/services'}, 'See every service and add-on')),
         el('div', {class:'oneoff'},
           TYPES.map(t => one(t.label, `from ${jmd(t.base)}`, `${t.note} · about ${usdJ(t.base)}`, '#/start/build', 'Get your price range')),
           one('Quick Scan', 'Free', 'Score and top issues for any website', '#/start/audit', 'Run a Quick Scan'),
-          one('Complete Audit', 'US$29', 'Full report in your space', '#/start/audit', 'Start with a Quick Scan'),
+          one('Complete Audit', 'US$29', 'Full report in your workspace', '#/start/audit', 'Start with a Quick Scan'),
           one('Audit + Action Plan', 'US$79', 'Report plus a prioritised fix list', '#/start/audit', 'Start with a Quick Scan'),
           one('Academy starter courses', 'Free', 'Getting found, WhatsApp selling, pricing', '#/start/learn', 'Browse courses'))),
       el('section', {class:'pp-section'}, el('h2', null, 'Questions'),
-        faq('What counts as a user?', 'Anyone on your team who logs in to your space. The Free plan has one user; on Pro and Business you pay for each person you add.'),
+        faq('What counts as a user?', 'Anyone on your team who logs in to your workspace. The Free plan has one user; on Pro and Business you pay for each person you add.'),
         faq('How do I pay?', 'CRM plans are billed monthly in US$ through PayPal. Website deposits can be paid by PayPal or bank transfer, and you choose which when you pay.'),
-        faq('I am already an iCelestial client. Do I sign up?', 'No. We send you an invite. Your builds, invoices and care reports are already in your space, on the Free plan, and you upgrade when you want IRIS connected to your apps.'),
-        faq('Can I start without a website project?', 'Yes. Create a free account and use the CRM, audits and Academy on their own.')),
-      el('section', {class:'pp-cta'}, el('h2', null, 'Start free today'), el('p', null, 'Get a price for your website, scan your site, or set up your CRM.'), el('div', {class:'opts', style:'justify-content:center'}, el('a', {class:'btn primary', href:'#/signup', style:'min-height:48px'}, 'Create a free account'), el('a', {class:'btn', href:'#/start/build', style:'min-height:48px'}, 'Get a website price')))),
+        faq('I am already an iCelestial client. Do I sign up?', 'No. We send you an invite. Your builds, invoices and care reports are already in your workspace, on the Free plan, and you upgrade when you want IRIS connected to your apps.'),
+        faq('Can I start without a website project?', 'Yes. Create a free account and use IRIS, audits and Academy on their own.'), faq('What happens when the free trial ends?', 'Your workspace moves to the Free plan. Nothing is deleted, and you can upgrade at any time.')),
+      el('section', {class:'pp-cta'}, el('h2', null, 'Start free today'), el('p', null, 'Get a price for your website, scan your site, or start your IRIS workspace.'), el('div', {class:'opts', style:'justify-content:center'}, el('a', {class:'btn primary', href:'#/signup', style:'min-height:48px'}, 'Create a free account'), el('a', {class:'btn', href:'#/start/build', style:'min-height:48px'}, 'Get a website price')))),
     siteFooter());
 }
 function stepShell(back, title, sub, step, ...body) {
@@ -203,7 +204,7 @@ function vBuild() {
     el('div', {class:'muted'}, 'Your price range'), el('div', {class:'price num'}, `${jmd(r.lo)} – ${jmd(r.hi)}`), el('div', {class:'usd num'}, `${usdJ(r.lo)} – ${usdJ(r.hi)}`),
     el('ul', null, el('li', null, `${r.t.label} (${r.t.note})`), el('li', null, `${q.pages} pages`), q.features.length ? el('li', null, `${q.features.length} add-on${q.features.length > 1 ? 's' : ''}`) : null, el('li', null, '50% deposit to start, by PayPal or bank transfer')),
     el('a', {class:'btn primary', href:'#/signup', style:'width:100%;justify-content:center;min-height:48px', onclick:() => { S.intent = 'build'; save(); }}, 'Save this quote: create a free account'),
-    el('p', {class:'muted', style:'font-size:13px;margin:10px 0 0'}, 'Prices from the iCelestial rate card. The team confirms the final quote in your space.')));
+    el('p', {class:'muted', style:'font-size:13px;margin:10px 0 0'}, 'Prices from the iCelestial rate card. The team confirms the final quote in your workspace.')));
   return stepShell('#/', 'Build your website', 'Three quick questions. Your price updates as you go.', 2, el('div', {class:'builder'}, left, right));
 }
 function vAudit() {
@@ -214,7 +215,7 @@ function vAudit() {
     el('div', {class:'score'}, el('b', {class:'num'}, a.score), el('div', null, el('strong', null, `Quick Scan for ${a.url}`), el('div', {class:'muted'}, 'Out of 100. Sample scan for this prototype.'))),
     el('ul', {style:'margin:14px 0'}, a.findings.map(f => el('li', null, f))),
     el('a', {class:'btn primary', href:'#/signup'}, 'Save the report: create a free account'),
-    el('p', {class:'muted', style:'font-size:13px;margin:10px 0 0'}, 'In your space: the Complete Audit (US$29) or Audit + Action Plan (US$79).'))) : null;
+    el('p', {class:'muted', style:'font-size:13px;margin:10px 0 0'}, 'In your workspace: the Complete Audit (US$29) or Audit + Action Plan (US$79).'))) : null;
   return stepShell('#/', 'Audit your site', 'Free Quick Scan. See your score before you sign up.', a ? 2 : 1, form, res);
 }
 function vLearn() {
@@ -224,7 +225,7 @@ function vLearn() {
 }
 function intentWhy() {
   const intent = S.intent || 'build', r = quoteRange(S.quote);
-  return {build:`Your quote (${jmd(r.lo)} – ${jmd(r.hi)}) is saved to your space.`, audit:S.audit ? `Your Quick Scan of ${S.audit.url} (score ${S.audit.score}) is saved to your space.` : 'Your audits are saved to your space.', learn:'Your course progress is saved to your space.'}[intent];
+  return {build:`Your quote (${jmd(r.lo)} – ${jmd(r.hi)}) is saved to your workspace.`, audit:S.audit ? `Your Quick Scan of ${S.audit.url} (score ${S.audit.score}) is saved to your workspace.` : 'Your audits are saved to your workspace.', learn:'Your course progress is saved to your workspace.', services:'Your service order is kept. Send it from your workspace in one tap.'}[intent];
 }
 function whatsappFlow(mode) {
   if (L()) return L().whatsapp(mode);
@@ -266,10 +267,10 @@ function createAccount(u, intent, source) {
   S.project = intent === 'build' ? {name:(TYPES.find(t => t.id === S.quote.type) || TYPES[0]).label, stage:1, lo:r.lo, hi:r.hi, deposit:Math.round(r.lo / 2), paid:false, pending:null, files:[], history:[]} : null;
   S.crm = {contacts:[{name:`${u.first} ${u.last}`, company:u.business, note:'You'}], deals:[], tasks:[]};
   S.care = null;
-  S.messages = [{from:'iCelestial', text:`Welcome to iCelestial, ${u.first}. Your ${intent === 'build' ? 'project' : intent === 'audit' ? 'audits' : 'courses'}, payments and messages live here, plus a free CRM for your own customers.`, at:now()}];
+  S.messages = [{from:'iCelestial', text:`Welcome to iCelestial, ${u.first}. Your ${intent === 'build' ? 'project' : intent === 'audit' ? 'audits' : intent === 'services' ? 'service orders' : 'courses'}, payments and messages live here, plus a free CRM for your own customers.`, at:now()}];
   S.leads.forEach(l => delete l.you);
-  S.leads.unshift({name:`${u.first} ${u.last}`, business:u.business, intent, source, at:now(), status:intent === 'build' ? 'Quote saved' : intent === 'audit' ? 'Quick Scan saved' : 'Course started', value:intent === 'build' ? r.lo : 0, you:true});
-  save(); location.hash = '#/app'; toast('Account created. Welcome to your space.');
+  S.leads.unshift({name:`${u.first} ${u.last}`, business:u.business, intent, source, at:now(), status:intent === 'build' ? 'Quote saved' : intent === 'audit' ? 'Quick Scan saved' : intent === 'services' ? 'Service order' : 'Course started', value:intent === 'build' ? r.lo : 0, you:true});
+  save(); location.hash = '#/app'; toast('Account created. Welcome to your workspace.');
 }
 function vLogin() {
   if (S.user && L()) { setTimeout(() => L().home(), 0); return el('div'); }
@@ -285,12 +286,12 @@ function vInvite() {
   if (L()) return L().inviteView();
   const inv = S.invites.find(i => i.status !== 'Accepted');
   return el('div', null, siteNav(), el('div', {class:'auth'}, el('h1', null, 'Accept your invite'),
-    inv ? el('div', {class:'why'}, `iCelestial invited ${inv.client}. Your builds, invoices and care reports are already in your space.`) : el('div', {class:'why'}, 'No open invites. Ask iCelestial to send one, or create an account.'),
+    inv ? el('div', {class:'why'}, `iCelestial invited ${inv.client}. Your builds, invoices and care reports are already in your workspace.`) : el('div', {class:'why'}, 'No open invites. Ask iCelestial to send one, or create an account.'),
     inv ? el('form', {class:'form', onsubmit:e => { e.preventDefault(); acceptInvite(inv, Object.fromEntries(new FormData(e.target))); }},
       el('label', null, 'Invite code', el('input', {name:'code', value:inv.code, required:true})),
       el('div', {class:'two'}, el('label', null, 'First name', el('input', {name:'first', required:true, value:'Sample'})), el('label', null, 'Last name', el('input', {name:'last', required:true, value:'Admin'}))),
       el('label', null, 'Set a password', el('input', {type:'password', required:true, minlength:'8', value:'samplepass', autocomplete:'new-password'})),
-      el('button', {class:'btn primary', type:'submit', style:'justify-content:center;min-height:48px'}, 'Join my space')) : el('a', {class:'btn primary', href:'#/'}, 'Get started')));
+      el('button', {class:'btn primary', type:'submit', style:'justify-content:center;min-height:48px'}, 'Join my workspace')) : el('a', {class:'btn primary', href:'#/'}, 'Get started')));
 }
 function acceptInvite(inv, x) {
   if (x.code.trim().toUpperCase() !== inv.code) { toast('That code does not match the invite'); return; }
@@ -312,8 +313,8 @@ function acceptInvite(inv, x) {
   save(); location.hash = '#/app'; toast('Invite accepted');
 }
 
-/* ---------- Client space & Tiered Staff Workspaces ---------- */
-const PNAV_HOME = ['Home', [['home','Home'],['project','My project'],['audits','Audits'],['academy','Academy']]];
+/* ---------- Workspace & Tiered Staff Workspaces ---------- */
+const PNAV_HOME = ['Home', [['home','Home'],['project','My project'],['services','Services'],['audits','Audits'],['academy','Academy']]];
 const PNAV_CLIENT = [PNAV_HOME, ['Your business', [['crm','CRM'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
 const PNAV_STAFF_EXEC = [PNAV_HOME, ['Company', [['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
 const PNAV_STAFF_MGR = [['Your team', [['manage','Team dashboard'],['team','Team'],['messages','Messages']]]];
@@ -337,13 +338,15 @@ function portal(sub) {
   const PNAV_ORG = OF ? [PNAV_HOME, ['Dashboards', OF.items()], ['Account', [['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]] : null;
   const PNAV = !staff ? (PNAV_ORG || PNAV_CLIENT) : (tier === 'executive' ? PNAV_STAFF_EXEC : tier === 'manager' ? PNAV_STAFF_MGR : tier === 'employee' ? PNAV_STAFF_EMP : PNAV_STAFF_CON);
   if (!staff && staffRoutes.includes(sub)) sub = 'home';
+  if (!staff && sub === 'home' && window.ICEL_STORE && window.ICEL_STORE.pending()) { window.ICEL_STORE.clearPending(); sub = 'services'; history.replaceState(null, '', '#/app/services'); setTimeout(() => toast('Your order is waiting. Check it and send it to the team.'), 300); }
   if (staff && (sub === 'staff' || sub === 'crm')) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : 'work';
   if (staff && tier === 'manager' && sub === 'ceo') sub = 'manage';
   if (staff && tier === 'employee' && (sub === 'ceo' || sub === 'manage')) sub = 'work';
   if (staff && tier === 'contractor' && sub !== 'contractor') sub = 'contractor';
   const nav = el('nav', {class:'nav'}, PNAV.map(([g, items]) => [el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, l))]));
-  const mnav = el('nav', {class:'mnav', 'aria-label':'Your space'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
+  const mnav = el('nav', {class:'mnav', 'aria-label':'Your workspace'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, l)));
   const views = {
+    services:() => window.ICEL_STORE ? window.ICEL_STORE.view(storeApi()) : pHome(),
     home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps,
     ceo:() => L() ? L().ceoBody() : H.viewExecutive(render),
     manage:() => H.viewManager(render),
@@ -353,7 +356,7 @@ function portal(sub) {
   };
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { views[id] = () => OF.view(id); });
   const titles = {
-    home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
+    home:`Hello, ${S.user.first}`, project:'My project', services:'Services', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
     ceo:'CEO dashboard', manage:'Team dashboard', work:'My work', contractor:'Assigned project', team:'Team'
   };
   if (staff) titles.crm = 'My CRM';
@@ -364,13 +367,14 @@ function portal(sub) {
     work:'Your assigned tasks, project checklists, and daily work log',
     contractor:'Your project',
     team:'Who\u2019s on the team, who they report to and what they work on',
-    crm:staff ? 'Your contacts, deals and tasks' : ''
+    crm:staff ? 'Your contacts, deals and tasks' : '',
+    services:'Order websites, add-ons, automation and brand work. The team replies with your written quote.'
   };
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { subs[id] = OF.sub(id); });
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
   const tierLabel = { executive:'iCelestial · Executive', manager:'iCelestial · Manager', employee:'iCelestial · Team', contractor:'iCelestial · Contractor' }[tier] || 'iCelestial team';
   return el('div', {class:'app portal'},
-    el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, OF ? 'IRIS' : 'iCelestial'), el('span', null, OF ? OF.org().name : S.user.business))),
+    el('aside', {class:'side'}, el('div', {class:'brand'}, (OF && OF.brandLogo(30)) || logo(30), el('div', null, el('b', null, OF ? 'IRIS' : 'iCelestial'), el('span', null, OF ? OF.org().name : S.user.business))),
       el('div', {class:'plan'}, staff ? tierLabel : OF && OF.trialing() ? `Free trial · ${OF.trialDays()} days left` : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`),
       staff && H ? H.sidebarControls(render) : null,
       nav,
@@ -378,7 +382,7 @@ function portal(sub) {
     el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, OF && OF.trialing() ? 'Free trial' : `${planOf().name} plan`)),
       mnav, el('main', {class:'view'}, OF ? OF.banner() : null, (views[sub] || pHome)())));
 }
-/* Upgrade slide-over: on the free plan, about 30 seconds after arriving in the space; once per session */
+/* Upgrade slide-over: on the free plan, about 30 seconds after arriving in the workspace; once per session */
 function armUpsell(sub) {
   clearTimeout(upsellTimer);
   if (!S.user || S.plan !== 'free' || sub === 'upgrade' || sessionStorage.getItem('icel-upsell-shown')) return;
@@ -574,17 +578,21 @@ function vAdmin() {
           el('section', {class:'panel'}, el('header', null, el('h2', null, 'Deposits waiting')), dep),
           el('section', {class:'panel'}, el('header', null, el('h2', null, 'Upgrades')), S.upgrades.length ? el('ul', {class:'rows'}, S.upgrades.map(u => el('li', null, el('span', {class:'dot ok'}), el('div', null, el('div', {class:'t'}, u.business), el('div', {class:'m'}, `${u.plan} · ${u.seats} user${u.seats > 1 ? 's' : ''} · ${ago(u.at)}`)), el('div', {class:'r num'}, `${usd(u.usd)}/mo`)))) : el('div', {class:'empty'}, 'No upgrades yet.'))),
         el('section', {class:'panel', style:'margin-top:16px'}, el('header', null, el('h2', null, 'New sign-ups (leads in IRIS)')), el('div', {class:'tbl-wrap'}, el('table', null, el('thead', null, el('tr', null, el('th', null, 'Business'), el('th', null, 'Chose'), el('th', null, 'Source'), el('th', null, 'Status'), el('th', {class:'n'}, 'Value'), el('th', {class:'n'}, 'When'))), tb))),
-        el('section', {class:'panel', style:'margin-top:16px'}, el('header', null, el('h2', null, 'Invite existing clients')), el('div', {class:'body'}, el('p', {class:'muted', style:'margin-top:0'}, 'Caribbean Sports Quest goes first. They sign in and find their builds, invoices and care reports already in their space. Running their business in IRIS is the upgrade, in place of a separate CRM build.'), inv), il))));
+        el('section', {class:'panel', style:'margin-top:16px'}, el('header', null, el('h2', null, 'Invite existing clients')), el('div', {class:'body'}, el('p', {class:'muted', style:'margin-top:0'}, 'Caribbean Sports Quest goes first. They sign in and find their builds, invoices and care reports already in their workspace. Running their business in IRIS is the upgrade, in place of a separate CRM build.'), inv), il))));
 }
 
 /* ---------- router ---------- */
+function storeApi() { return {el, jmd, usdJ, toast, siteNav, save, render, S:() => S, live:L()}; }
 function render() {
+  if (window.ICEL_OFFICE && !(L() && !(L().staff && L().staff()) && window.ICEL_OFFICE.org() && location.hash.startsWith('#/app'))) window.ICEL_OFFICE.clearBrand();
+  else if (window.ICEL_OFFICE && window.ICEL_OFFICE.org()) window.ICEL_OFFICE.applyBrand();
   const h = (location.hash || '#/').slice(1);
   const root = $('root'); root.textContent = '';
   document.documentElement.setAttribute('data-theme', h.startsWith('/admin') ? 'dark' : 'light');
   let node;
   if (h === '/' || h === '') node = vHome();
   else if (h === '/pricing') node = vPricing();
+  else if (h === '/services' && window.ICEL_STORE) node = window.ICEL_STORE.page(storeApi());
   else if (h === '/start/build') node = vBuild();
   else if (h === '/start/audit') node = vAudit();
   else if (h === '/start/learn') node = vLearn();

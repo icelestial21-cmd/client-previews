@@ -23,7 +23,7 @@ async function safe(p, fallback) { try { const r = await p; if (r && r.error) th
 LIVE.init = async api => {
   A = api;
   const bar = document.querySelector('.demo-bar'); if (bar) bar.style.display = 'none'; document.body.classList.add('is-live');
-  document.title = 'iCelestial: websites, audits, Academy and your client space';
+  document.title = 'iCelestial: websites, audits, Academy and your workspace';
   try { await new Promise((ok, bad) => { const t = document.createElement('script'); t.src = '../vendor/supabase.js'; t.onload = ok; t.onerror = bad; document.head.append(t); }); } catch (e) { /* handled below */ }
   if (!window.supabase || !window.supabase.createClient) { A.toast('Could not load sign-in. Refresh the page.'); A.render(); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit' } });
@@ -44,10 +44,11 @@ LIVE.init = async api => {
   } else if (p === '/login' || p === '/portal' || p === '/dashboard') { history.replaceState(null, '', '/' + (session ? (D.staff ? staffHome() : '#/app') : '#/login')); }
   else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/app/ceo' : '#/login')); }
   else if (p === '/pricing') { history.replaceState(null, '', '/#/pricing'); }
+  else if (p === '/products' || p === '/services' || p.startsWith('/services/') || p === '/store') { history.replaceState(null, '', '/#/services'); }
   A.render();
 };
 
-/* After sign-in: staff land on the CEO dashboard (or the page they were sent from), clients on their space. */
+/* After sign-in: staff land on the CEO dashboard (or the page they were sent from), clients on their workspace. */
 let leaving = false;
 function landing() { if (leaving) return null; let next = null; try { next = sessionStorage.getItem('icel-next'); sessionStorage.removeItem('icel-next'); sessionStorage.removeItem('icel-want-admin'); } catch (e) {}
   if (!D.staff) return '#/app';
@@ -167,7 +168,7 @@ LIVE.signUp = async (x, intent) => {
   if (btn) { btn.disabled = false; btn.textContent = 'Create my free account'; }
   if (error) { A.toast(errText(error)); return; }
   if (intent === 'build') await saveQuote({ name:`${x.first} ${x.last}`.trim(), contact:x.email.trim(), business:x.business.trim() }, data.session ? data.user.id : null);
-  if (data.session) { await load(data.user); location.hash = '#/app'; A.toast('Account created. Welcome to your space.'); }
+  if (data.session) { await load(data.user); location.hash = '#/app'; A.toast('Account created. Welcome to your workspace.'); }
   else A.openDrawer('Check your email', A.el('div', { class:'form' }, A.el('p', { style:'margin:0' }, `We sent a confirmation link to ${x.email}. Open it on this device to finish creating your account.`), intent === 'build' ? A.el('p', { class:'muted', style:'margin:0' }, 'Your quote is saved and the team has been told.') : null));
 };
 LIVE.login = async (email, pw) => {
@@ -188,7 +189,7 @@ function setPasswordDrawer(title) {
 }
 LIVE.stagesBar = cur => A.el('div', { class:'stages', style:'grid-template-columns:repeat(5,minmax(0,1fr))', role:'list', 'aria-label':'Project stages' }, DB_STAGES.map((x, i) => A.el('div', { role:'listitem', class:i < cur ? 'done' : i === cur ? 'now' : '' }, x)));
 LIVE.inviteView = () => A.el('div', null, A.siteNav(), A.el('div', { class:'auth' }, A.el('h1', null, 'Accept your invite'),
-  A.el('div', { class:'why' }, 'Open the invite email from iCelestial and tap the link. It signs you in and asks you to set a password. Your builds, invoices and care reports are already in your space.'),
+  A.el('div', { class:'why' }, 'Open the invite email from iCelestial and tap the link. It signs you in and asks you to set a password. Your builds, invoices and care reports are already in your workspace.'),
   A.el('a', { class:'btn primary', href:'#/login', style:'justify-content:center;min-height:48px' }, 'I already set my password: log in')));
 
 /* ---------- Quotes and audits ---------- */
@@ -211,7 +212,7 @@ LIVE.scan = async url => {
   if (S.user && S.user.id) await safe(sb.from('audits').insert({ user_id:S.user.id, site_url:S.audit.url, score:data.score, findings:data.checks }), null);
 };
 
-/* ---------- Client space ---------- */
+/* ---------- Workspace ---------- */
 const money = n => A.jmd(Number(n || 0));
 LIVE.project = () => {
   const p = A.S.project, el = A.el;
@@ -274,6 +275,14 @@ async function request(subject, details) {
   D.requests.push(data); A.S.messages.push({ from:'me', text:subject, at:data.created_at }); A.save(); A.render();
   return data;
 }
+LIVE.order = async o => {
+  const pr = D.projects[0];
+  const { data, error } = await sb.from('project_requests').insert({ owner_id:A.S.user.id, project_id:pr ? pr.id : null, kind:o.kind === 'addon' ? 'addon' : 'setup', category:'new_feature', urgency:'normal', status:'new', subject:String(o.subject).slice(0, 160), details:String(o.details).slice(0, 3000) }).select('id,code,subject,details,status,created_at').single();
+  if (error) { A.toast(errText(error)); return false; }
+  D.requests.push(data); A.S.messages.push({ from:'me', text:data.subject, at:data.created_at }); A.save();
+  return true;
+};
+LIVE.homeHash = () => staffHome();
 LIVE.message = async t => { const r = await request(t.length > 150 ? t.slice(0, 147) + '…' : t, t); if (r) A.toast(`Sent to the team${r.code ? ` (${r.code})` : ''}`); };
 LIVE.subscribe = async (p, seats) => { await request(`Upgrade interest: ${p.name}, ${seats} user${seats > 1 ? 's' : ''}`, `Wants ${p.name} at US$${p.usd} per user (${seats} user${seats > 1 ? 's' : ''}). Paid plans open with the January launch.`); A.hideUpsell(); A.toast(`Noted. We'll switch on ${p.name} for you at launch in January.`); location.hash = '#/app/home'; };
 

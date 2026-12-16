@@ -45,12 +45,49 @@ const kpi = (v, l, s) => el('div', { class:'kpi' }, el('b', null, v), el('span',
 const bar = (...k) => el('div', { class:'of-bar' }, k);
 const async_ = fn => { const box = el('div', { class:'of-loading' }, 'Loading…'); fn().then(n => box.replaceWith(n)).catch(e => { box.textContent = nice(e); }); return box; };
 
+/* ---------- Brand: the workspace takes the customer's own colours, logo and heading font ---------- */
+const HEX = /^#[0-9a-f]{6}$/i;
+const lum = h => { const n = parseInt(h.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const shade = (h, k) => { const n = parseInt(h.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join(''); };
+const goodFont = f => f && /^[A-Za-z0-9 \-]{2,40}$/.test(f) && !/^(ui-|system|var|-)/i.test(f) && !/-var$/i.test(f);
+O.applyBrand = b => {
+  b = b || (state.org && state.org.brand) || {};
+  let tag = document.getElementById('of-brand'); if (!tag) { tag = document.createElement('style'); tag.id = 'of-brand'; document.head.append(tag); }
+  const css = [];
+  if (HEX.test(b.primary || '')) { let p = b.primary; if (lum(p) > 0.55) p = shade(p, 0.55); const on = lum(p) > 0.4 ? '#161616' : '#FFFFFF';
+    css.push(`--primary:${p};--primary-2:${shade(p, 1.15)};--act:${p};--act-fill:${p};--on-primary:${on};--on-act:${on}`); }
+  if (HEX.test(b.accent || '')) css.push(`--accent:${b.accent};--accent-2:${shade(b.accent, 1.12)};--ok:${b.accent};--l2:${b.accent}`);
+  if (goodFont(b.font)) { css.push(`--font-display:'${b.font}','Playfair Display',Georgia,serif`);
+    if (!document.querySelector(`link[data-brand-font="${b.font}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.brandFont = b.font; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(b.font).replace(/%20/g, '+')}:wght@400;600;700&display=swap`; document.head.append(l); } }
+  tag.textContent = css.length ? `body.of-branded{${css.join(';')}}` : '';
+  document.body.classList.toggle('of-branded', !!css.length);
+};
+O.clearBrand = () => { document.body.classList.remove('of-branded'); };
+O.brandLogo = size => { const b = state.org && state.org.brand; if (!b || !b.logo) return null; return el('img', { src:b.logo, alt:'', class:'of-logo', width:size || 30, height:size || 30, onerror:e => { e.target.remove(); } }); };
+async function scanSite(url) {
+  const { data, error } = await sb.functions.invoke('brand-scan', { body:{ url } });
+  if (data && (data.ok || data.error)) return data;
+  try { return await error.context.json(); } catch (e) { return { error:'We couldn\u2019t scan that site right now. You can pick your colours yourself.' }; }
+}
+function brandEditor(st, onChange) {
+  const box = el('div', { class:'of-brandbox' });
+  const draw = () => { box.textContent = ''; const b = st.brand || {};
+    const pick = (k, label) => el('label', { class:'of-swatch' }, el('input', { type:'color', value:HEX.test(b[k] || '') ? b[k] : (k === 'primary' ? '#710014' : '#B38F6F'), oninput:e => { st.brand = { ...st.brand, [k]:e.target.value }; O.applyBrand(st.brand); if (onChange) onChange(); } }), el('span', null, label));
+    box.append(el('div', { class:'of-brandprev' }, b.logo ? el('img', { src:b.logo, alt:'Logo found on your website', onerror:e => { e.target.replaceWith(el('span', { class:'of-nologo' }, 'No logo found')); } }) : el('span', { class:'of-nologo' }, 'No logo found'),
+      el('div', null, el('b', { class:'of-brandname' }, st.name || 'Your company'), el('div', { class:'of-sub' }, goodFont(b.font) ? `Heading font: ${b.font}` : 'Headings use the IRIS font'))),
+      el('div', { class:'of-swatches' }, pick('primary', 'Main colour'), pick('accent', 'Second colour')),
+      el('label', null, 'Logo link (optional)', el('input', { type:'url', placeholder:'https://…/logo.png', value:b.logo || '', onchange:e => { const v = e.target.value.trim(); st.brand = { ...st.brand, logo:/^https:\/\//.test(v) ? v : '' }; draw(); } })));
+  };
+  draw(); return { node:box, draw };
+}
+
 /* ---------- Load ---------- */
 O.load = async (client, api, user) => {
   sb = client; A = api; el = api.el; state = { org:null, role:null, uid:user.id };
   const { data } = await sb.from('org_members').select('role, title, organizations(*)').eq('user_id', user.id).limit(1).maybeSingle();
   if (data && data.organizations) { state.org = data.organizations; state.role = data.role; }
   if (O.trialing() && A.S.plan === 'free') { A.S.plan = 'business'; A.S.trial = true; }
+  if (state.org) O.applyBrand();
   return state.org;
 };
 O.org = () => state.org;
@@ -72,11 +109,11 @@ O.banner = () => {
 
 /* ---------- Onboarding ---------- */
 O.welcome = () => {
-  const st = { step:1, name:(A.S.user && A.S.user.business) || '', industry:'', trade:'', tradeOther:'', dashboards:[] };
+  const st = { step:1, name:(A.S.user && A.S.user.business) || '', website:'', brand:{}, scanned:false, industry:'', trade:'', tradeOther:'', dashboards:[] };
   const wrap = el('div', { class:'of-onboard' });
   const draw = () => {
     wrap.textContent = '';
-    const steps = el('ol', { class:'of-steps', 'aria-label':'Setup steps' }, ['Your company', 'Type of company', 'Your dashboards'].map((t, i) => el('li', { class:i + 1 === st.step ? 'now' : i + 1 < st.step ? 'done' : '' }, t)));
+    const steps = el('ol', { class:'of-steps', 'aria-label':'Setup steps' }, ['Your company', 'Your brand', 'Type of company', 'Your dashboards'].map((t, i) => el('li', { class:i + 1 === st.step ? 'now' : i + 1 < st.step ? 'done' : '' }, t)));
     let body;
     if (st.step === 1) {
       const inp = el('input', { name:'name', required:true, maxlength:'120', value:st.name, autocomplete:'organization' });
@@ -84,6 +121,17 @@ O.welcome = () => {
         el('h1', null, 'What’s your company called?'), el('p', { class:'of-sub' }, 'This is the name your team sees across IRIS.'),
         el('label', null, 'Company name', inp), el('div', { class:'of-actions' }, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Next')));
     } else if (st.step === 2) {
+      const url = el('input', { name:'website', type:'text', inputmode:'url', placeholder:'yourbusiness.com', value:st.website, autocomplete:'url' });
+      const scanBtn = el('button', { class:'btn', type:'button', onclick:async () => { const v = url.value.trim(); if (!v) return toast('Enter your website address, or skip this step.'); st.website = v; scanBtn.disabled = true; scanBtn.textContent = 'Scanning your site…';
+          const r = await scanSite(v); scanBtn.disabled = false; scanBtn.textContent = 'Scan again';
+          if (r.error) return toast(r.error); st.brand = { ...r.brand, font:goodFont(r.brand.font) ? r.brand.font : '' }; st.scanned = true; O.applyBrand(st.brand); toast(r.note || 'Done. Here\u2019s your brand. Change anything you like.'); st.website = v; draw(); } }, st.scanned ? 'Scan again' : 'Scan my website');
+      const ed = brandEditor(st); const edWrap = el('div', { hidden:!st.scanned }, ed.node);
+      body = el('form', { class:'form', onsubmit:e => { e.preventDefault(); st.website = url.value.trim(); st.step = 3; draw(); } },
+        el('h1', null, 'Make IRIS look like your business'), el('p', { class:'of-sub' }, 'Add your website and IRIS copies your logo and colours, so your workspace feels like your own. You can change them any time in Admin.'),
+        el('div', { class:'of-scanrow' }, el('label', null, 'Your website', url), scanBtn), edWrap,
+        el('div', { class:'of-actions' }, el('button', { class:'btn ghost', type:'button', onclick:() => { st.step = 1; draw(); } }, 'Back'), el('span', { class:'grow' }),
+          el('button', { class:'btn ghost', type:'button', onclick:() => { st.brand = {}; st.scanned = false; O.applyBrand({}); st.step = 3; draw(); } }, 'Skip'), el('button', { class:'btn primary', type:'submit' }, st.scanned ? 'Use this look' : 'Next')));
+    } else if (st.step === 3) {
       const tradeBox = el('div', { class:'of-trade' });
       const drawTrade = () => { tradeBox.textContent = ''; if (st.industry !== 'trades') return;
         const sel = el('select', { name:'trade', onchange:e => { st.trade = e.target.value; drawTrade(); } }, el('option', { value:'' }, 'Choose your trade'), TRADES.map(t => el('option', { selected:st.trade === t }, t)));
@@ -93,9 +141,9 @@ O.welcome = () => {
         el('input', { type:'radio', name:'industry', value:id, checked:st.industry === id, onchange:() => { st.industry = id; if (!st.dashboards.length || st.autoPicked) { st.dashboards = SUGGEST[id].slice(); st.autoPicked = true; } cards.querySelectorAll('.of-choice').forEach(c => c.classList.toggle('on', c.querySelector('input').checked)); drawTrade(); } }),
         el('b', null, l), el('span', null, d))));
       drawTrade();
-      body = el('form', { class:'form', onsubmit:e => { e.preventDefault(); if (!st.industry) return toast('Pick the type that fits best.'); if (st.industry === 'trades' && !st.trade) return toast('Choose your trade.'); if (st.trade === 'Other' && !st.tradeOther.trim()) return toast('Tell us your trade.'); st.step = 3; draw(); } },
+      body = el('form', { class:'form', onsubmit:e => { e.preventDefault(); if (!st.industry) return toast('Pick the type that fits best.'); if (st.industry === 'trades' && !st.trade) return toast('Choose your trade.'); if (st.trade === 'Other' && !st.tradeOther.trim()) return toast('Tell us your trade.'); st.step = 4; draw(); } },
         el('h1', null, 'What type of company is it?'), el('p', { class:'of-sub' }, 'IRIS shapes your dashboards and your AI reps around this.'), cards, tradeBox,
-        el('div', { class:'of-actions' }, el('button', { class:'btn ghost', type:'button', onclick:() => { st.step = 1; draw(); } }, 'Back'), el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Next')));
+        el('div', { class:'of-actions' }, el('button', { class:'btn ghost', type:'button', onclick:() => { st.step = 2; draw(); } }, 'Back'), el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Next')));
     } else {
       const boxes = el('div', { class:'of-choices multi' }, DEPTS.map(([id, l, d]) => el('label', { class:'of-choice' + (st.dashboards.includes(id) ? ' on' : '') },
         el('input', { type:'checkbox', value:id, checked:st.dashboards.includes(id), onchange:e => { st.autoPicked = false; st.dashboards = e.target.checked ? [...new Set([...st.dashboards, id])] : st.dashboards.filter(x => x !== id); e.target.closest('.of-choice').classList.toggle('on', e.target.checked); } }),
@@ -103,15 +151,15 @@ O.welcome = () => {
       const go = el('button', { class:'btn primary', type:'submit' }, 'Start my 14-day free trial');
       body = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); if (!st.dashboards.length) return toast('Pick at least one dashboard.'); go.disabled = true; go.textContent = 'Setting up…';
           const order = DEPTS.map(d => d[0]).filter(id => st.dashboards.includes(id));
-          const { error } = await sb.rpc('create_organization', { p_name:st.name, p_industry:st.industry, p_trade:st.industry === 'trades' ? (st.trade === 'Other' ? st.tradeOther.trim() : st.trade) : null, p_dashboards:order });
+          const { error } = await sb.rpc('create_organization', { p_name:st.name, p_industry:st.industry, p_trade:st.industry === 'trades' ? (st.trade === 'Other' ? st.tradeOther.trim() : st.trade) : null, p_dashboards:order, p_website:st.website || null, p_brand:st.brand || {} });
           if (error) { go.disabled = false; go.textContent = 'Start my 14-day free trial'; return toast(nice(error)); }
           await O.load(sb, A, { id:state.uid }); A.save(); toast(`Welcome to IRIS, ${st.name}. Your trial has started.`); location.hash = '#/app/' + order[0]; A.render(); } },
         el('h1', null, 'Which dashboards do you want?'), el('p', { class:'of-sub' }, 'Pick the ones you’ll use. You can add or remove dashboards any time in Admin.'), boxes,
         el('p', { class:'of-note' }, 'Your 14-day free trial opens every feature. No card needed. When it ends you keep the Free plan unless you choose a paid one.'),
-        el('div', { class:'of-actions' }, el('button', { class:'btn ghost', type:'button', onclick:() => { st.step = 2; draw(); } }, 'Back'), el('span', { class:'grow' }), go));
+        el('div', { class:'of-actions' }, el('button', { class:'btn ghost', type:'button', onclick:() => { st.step = 3; draw(); } }, 'Back'), el('span', { class:'grow' }), go));
     }
-    wrap.append(el('div', { class:'of-card' }, el('div', { class:'of-brand' }, A.logo(28), el('b', null, 'IRIS'), el('span', null, 'Your AI office')), steps, body));
-    setTimeout(() => { const f = wrap.querySelector('input:not([type=radio]):not([type=checkbox]), select'); if (f && st.step !== 3) f.focus(); }, 30);
+    wrap.append(el('div', { class:'of-card' }, el('div', { class:'of-brand' }, st.brand && st.brand.logo ? el('img', { src:st.brand.logo, alt:'', class:'of-logo', width:28, height:28, onerror:e => e.target.remove() }) : A.logo(28), el('b', null, 'IRIS'), el('span', null, st.brand && st.brand.logo ? `for ${st.name}` : 'Your AI office')), steps, body));
+    setTimeout(() => { const f = wrap.querySelector('input:not([type=radio]):not([type=checkbox]):not([type=color]), select'); if (f && st.step !== 4) f.focus(); }, 30);
   };
   draw();
   return el('div', { class:'of-welcome' }, wrap, el('button', { class:'btn ghost sm of-out', onclick:() => window.ICEL_LIVE.logout() }, 'Log out'));
@@ -429,10 +477,19 @@ const VIEWS = {
       el('p', { class:'of-sub' }, 'Executives see every dashboard, including Finance and Admin. Managers see the rest and can approve leave and update people. Employees use the day-to-day dashboards.'),
       el('div', { class:'actions' }, m && !m.you ? el('button', { class:'btn ghost', type:'button', onclick:async () => { if (!confirm2(m.user_id)) return; const r = await call({ action:'remove', user_id:m.user_id }); if (r.error) return toast(r.error); close(); toast('Removed'); redraw(); } }, 'Remove access') : null, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, m ? 'Save' : 'Add to workspace')));
       close = pop(m ? 'Person with access' : 'Give someone access', f); };
+    const bst = { name:org.name, brand:{ ...(org.brand || {}) } };
+    const bed = brandEditor(bst);
+    const site = el('input', { type:'text', inputmode:'url', value:org.website || '', placeholder:'yourbusiness.com', 'aria-label':'Your website' });
+    const brandPanel = panel('Your brand', 'IRIS uses your colours and logo across your workspace',
+      el('div', { class:'of-scanrow' }, el('label', null, 'Website', site), el('button', { class:'btn', type:'button', onclick:async e => { const b = e.target; if (!site.value.trim()) return toast('Enter your website address.'); b.disabled = true; b.textContent = 'Scanning…'; const r = await scanSite(site.value.trim()); b.disabled = false; b.textContent = 'Scan again';
+          if (r.error) return toast(r.error); bst.brand = { ...r.brand, font:goodFont(r.brand.font) ? r.brand.font : '' }; O.applyBrand(bst.brand); bed.draw(); toast('Scanned. Save to keep this look.'); } }, 'Scan my website')),
+      bed.node,
+      el('div', { class:'actions' }, el('button', { class:'btn ghost', type:'button', onclick:async () => { const { error } = await sb.from('organizations').update({ brand:{} }).eq('id', org.id); if (error) return toast(nice(error)); state.org.brand = {}; O.applyBrand({}); toast('Back to the IRIS look'); redraw(); } }, 'Use the IRIS look'), el('span', { class:'grow' }),
+        el('button', { class:'btn primary', type:'button', onclick:async () => { const { data, error } = await sb.from('organizations').update({ brand:bst.brand, website:site.value.trim() || null }).eq('id', org.id).select('brand').maybeSingle(); if (error) return toast(nice(error)); state.org.brand = (data && data.brand) || bst.brand; state.org.website = site.value.trim() || null; O.applyBrand(); toast('Brand saved'); redraw(); } }, 'Save brand')));
     const d = O.trialDays();
     const plan = panel('Plan', null, el('p', null, d > 0 ? el('span', null, el('b', null, `Free trial: ${d} day${d === 1 ? '' : 's'} left`), ` (ends ${new Date(org.trial_ends_at).toLocaleDateString([], { day:'numeric', month:'long', year:'numeric' })}). Everything is open until then. After that you keep the Free plan unless you choose a paid one.`) : el('span', null, el('b', null, A.S.plan === 'free' ? 'Free plan' : 'Paid plan'), A.S.plan === 'free' ? ': 1 user, 100 contacts, 1 pipeline.' : '.')), el('a', { class:'btn primary', href:'#/app/upgrade' }, 'See plans'));
     const ctx = () => `Company ${org.name}, ${org.industry}${org.trade ? ' / ' + org.trade : ''}. Dashboards: ${org.dashboards.join(', ')}. People with access: ${team.map(m => `${m.name || m.email} (${m.role})`).join('; ')}. Trial days left: ${Math.max(0, d)}.`;
-    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, panel('Company settings', null, settings),
+    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, panel('Company settings', null, settings), brandPanel,
       panel(`People with access (${team.length})`, 'Who can sign in to this workspace', bar(el('button', { class:'btn primary sm', type:'button', onclick:() => memberPop(null) }, 'Give someone access')),
         el('ul', { class:'rows' }, team.map(m => el('li', null, el('span', { class:'dot ' + (m.invited ? 'L1' : 'ok') }), el('button', { class:'task-row', type:'button', onclick:() => memberPop(m) }, el('span', { class:'t' }, el('div', null, (m.name || m.email) + (m.you ? ' (you)' : '')), el('div', { class:'m' }, [ROLE_LABEL[m.role], m.title, m.name ? m.email : null].filter(Boolean).join(' · '))), el('span', { class:'due' }, m.invited ? 'Invite sent' : '')))))),
       plan), rep('admin', ctx, ['What should I focus on this week?', 'Run a quick SWOT for my business', 'Help me set this quarter’s goals']));
