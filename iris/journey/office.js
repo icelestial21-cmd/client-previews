@@ -26,6 +26,7 @@ const GLOSSARY = [
   ['owed to you', 'Invoices you have sent that are not paid yet (accounts receivable).'],
   ['overdue ratio', 'The share of unpaid invoice value that is past its due date.'],
   ['days sales outstanding', 'DSO: on average, how many days customers take to pay you. Lower is better.'],
+  ['net margin', 'What is left from every dollar of sales after all costs. Owner money and loans are not counted.'],
   ['gross · net margin', 'Gross margin: what is left from sales after the direct cost of the work. Net margin: what is left after every cost.'],
   ['where the money goes', 'Your spending grouped by category, so you can see what costs the most.'],
   ['invoices', 'Bills you send to customers. Mark one paid and it counts as money in.'],
@@ -594,7 +595,7 @@ const VIEWS = {
       kpi(coh == null ? '—' : daily ? `${Math.floor(coh / daily)} days` : 'No spending yet', 'Cash reserves', coh == null ? 'Add cash on hand' : `${money(coh)} on hand${daily ? ` · about ${(coh / daily / 30.4).toFixed(1)} months` : ''}`),
       kpi(money(owed), 'Owed to you', `${overdue.length} overdue · ${openInv.length ? Math.round(overdueAmt / owed * 100) : 0}% overdue ratio`),
       kpi(dso == null ? '—' : `${dso} days`, 'Days sales outstanding', 'How long customers take to pay'),
-      kpi(gm == null ? '—' : `${gm}% · ${nm}%`, 'Gross · net margin', 'Last 6 months'));
+      kpi(gm == null ? '—' : cos.some(Boolean) ? `${gm}% · ${nm}%` : `${nm}%`, cos.some(Boolean) ? 'Gross · net margin' : 'Net margin', cos.some(Boolean) ? 'Last 6 months' : 'Tag direct job costs as Cost of sales to see gross margin'));
     const cats = {}; ops.filter(x => x.direction === 'out').forEach(x => { cats[x.category] = (cats[x.category] || 0) + Number(x.amount); });
     const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const moneyForm = () => { let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!(Number(x.amount) > 0)) return toast('Enter the amount.');
@@ -668,7 +669,7 @@ const VIEWS = {
     const won = deals.filter(d => stageOf(d) === 'Won'), lost = deals.filter(d => stageOf(d) === 'Lost'), open = deals.filter(d => !['Won', 'Lost'].includes(stageOf(d)));
     const rate = won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : null;
     const avg = won.length ? won.reduce((a, d) => a + Number(d.value_jmd || 0), 0) / won.length : null;
-    const cyc = won.filter(d => d.closed_at); const cycle = cyc.length ? Math.round(cyc.reduce((a, d) => a + days(d.created_at, d.closed_at), 0) / cyc.length) : null;
+    const cyc = won.filter(d => d.closed_at && days(d.created_at, d.closed_at) >= 0); const cycle = cyc.length ? Math.round(cyc.reduce((a, d) => a + days(d.created_at, d.closed_at), 0) / cyc.length) : null;
     const kp = el('div', { class:'of-kpis' }, kpi(money(open.reduce((a, d) => a + Number(d.value_jmd || 0), 0)), `Pipeline (${open.length} open)`), kpi(rate == null ? '—' : rate + '%', 'Win rate', `${won.length} won · ${lost.length} lost`), kpi(avg == null ? '—' : money(avg), 'Average deal size'), kpi(cycle == null ? '—' : `${cycle} days`, 'Sales cycle', 'Created to won'));
     const target = Number(state.org.sales_target) || 0, openVal = open.reduce((a, d) => a + Number(d.value_jmd || 0), 0);
     const won6 = won.filter(d => d.closed_at && d.closed_at >= since6), spend6 = mkt.reduce((a, x) => a + Number(x.amount), 0);
