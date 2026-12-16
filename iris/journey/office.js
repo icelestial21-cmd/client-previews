@@ -669,7 +669,7 @@ const VIEWS = {
     const won = deals.filter(d => stageOf(d) === 'Won'), lost = deals.filter(d => stageOf(d) === 'Lost'), open = deals.filter(d => !['Won', 'Lost'].includes(stageOf(d)));
     const rate = won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : null;
     const avg = won.length ? won.reduce((a, d) => a + Number(d.value_jmd || 0), 0) / won.length : null;
-    const cyc = won.filter(d => d.closed_at && days(d.created_at, d.closed_at) >= 0); const cycle = cyc.length ? Math.round(cyc.reduce((a, d) => a + days(d.created_at, d.closed_at), 0) / cyc.length) : null;
+    const cyc = won.filter(d => d.closed_at && !d.sync_key && days(d.created_at, d.closed_at) >= 0); const cycle = cyc.length ? Math.round(cyc.reduce((a, d) => a + days(d.created_at, d.closed_at), 0) / cyc.length) : null;
     const kp = el('div', { class:'of-kpis' }, kpi(money(open.reduce((a, d) => a + Number(d.value_jmd || 0), 0)), `Pipeline (${open.length} open)`), kpi(rate == null ? '—' : rate + '%', 'Win rate', `${won.length} won · ${lost.length} lost`), kpi(avg == null ? '—' : money(avg), 'Average deal size'), kpi(cycle == null ? '—' : `${cycle} days`, 'Sales cycle', 'Created to won'));
     const target = Number(state.org.sales_target) || 0, openVal = open.reduce((a, d) => a + Number(d.value_jmd || 0), 0);
     const won6 = won.filter(d => d.closed_at && d.closed_at >= since6), spend6 = mkt.reduce((a, x) => a + Number(x.amount), 0);
