@@ -345,6 +345,7 @@ function acceptInvite(inv, x) {
 /* Sidebar: grouped by what people actually do there. Clients: their business, then work with iCelestial, then account.
    iCelestial staff: company views by tier, the same department dashboards clients get, then the public site tools. */
 const NAV_IC = {
+  notifications:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
   project:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M8 13h5M8 16h8"/>',
   services:'<path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
@@ -374,13 +375,13 @@ function navFor(staff, tier, OF) {
   const depts = OF ? OF.items() : [];
   const deptGroup = depts.length ? [['Dashboards', depts]] : [];
   if (!staff) {
-    if (OF) return [['Your business', [['home','Home'], ...depts]], ['iCelestial', [['project','My project'],['services','Services'],['messages','Messages'],['audits','Audits'],['academy','Academy']]], ['Account', [['billing','Billing'],['upgrade','Upgrade']]]];
-    return [['Your business', [['home','Home'],['crm','CRM']]], ['iCelestial', [['project','My project'],['services','Services'],['messages','Messages'],['audits','Audits'],['academy','Academy']]], ['Account', [['billing','Billing'],['upgrade','Upgrade']]]];
+    if (OF) return [['Your business', [['home','Home'], ...depts]], ['iCelestial', [['project','My project'],['services','Services'],['messages','Messages'],['audits','Audits'],['academy','Academy']]], ['Account', [['notifications','Notifications'],['billing','Billing'],['upgrade','Upgrade']]]];
+    return [['Your business', [['home','Home'],['crm','CRM']]], ['iCelestial', [['project','My project'],['services','Services'],['messages','Messages'],['audits','Audits'],['academy','Academy']]], ['Account', [['notifications','Notifications'],['billing','Billing'],['upgrade','Upgrade']]]];
   }
-  if (tier === 'executive') return [['Company', [['ceo','CEO dashboard'],['inbox','Inbox'],['team','Team']]], ...deptGroup, NAV_SITE];
-  if (tier === 'manager') return [['Your team', [['manage','Team dashboard'],['team','Team']]], ...deptGroup, NAV_SITE];
-  if (tier === 'employee') return [['Your work', [['work','My work'],['team','Team']]], ...deptGroup];
-  return [['Project', [['contractor','Assigned project']]]];
+  if (tier === 'executive') return [['Company', [['ceo','CEO dashboard'],['inbox','Inbox'],['notifications','Notifications'],['team','Team']]], ...deptGroup, NAV_SITE];
+  if (tier === 'manager') return [['Your team', [['manage','Team dashboard'],['notifications','Notifications'],['team','Team']]], ...deptGroup, NAV_SITE];
+  if (tier === 'employee') return [['Your work', [['work','My work'],['notifications','Notifications'],['team','Team']]], ...deptGroup];
+  return [['Project', [['contractor','Assigned project'],['notifications','Notifications']]]];
 }
 const initials = u => ((u.first || '')[0] || '') + ((u.last || '')[0] || '') || (u.email || '?')[0].toUpperCase();
 let upsellTimer = null;
@@ -400,14 +401,14 @@ function portal(sub) {
   if (OFx && !staff && !OFx.org()) return OFx.welcome();
   const OF = OFx && OFx.org() ? OFx : null;
   const PNAV = navFor(staff, tier, OF);
-  if (staff && !['inbox','ceo','manage','work','contractor','team','marketing','operations','finance','sales','hr','admin','services','audits','academy'].includes(sub)) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : tier === 'employee' ? 'work' : 'contractor';
+  if (staff && !['notifications','inbox','ceo','manage','work','contractor','team','marketing','operations','finance','sales','hr','admin','services','audits','academy'].includes(sub)) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : tier === 'employee' ? 'work' : 'contractor';
   if (!staff && staffRoutes.includes(sub)) sub = 'home';
   if (!staff && sub === 'home' && window.ICEL_STORE && window.ICEL_STORE.pending()) { window.ICEL_STORE.clearPending(); sub = 'services'; history.replaceState(null, '', '#/app/services'); setTimeout(() => toast('Your order is waiting. Check it and send it to the team.'), 300); }
   if (staff && (sub === 'staff' || sub === 'crm')) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : 'work';
   if (staff && tier === 'manager' && sub === 'ceo') sub = 'manage';
   if (staff && tier === 'employee' && (sub === 'ceo' || sub === 'manage')) sub = 'work';
   if (staff && tier === 'contractor' && sub !== 'contractor') sub = 'contractor';
-  const nav = el('nav', {class:'nav side-nav', 'aria-label':'Workspace'}, PNAV.map(([g, items]) => el('div', {class:'nav-sec'}, el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, navIcon(id), el('span', null, l), id === 'inbox' && window.ICEL_INBOX && window.ICEL_INBOX.count() ? el('span', {class:'nav-badge'}, String(window.ICEL_INBOX.count())) : null)))));
+  const nav = el('nav', {class:'nav side-nav', 'aria-label':'Workspace'}, PNAV.map(([g, items]) => el('div', {class:'nav-sec'}, el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, navIcon(id), el('span', null, l), id === 'inbox' && window.ICEL_INBOX && window.ICEL_INBOX.count() ? el('span', {class:'nav-badge'}, String(window.ICEL_INBOX.count())) : null, id === 'notifications' && window.ICEL_NOTIFY ? (() => { const n = window.ICEL_NOTIFY.unread(); const b = el('span', {class:'nav-badge nt-count'}, String(n)); b.hidden = !n; return b; })() : null)))));
   const views = {
     services:() => window.ICEL_STORE ? window.ICEL_STORE.view(storeApi()) : pHome(),
     home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps,
@@ -416,17 +417,19 @@ function portal(sub) {
     manage:() => H.viewManager(render),
     work:() => H.viewEmployee(render),
     contractor:() => H.viewContractor(render),
-    team:() => H ? H.viewTeam(render) : L().teamBody()
+    team:() => H ? H.viewTeam(render) : L().teamBody(),
+    notifications:() => window.ICEL_NOTIFY && L() ? window.ICEL_NOTIFY.view() : el('div', {class:'empty'}, 'Sign in to see your notifications.')
   };
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { views[id] = () => OF.view(id); });
   const titles = {
     home:`Hello, ${S.user.first}`, project:'My project', services:'Services', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
-    ceo:'CEO dashboard', inbox:'WhatsApp inbox', manage:'Team dashboard', work:'My work', contractor:'Assigned project', team:'Team'
+    ceo:'CEO dashboard', inbox:'WhatsApp inbox', notifications:'Notifications', manage:'Team dashboard', work:'My work', contractor:'Assigned project', team:'Team'
   };
   if (staff) titles.crm = 'My CRM';
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { titles[id] = `${OF.title(id)} dashboard`; });
   const subs = {
     ceo:'Your business at a glance: money, pipeline, work and the plan',
+    notifications:'Everything that needs you, in one place. Choose what reaches your phone.',
     inbox:'Every chat with +1 876 487 6913. Reply here within WhatsApp\u2019s 24-hour window.',
     manage:'Your team\u2019s projects, client requests and workload',
     work:'Your assigned tasks, project checklists, and daily work log',
@@ -453,7 +456,7 @@ function portal(sub) {
         el('div', {class:'side-user'}, el('span', {class:'avatar', 'aria-hidden':'true'}, initials(S.user).toUpperCase()),
           el('span', {class:'who'}, el('b', null, `${S.user.first || ''} ${S.user.last || ''}`.trim() || S.user.email), el('small', null, S.user.email || (staff ? tierLabel : ''))),
           el('button', {class:'side-out', type:'button', 'aria-label':'Log out', title:'Log out', onclick:() => { if (L()) return L().logout(); S.user = null; save(); location.hash = '#/'; }}, svg('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>'))))),
-    el('div', {class:'main'}, el('header', {class:'top'}, menuBtn('Open menu'), el('div', {class:'top-title'}, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, OF && OF.trialing() ? 'Free trial' : `${planOf().name} plan`)),
+    el('div', {class:'main'}, el('header', {class:'top'}, menuBtn('Open menu'), el('div', {class:'top-title'}, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, OF && OF.trialing() ? 'Free trial' : `${planOf().name} plan`), L() && window.ICEL_NOTIFY ? window.ICEL_NOTIFY.bell() : null),
       el('main', {class:'view'}, OF ? OF.banner() : null, (views[sub] || pHome)())));
 }
 /* Upgrade slide-over: on the free plan, about 30 seconds after arriving in the workspace; once per session */

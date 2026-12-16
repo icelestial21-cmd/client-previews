@@ -206,7 +206,7 @@ const toast = m => { const t = document.getElementById('toast'); if (t) { t.text
 const modal = (title, body, opts) => window.ICEL_MODAL ? window.ICEL_MODAL(title, body, opts) : (() => {});
 
 function activeTier() {
-  if (LIVE_ON) { const real = LV.tier || 'employee'; if (real !== 'executive') return real; return ['executive', 'manager', 'employee'].includes(H.viewTier) ? H.viewTier : 'executive'; }
+  if (LIVE_ON) { const real = LV.tier || 'employee'; return real; }  /* live: everyone sees their own role; the 'Preview as' switch is hidden */
   if (H.viewTier === 'contractor' && !ENABLE_CONTRACTOR_VIEW) return 'executive';
   return H.viewTier || 'executive';
 }
@@ -283,7 +283,7 @@ function barChart(labels, series, opts = {}) {
 
 /* ---------- Executive View Switcher (Sidebar) ---------- */
 function sidebarControls(onChange) {
-  if (LIVE_ON && LV.tier !== 'executive') return null;
+  if (LIVE_ON) return null;
   const cur = activeTier();
   const pick = t => {
     H.viewTier = t;
