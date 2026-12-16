@@ -39,9 +39,9 @@ LIVE.init = async api => {
   if (session) await load(session.user); else clearUser();
   if (fromLink) {
     const invited = /type=invite/.test(location.hash);
-    history.replaceState(null, '', '/' + (D.staff ? (landing() || '#/app/ceo') : '#/app'));
+    history.replaceState(null, '', '/' + (D.staff ? (landing() || staffHome()) : '#/app'));
     if (invited) setPasswordDrawer('Welcome to iCelestial. Set a password for next time');
-  } else if (p === '/login' || p === '/portal' || p === '/dashboard') { history.replaceState(null, '', '/' + (session ? (D.staff ? '#/app/ceo' : '#/app') : '#/login')); }
+  } else if (p === '/login' || p === '/portal' || p === '/dashboard') { history.replaceState(null, '', '/' + (session ? (D.staff ? staffHome() : '#/app') : '#/login')); }
   else if (p === '/admin') { try { sessionStorage.setItem('icel-want-admin', '1'); } catch (e) {} history.replaceState(null, '', '/' + (session ? '#/app/ceo' : '#/login')); }
   else if (p === '/pricing') { history.replaceState(null, '', '/#/pricing'); }
   A.render();
@@ -52,9 +52,11 @@ let leaving = false;
 function landing() { if (leaving) return null; let next = null; try { next = sessionStorage.getItem('icel-next'); sessionStorage.removeItem('icel-next'); sessionStorage.removeItem('icel-want-admin'); } catch (e) {}
   if (!D.staff) return '#/app';
   if (next && next.startsWith('/') && !next.startsWith('//')) { leaving = true; location.href = next; return null; }
-  return '#/app/ceo'; }
+  return staffHome(); }
 function go() { const h = landing(); if (h && !leaving) { location.hash = h; A.render(); } }
 LIVE.staff = () => !!D.staff;
+LIVE.tier = () => D.tier;
+const staffHome = () => D.tier === 'manager' ? '#/app/manage' : D.tier === 'employee' ? '#/app/work' : '#/app/ceo';
 LIVE.home = go;
 function clearUser() { const S = A.S; S.user = null; S.project = null; S.audit = S.audit && S.audit.live ? S.audit : null; D = { profile:null, projects:[], payments:[], documents:[], checklist:[], notes:[], requests:[], uploads:[], bank:'', staff:false }; A.S.crm = { contacts:[], deals:[], tasks:[] }; A.save(); }
 
@@ -68,10 +70,10 @@ async function load(user) {
     safe(sb.from('portal_notifications').select('*').eq('user_id', user.id).order('created_at', { ascending:false }).limit(30), []),
     safe(sb.from('project_requests').select('id,code,subject,details,status,created_at').eq('owner_id', user.id).order('created_at', { ascending:true }).limit(50), []),
     safe(sb.from('payment_settings').select('bank_details').limit(1).maybeSingle(), null),
-    safe(sb.rpc('is_admin'), false),
+    safe(sb.rpc('staff_tier'), null),
     safe(sb.from('audits').select('site_url,score,findings,created_at').eq('user_id', user.id).order('created_at', { ascending:false }).limit(1), [])
   ]);
-  D = { profile, uploads:[], projects:projects || [], payments:payments || [], documents:documents || [], notes:notes || [], requests:requests || [], bank:(bank && bank.bank_details) || '', staff:!!staff, checklist:[] };
+  D = { profile, uploads:[], projects:projects || [], payments:payments || [], documents:documents || [], notes:notes || [], requests:requests || [], bank:(bank && bank.bank_details) || '', staff:!!staff, tier:staff || null, checklist:[] };
   const pr = D.projects[0];
   D.uploads = await safe(sb.from('uploads').select('id,filename,size_bytes,created_at').eq('owner_id', user.id).order('created_at', { ascending:false }), []) || [];
   if (pr) D.checklist = await safe(sb.from('checklist_items').select('*').eq('project_id', pr.id).order('position'), []) || [];
@@ -86,6 +88,7 @@ async function load(user) {
   S.messages = D.requests.flatMap(r => [{ from:'me', text:r.subject + (r.details && r.details !== r.subject ? ` — ${r.details}` : ''), at:r.created_at }, r.status !== 'new' ? { from:'iCelestial', text:`${r.code || 'Request'}: ${r.status === 'done' ? 'done' : 'in progress'}`, at:r.created_at } : null].filter(Boolean));
   if (!S.messages.length) S.messages = [{ from:'iCelestial', text:`Welcome, ${first}. Send us a message here and the team replies within 30 minutes during business hours.`, at:new Date().toISOString() }];
   await loadCrm(user.id);
+  if (D.staff && window.ICEL_HIER && window.ICEL_HIER.live()) { try { await window.ICEL_HIER.hydrate(sb, user, D.tier); } catch (e) { console.warn(e); } }
   if (!D.staff && window.ICEL_OFFICE) { try { await window.ICEL_OFFICE.load(sb, A, user); } catch (e) { console.warn(e); } }
   if (audits && audits[0]) S.audit = { url:audits[0].site_url, score:audits[0].score, findings:(audits[0].findings || []).map(f => f.txt || f.label || String(f)), live:true, at:audits[0].created_at };
   A.save();
@@ -279,7 +282,7 @@ LIVE.subscribe = async (p, seats) => { await request(`Upgrade interest: ${p.name
 LIVE.admin = () => {
   const el = A.el;
   if (!A.S.user) { setTimeout(() => { location.hash = '#/login'; }, 0); return el('div'); }
-  setTimeout(() => { location.hash = D.staff ? '#/app/ceo' : '#/app'; }, 0); return el('div');
+  setTimeout(() => { location.hash = D.staff ? staffHome() : '#/app'; }, 0); return el('div');
 };
 LIVE.staffBody = () => {
   const el = A.el;
@@ -329,7 +332,7 @@ LIVE.teamBody = () => {
 };
 function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.querySelector(`[data-asset="${src}"]`)) return ok(); const t = css ? Object.assign(document.createElement('link'), { rel:'stylesheet', href:src }) : Object.assign(document.createElement('script'), { src }); t.dataset.asset = src; t.onload = ok; t.onerror = bad; document.head.append(t); }); }
 LIVE.ceoBody = () => {
-  const el = A.el; if (!D.staff) return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
+  const el = A.el; if (D.tier !== 'executive') return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
   const box = el('div', { class:'ceo-host' }, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
   Promise.all([loadAsset('/ceo.css?v=20261212g', true), loadAsset('/ceo.js?v=20261212g')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
   return box;

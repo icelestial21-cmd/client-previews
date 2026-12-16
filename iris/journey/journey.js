@@ -316,8 +316,8 @@ function acceptInvite(inv, x) {
 const PNAV_HOME = ['Home', [['home','Home'],['project','My project'],['audits','Audits'],['academy','Academy']]];
 const PNAV_CLIENT = [PNAV_HOME, ['Your business', [['crm','CRM'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
 const PNAV_STAFF_EXEC = [PNAV_HOME, ['Company', [['ceo','CEO dashboard'],['team','Team'],['messages','Messages'],['billing','Billing'],['upgrade','Upgrade']]]];
-const PNAV_STAFF_MGR = [['Operations', [['manage','Manager dashboard'],['team','Team'],['messages','Messages']]]];
-const PNAV_STAFF_EMP = [['Workspace', [['work','My workspace'],['team','Team'],['messages','Messages']]]];
+const PNAV_STAFF_MGR = [['Your team', [['manage','Team dashboard'],['team','Team'],['messages','Messages']]]];
+const PNAV_STAFF_EMP = [['Your work', [['work','My work'],['team','Team'],['messages','Messages']]]];
 const PNAV_STAFF_CON = [['Project', [['contractor','Assigned project']]]];
 let upsellTimer = null;
 function portal(sub) {
@@ -349,26 +349,26 @@ function portal(sub) {
     manage:() => H.viewManager(render),
     work:() => H.viewEmployee(render),
     contractor:() => H.viewContractor(render),
-    team:() => L() ? L().teamBody() : H.viewTeam(render)
+    team:() => H ? H.viewTeam(render) : L().teamBody()
   };
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { views[id] = () => OF.view(id); });
   const titles = {
     home:`Hello, ${S.user.first}`, project:'My project', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
-    ceo:'CEO dashboard', manage:'Manager dashboard', work:'My workspace', contractor:'Assigned project', team:'Team & corporate hierarchy'
+    ceo:'CEO dashboard', manage:'Team dashboard', work:'My work', contractor:'Assigned project', team:'Team'
   };
   if (staff) titles.crm = 'My CRM';
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { titles[id] = `${OF.title(id)} dashboard`; });
   const subs = {
-    ceo:'Work log, operations, pipeline, treasury, and the rolling business plan',
-    manage:'Team projects, client requests, workload delegation, and scoped budgets',
+    ceo:'Your business at a glance: money, pipeline, work and the plan',
+    manage:'Your team\u2019s projects, client requests and workload',
     work:'Your assigned tasks, project checklists, and daily work log',
-    contractor:'Single-project contractor workspace (dormant)',
-    team:'Corporate hierarchy, reporting lines, project assignments, and RLS permissions',
+    contractor:'Your project',
+    team:'Who\u2019s on the team, who they report to and what they work on',
     crm:staff ? 'Your contacts, deals and tasks' : ''
   };
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { subs[id] = OF.sub(id); });
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
-  const tierLabel = { executive:'Executive tier', manager:'Manager tier', employee:'Employee tier', contractor:'Contractor tier' }[tier] || 'iCelestial team';
+  const tierLabel = { executive:'iCelestial · Executive', manager:'iCelestial · Manager', employee:'iCelestial · Team', contractor:'iCelestial · Contractor' }[tier] || 'iCelestial team';
   return el('div', {class:'app portal'},
     el('aside', {class:'side'}, el('div', {class:'brand'}, logo(30), el('div', null, el('b', null, OF ? 'IRIS' : 'iCelestial'), el('span', null, OF ? OF.org().name : S.user.business))),
       el('div', {class:'plan'}, staff ? tierLabel : OF && OF.trialing() ? `Free trial · ${OF.trialDays()} days left` : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`),

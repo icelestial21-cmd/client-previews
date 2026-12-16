@@ -146,9 +146,20 @@ function seedHier() {
   };
 }
 
+/* On icelestial.com (live mode) the hierarchy runs on real Supabase data: it starts empty and is filled by hydrate().
+   The sample data above is only used by the GitHub preview prototype. */
+const LIVE_ON = !!(window.ICEL_LIVE && window.ICEL_LIVE.on);
+const LV = { sb: null, uid: null, tier: null, user: null, loaded: false };
+const UIKEY = 'icel-hier-ui';
+function emptyHier() { let ui = {}; try { ui = JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e) {}
+  return { viewTier: ui.viewTier || 'executive', teamMode: ui.teamMode || 'list', filterDept: ui.filterDept || 'all', search: '', workArea: 'all', teams: [], perms: {}, projects: [], members: [], tasks: [], requests: [], workLog: [], auditLog: [] }; }
 let H;
-try { H = JSON.parse(localStorage.getItem(HKEY)) || seedHier(); } catch (e) { H = seedHier(); }
-const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (e) {} };
+if (LIVE_ON) H = emptyHier();
+else { try { H = JSON.parse(localStorage.getItem(HKEY)) || seedHier(); } catch (e) { H = seedHier(); } }
+const saveH = () => {
+  if (LIVE_ON) { try { localStorage.setItem(UIKEY, JSON.stringify({ viewTier: H.viewTier, teamMode: H.teamMode, filterDept: H.filterDept })); } catch (e) {} return; }
+  try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (e) {}
+};
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, ...kids) => {
@@ -195,12 +206,15 @@ const toast = m => { const t = document.getElementById('toast'); if (t) { t.text
 const modal = (title, body, opts) => window.ICEL_MODAL ? window.ICEL_MODAL(title, body, opts) : (() => {});
 
 function activeTier() {
+  if (LIVE_ON) { const real = LV.tier || 'employee'; if (real !== 'executive') return real; return ['executive', 'manager', 'employee'].includes(H.viewTier) ? H.viewTier : 'executive'; }
   if (H.viewTier === 'contractor' && !ENABLE_CONTRACTOR_VIEW) return 'executive';
   return H.viewTier || 'executive';
 }
 
 function activeActor() {
   const t = activeTier();
+  if (LIVE_ON) { const me = H.members.find(m => m.id === LV.uid) || { id: LV.uid, name: 'You', role: '', tier: LV.tier, team_id: null, reports_to: null, is_active: true, assignments: [], you: true };
+    return t === me.tier ? me : (H.members.find(m => m.tier === t && m.is_active) || me); }
   if (t === 'executive') return memberById('u-czedale') || H.members[0];
   if (t === 'manager') return memberById('u-simone') || H.members.find(m => m.tier === 'manager');
   if (t === 'employee') return memberById('u-andre') || H.members.find(m => m.tier === 'employee');
@@ -208,6 +222,7 @@ function activeActor() {
 }
 
 function logAudit(action, detail) {
+  if (LIVE_ON) return; // the team function writes the real audit log
   const actor = activeActor();
   const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
   H.auditLog.unshift({ at: stamp, actor: actor ? actor.name : 'System', action, detail });
@@ -268,6 +283,7 @@ function barChart(labels, series, opts = {}) {
 
 /* ---------- Executive View Switcher (Sidebar) ---------- */
 function sidebarControls(onChange) {
+  if (LIVE_ON && LV.tier !== 'executive') return null;
   const cur = activeTier();
   const pick = t => {
     H.viewTier = t;
@@ -276,8 +292,8 @@ function sidebarControls(onChange) {
     if (location.hash !== '#/app/team') location.hash = target;
     if (onChange) onChange();
   };
-  return el('div', { class: 'tier-switch', role: 'region', 'aria-label': 'Executive view switcher' },
-    el('div', { class: 'tier-switch-head' }, el('span', null, 'Executive view'), el('span', null, cur.toUpperCase())),
+  return el('div', { class: 'tier-switch', role: 'region', 'aria-label': 'Preview the dashboard as another role' },
+    el('div', { class: 'tier-switch-head' }, el('span', null, LIVE_ON ? 'Preview as' : 'Executive view'), el('span', null, cur.toUpperCase())),
     el('div', { class: 'tier-pills', role: 'group', 'aria-label': 'Preview role dashboard' },
       [['executive', 'Exec'], ['manager', 'Manager'], ['employee', 'Staff']].map(([id, lab]) =>
         el('button', { type: 'button', class: 'tier-pill', 'aria-pressed': String(cur === id), onclick: () => pick(id) }, lab))));
@@ -286,13 +302,14 @@ function sidebarControls(onChange) {
 function previewBanner(onChange) {
   const cur = activeTier();
   if (cur === 'executive') return null;
+  if (LIVE_ON && LV.tier !== 'executive') return null;
   const actor = activeActor();
   const scope = cur === 'manager'
-    ? `Viewing as Manager (${actor.name}, ${teamName(actor.team_id)}): scoped to team tree, direct reports, and ${H.perms.manager.can_view_project_budgets ? 'project budgets only (no company cash)' : 'zero financial figures'}.`
-    : `Viewing as Employee (${actor.name}): scoped strictly to assigned projects and personal tasks with zero financial visibility.`;
+    ? `You\u2019re seeing what a manager sees (${actor.name}, ${teamName(actor.team_id)}): their team, their direct reports and ${H.perms.manager.can_view_project_budgets ? 'project budgets, but not company cash' : 'no money figures'}.`
+    : `You\u2019re seeing what a team member sees (${actor.name}): only their projects and tasks, with no money figures.`;
   return el('div', { class: 'preview-bar', role: 'status' },
-    el('span', { class: 'preview-bar-text' }, ico(ICONS.shield), el('span', null, el('strong', null, 'RLS Preview: '), scope)),
-    el('button', { class: 'btn sm', type: 'button', onclick: () => { H.viewTier = 'executive'; saveH(); location.hash = '#/app/ceo'; if (onChange) onChange(); } }, 'Return to Executive'));
+    el('span', { class: 'preview-bar-text' }, ico(ICONS.shield), el('span', null, el('strong', null, 'Previewing: '), scope)),
+    el('button', { class: 'btn sm', type: 'button', onclick: () => { H.viewTier = 'executive'; saveH(); location.hash = '#/app/ceo'; if (onChange) onChange(); } }, 'Back to my view'));
 }
 
 /* ---------- 1. TEAM & CORPORATE HIERARCHY (#/app/team) ---------- */
@@ -332,6 +349,14 @@ function viewTeam(rerender) {
           const sel = f.querySelector(`select[name="lvl_${p.id}"]`);
           if (chk && chk.checked) assignments.push({ project_id: p.id, access_level: sel ? sel.value : 'edit' });
         });
+        if (LIVE_ON) {
+          const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+          teamCall(isNew ? { action: 'add', name, email, role, tier: chosenTier, team_id: x.team_id || null, reports_to: x.reports_to || null, assignments }
+            : { action: 'update', user_id: m.id, name, role, tier: chosenTier, team_id: x.team_id || null, reports_to: x.reports_to || null, is_active: !!x.is_active, assignments }, rerender,
+            r => isNew ? (r.invited ? `Invite sent to ${email}` : `${name} added to the team`) : 'Team member updated')
+            .then(ok => { btn.disabled = false; if (ok && close) close(); });
+          return;
+        }
 
         if (isNew) {
           H.members.push({
@@ -363,26 +388,26 @@ function viewTeam(rerender) {
         el('label', null, 'Email', el('input', { name: 'email', type: 'email', required: isNew, value: m ? m.email : '', disabled: !isNew }))),
       el('div', { class: 'two' },
         el('label', null, 'Job title', el('input', { name: 'role', required: true, value: m ? m.role : '', placeholder: 'e.g. Frontend Builder' })),
-        el('label', null, 'Authorization tier', el('select', { name: 'tier', disabled: isMgr },
+        el('label', null, 'Access level', el('select', { name: 'tier', disabled: isMgr },
           allowedTiers.map(t => el('option', { value: t, selected: (m ? m.tier : 'employee') === t }, t[0].toUpperCase() + t.slice(1)))))),
       el('div', { class: 'two' },
         el('label', null, 'Department / Team', el('select', { name: 'team_id', disabled: isMgr },
-          H.teams.map(t => el('option', { value: t.id, selected: (m ? m.team_id : (isMgr ? actor.team_id : 't-tech')) === t.id }, t.name)))),
+          H.teams.map(t => el('option', { value: t.id, selected: (m ? m.team_id : (isMgr ? actor.team_id : (LIVE_ON ? null : 't-tech'))) === t.id }, t.name)))),
         el('label', null, 'Reports to', el('select', { name: 'reports_to', disabled: isMgr },
           el('option', { value: '' }, 'None (top of hierarchy)'),
-          managers.map(u => el('option', { value: u.id, selected: (m ? m.reports_to : (isMgr ? actor.id : 'u-kamal')) === u.id }, `${u.name} (${u.role})`))))),
+          managers.map(u => el('option', { value: u.id, selected: (m ? m.reports_to : (isMgr ? actor.id : (LIVE_ON ? LV.uid : 'u-kamal'))) === u.id }, `${u.name} (${u.role})`))))),
       el('div', null,
-        el('label', { style: 'font-weight:600;display:block;margin-bottom:6px' }, 'Project assignments & access level (ClickUp model)'),
+        el('label', { style: 'font-weight:600;display:block;margin-bottom:6px' }, 'Projects they work on'),
         el('div', { class: 'assign-list' }, H.projects.map(p =>
           el('div', { class: 'assign-row' },
             el('input', { type: 'checkbox', name: `proj_${p.id}`, checked: currentAssign.has(p.id), 'aria-label': `Assign ${p.name}` }),
             el('span', null, p.name),
             el('select', { name: `lvl_${p.id}`, 'aria-label': `Access level for ${p.name}` },
-              [['full_edit', 'Full edit'], ['edit', 'Edit (no delete)'], ['comment', 'Comment'], ['view', 'View only']].map(([v, l]) =>
+              [['full_edit', 'Can manage'], ['edit', 'Can edit'], ['comment', 'Can comment'], ['view', 'Can view']].map(([v, l]) =>
                 el('option', { value: v, selected: (currentAssign.get(p.id) || 'edit') === v }, l))))))),
       !isNew ? el('label', { style: 'display:flex;gap:8px;align-items:center' },
         el('input', { type: 'checkbox', name: 'is_active', checked: m.is_active }),
-        'Active account (uncheck to suspend access while preserving work logs)') : null,
+        'Can sign in (untick to pause their access; their work stays on record)') : null,
       el('div', { class: 'actions' },
         !isNew && !m.you ? el('button', {
           class: 'btn ghost', type: 'button',
@@ -390,6 +415,7 @@ function viewTeam(rerender) {
             if (m.tier === 'executive' && H.members.filter(u => u.tier === 'executive' && u.is_active).length <= 1) {
               toast('Cannot remove the last active Executive.'); return;
             }
+            if (LIVE_ON) { teamCall({ action: 'remove', user_id: m.id, name: m.name }, rerender, () => 'Removed from team').then(ok => { if (ok && close) close(); }); return; }
             H.members = H.members.filter(x => x.id !== m.id);
             logAudit('team.remove', `Removed ${m.name} (${m.tier})`);
             saveH(); if (close) close(); rerender(); toast('Removed from team');
@@ -398,11 +424,11 @@ function viewTeam(rerender) {
         el('span', { class: 'grow' }),
         el('button', { class: 'btn primary', type: 'submit' }, isNew ? 'Add to team' : 'Save changes'))
     );
-    close = modal(isNew ? 'Add team member' : `Manage ${m.name}`, f, { wide: true });
+    close = modal(isNew ? 'Add a team member' : `Manage ${m.name}`, f, { wide: true });
   };
 
   const openAuditModal = () => {
-    modal('Governance audit log', el('ul', { class: 'rows' }, H.auditLog.map(a =>
+    modal('Team change history', el('ul', { class: 'rows' }, H.auditLog.map(a =>
       el('li', null, el('span', { class: 'dot ac' }),
         el('div', null, el('div', { class: 't' }, a.detail), el('div', { class: 'm' }, `${a.actor} · ${a.action}`)),
         el('div', { class: 'r m num' }, a.at)))), { wide: true });
@@ -418,15 +444,15 @@ function viewTeam(rerender) {
   });
 
   const groups = [
-    { tier: 'executive', title: 'Executives', desc: 'Full company visibility, treasury, business plan, and org governance' },
-    { tier: 'manager', title: 'Managers', desc: 'Team tree visibility, project delivery, and direct-report delegation' },
-    { tier: 'employee', title: 'Employees', desc: 'Scoped strictly to assigned projects and personal task queues' }
+    { tier: 'executive', title: 'Leadership', desc: 'See the whole business: money, plan, people and every project' },
+    { tier: 'manager', title: 'Managers', desc: 'Run their team: projects, client requests and handing out work' },
+    { tier: 'employee', title: 'Team', desc: 'Focus on their own projects and tasks' }
   ];
 
   const toolbar = el('div', { class: 'hier-bar' },
     el('div', { class: 'hier-filters' },
       el('input', {
-        class: 'hier-search', type: 'search', placeholder: 'Search name, title, or department', value: H.search || '',
+        class: 'hier-search', type: 'search', placeholder: 'Search by name, job or team', value: H.search || '',
         oninput: e => { H.search = e.target.value; saveH(); rerender(); }
       }),
       [{ id: 'all', name: 'All' }, ...H.teams].map(t =>
@@ -438,13 +464,13 @@ function viewTeam(rerender) {
       el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Directory layout' },
         el('button', { type: 'button', 'aria-pressed': String(H.teamMode !== 'org'), onclick: () => { H.teamMode = 'list'; saveH(); rerender(); } }, ico(ICONS.list), 'List'),
         el('button', { type: 'button', 'aria-pressed': String(H.teamMode === 'org'), onclick: () => { H.teamMode = 'org'; saveH(); rerender(); } }, ico(ICONS.org), 'Org chart')),
-      isExec ? el('button', { class: 'btn sm', type: 'button', onclick: openAuditModal }, ico(ICONS.log), 'Audit log') : null,
-      canAdd ? el('button', { class: 'btn primary sm', type: 'button', onclick: () => openMemberModal(null) }, ico(ICONS.plus), isMgr ? 'Add employee' : 'Add member') : null));
+      isExec ? el('button', { class: 'btn sm', type: 'button', onclick: openAuditModal }, ico(ICONS.log), 'Change history') : null,
+      canAdd ? el('button', { class: 'btn primary sm', type: 'button', onclick: () => openMemberModal(null) }, ico(ICONS.plus), isMgr ? 'Add a team member' : 'Add a team member') : null));
 
   let directoryNode;
   if (H.teamMode === 'org') {
     directoryNode = el('section', { class: 'panel' },
-      el('header', null, el('h2', null, 'Corporate reporting structure'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12.5px' }, 'Click any permitted member to adjust tier, reporting line, or projects')),
+      el('header', null, el('h2', null, 'Who reports to whom'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12.5px' }, 'Select someone to change their role, manager or projects')),
       el('div', { class: 'org-tree' }, groups.map(g => {
         const rows = visibleMembers.filter(m => m.tier === g.tier);
         return el('div', { class: 'org-level' },
@@ -492,23 +518,24 @@ function viewTeam(rerender) {
   }
 
   const permPanel = isExec ? el('section', { class: 'panel' },
-    el('header', null, el('h2', null, 'Permission sets & RLS matrix'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12.5px' }, 'ClickUp + QuickBooks + HubSpot model')),
+    el('header', null, el('h2', null, 'What each role can see'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12.5px' }, 'Enforced by the database, not just the screen')),
     el('div', { class: 'perm-wrap' }, el('table', { class: 'perm-tbl' },
-      el('thead', null, el('tr', null, ['Tier', 'Record scope', 'Company cash & plan', 'Project budgets', 'Team management', 'Status'].map(h => el('th', null, h)))),
+      el('thead', null, el('tr', null, ['Role', 'Sees', 'Company money and plan', 'Project budgets', 'Manages people', 'Status'].map(h => el('th', null, h)))),
       el('tbody', null, Object.values(H.perms).map(p => el('tr', null,
         el('td', null, tierTag(p.tier, true)),
         el('td', null, p.record_scope),
-        el('td', { class: p.can_view_company_cash ? 'perm-yes' : 'perm-no' }, p.can_view_company_cash ? 'Full access' : 'Blocked'),
-        el('td', { class: p.can_view_project_budgets ? 'perm-yes' : 'perm-no' }, p.can_view_project_budgets ? (p.tier === 'executive' ? 'Full access' : 'Scoped read/update') : 'Blocked'),
+        el('td', { class: p.can_view_company_cash ? 'perm-yes' : 'perm-no' }, p.can_view_company_cash ? 'Yes' : 'No'),
+        el('td', { class: p.can_view_project_budgets ? 'perm-yes' : 'perm-no' }, p.can_view_project_budgets ? (p.tier === 'executive' ? 'Yes' : 'Their projects') : 'No'),
         el('td', null, p.can_manage_team_scope),
-        el('td', null, p.is_enabled ? 'Active' : 'Dormant in code')))))),
+        el('td', null, p.is_enabled ? 'Active' : 'Not in use yet')))))),
     el('div', { class: 'perm-ctrl' },
-      el('div', null, el('strong', { style: 'font-size:13.5px' }, 'Manager project budget & payment visibility'),
-        el('div', { class: 'muted', style: 'font-size:12.5px' }, 'Toggle off at any time to restrict all financial figures to Executives only.')),
+      el('div', null, el('strong', { style: 'font-size:13.5px' }, 'Let managers see project budgets and payments'),
+        el('div', { class: 'muted', style: 'font-size:12.5px' }, 'Turn this off to keep all money figures with executives only.')),
       el('label', { class: 'switch', 'aria-label': 'Toggle Manager project budget visibility' },
         el('input', {
           type: 'checkbox', checked: H.perms.manager.can_view_project_budgets,
           onchange: e => {
+            if (LIVE_ON) { teamCall({ action: 'toggle_permission', tier: 'manager', field: 'can_view_project_budgets', value: e.target.checked }, rerender, () => `Manager budget visibility ${e.target.checked ? 'enabled' : 'disabled'}`); return; }
             H.perms.manager.can_view_project_budgets = e.target.checked;
             logAudit('permission.toggle', `Manager project budget visibility set to ${e.target.checked ? 'ON' : 'OFF'}`);
             saveH(); rerender();
@@ -516,7 +543,7 @@ function viewTeam(rerender) {
           }
         }),
         el('span', { class: 'slider' }))),
-    el('div', { class: 'dormant-note' },
+    LIVE_ON ? null : el('div', { class: 'dormant-note' },
       el('span', { style: 'display:inline-flex;align-items:center;gap:7px' }, ico(ICONS.lock), 'Contractor tier & single-project workspace are staged in code and remain dormant until enabled.'),
       el('span', { class: 'tier-tag con' }, 'Dormant'))) : null;
 
@@ -546,11 +573,11 @@ function viewExecutive(rerender) {
 
   return el('div', { class: 'dash-stack' },
     el('div', { class: 'dash-kpis' },
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, 'J$210,100'), el('span', null, 'Cash in (Jun to now)'), el('span', { class: 'kpi-meta' }, 'Executive treasury only')),
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, 'J$48,104'), el('span', null, 'Spend (Jun to now)'), el('span', { class: 'kpi-meta' }, 'Hidden from Managers & Staff')),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, 'J$210,100'), el('span', null, 'Cash in (Jun to now)'), el('span', { class: 'kpi-meta' }, 'Executives only')),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, 'J$48,104'), el('span', null, 'Spend (Jun to now)'), el('span', { class: 'kpi-meta' }, 'Executives only')),
       el('div', { class: 'kpi' }, el('b', { class: 'num' }, jmd(outstandingVal)), el('span', null, 'Outstanding project value'), el('span', { class: 'kpi-meta' }, `${H.projects.length} tracked builds`)),
       el('div', { class: 'kpi' }, el('b', { class: 'num' }, 'J$122,000'), el('span', null, 'Recurring floor from Jan'), el('span', { class: 'kpi-meta' }, 'CSQ + KOC + LexStop')),
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(activeStaff)), el('span', null, 'Active team members'), el('span', { class: 'kpi-meta' }, '3 active tiers · 1 dormant'))),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(activeStaff)), el('span', null, 'Active team members'), el('span', { class: 'kpi-meta' }, 'Executives, managers and team'))),
     el('div', { class: 'dash-cols-even' },
       el('section', { class: 'panel' },
         el('header', null, el('h2', null, 'Cash in and spend (Executive only)'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12px' }, 'Jul to Dec 2026, J$')),
@@ -612,12 +639,13 @@ function viewManager(rerender) {
         e.preventDefault();
         const x = Object.fromEntries(new FormData(f));
         if (!x.title.trim()) { toast('Enter a task title.'); return; }
+        if (LIVE_ON) { liveDo(() => LV.sb.from('crm_tasks').insert({ title: x.title.trim(), project_id: x.project_id || null, assigned_to: x.assigned_to, assigned_by: LV.uid, due: x.due || null }), rerender, 'Task handed out').then(ok => { if (ok && close) close(); }); return; }
         H.tasks.unshift({
           id: 'tk-' + Date.now().toString(36), title: x.title.trim(),
           project_id: x.project_id || null, assigned_to: x.assigned_to,
           assigned_by: actor.id, due: x.due || null, done: false
         });
-        saveH(); if (close) close(); rerender(); toast('Task delegated');
+        saveH(); if (close) close(); rerender(); toast('Task handed out');
       }
     },
       el('label', null, 'Task', el('input', { name: 'title', required: true, placeholder: 'e.g. Review KOC mobile check-in flow' })),
@@ -625,31 +653,31 @@ function viewManager(rerender) {
         el('label', null, 'Assign to', el('select', { name: 'assigned_to' },
           [actor, ...reports].map(u => el('option', { value: u.id }, `${u.name} (${u.role})`)))),
         el('label', null, 'Project', el('select', { name: 'project_id' },
-          el('option', { value: '' }, 'General team task'),
+          el('option', { value: '' }, 'General team work'),
           teamProjects.map(p => el('option', { value: p.id }, p.name))))),
       el('label', null, 'Due date', el('input', { name: 'due', type: 'date', value: today() })),
       el('button', { class: 'btn primary', type: 'submit' }, 'Assign task'));
-    close = modal('Delegate a task', f);
+    close = modal('Hand out a task', f);
   };
 
   return el('div', { class: 'dash-stack' },
     previewBanner(rerender),
     el('div', { class: 'dash-kpis' },
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(teamProjects.length)), el('span', null, `${teamName(actor.team_id)} projects`), el('span', { class: 'kpi-meta' }, 'Team tree scope')),
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(reports.length)), el('span', null, 'Direct-report employees'), el('span', { class: 'kpi-meta' }, 'Editable on Team page')),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(teamProjects.length)), el('span', null, `${teamName(actor.team_id)} projects`), el('span', { class: 'kpi-meta' }, 'Your team')),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(reports.length)), el('span', null, 'Direct-report employees'), el('span', { class: 'kpi-meta' }, 'Manage them on the Team page')),
       el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(openTeamTasks.length)), el('span', null, 'Open team tasks'), el('span', { class: 'kpi-meta' + (overdueTasks.length ? ' alert' : '') }, overdueTasks.length ? `${overdueTasks.length} overdue` : 'All on schedule')),
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(teamReqs.filter(r => r.status !== 'done').length)), el('span', null, 'Client requests'), el('span', { class: 'kpi-meta' }, 'Ready for triage'))),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(teamReqs.filter(r => r.status !== 'done').length)), el('span', null, 'Client requests'), el('span', { class: 'kpi-meta' }, 'Waiting on your team'))),
     el('div', { class: 'dash-cols' },
       el('section', { class: 'panel' },
-        el('header', null, el('h2', null, showBudgets ? 'Team projects & scoped budgets' : 'Team projects'),
+        el('header', null, el('h2', null, showBudgets ? 'Team projects and budgets' : 'Team projects'),
           el('div', { class: 'grow' }),
-          el('span', { class: 'muted', style: 'font-size:12px' }, showBudgets ? 'Company cash & plan remain hidden' : 'All financials hidden by Executive policy')),
+          el('span', { class: 'muted', style: 'font-size:12px' }, showBudgets ? 'Company money stays with executives' : 'Money figures are kept with executives')),
         teamProjects.map(p => el('div', { class: 'proj-item' },
           el('div', null,
             el('div', { class: 'proj-title' }, p.name,
               el('select', {
                 class: 'inline-sel', 'aria-label': `Stage for ${p.name}`,
-                onchange: e => { p.stage = Number(e.target.value); saveH(); rerender(); toast(`${p.name} moved to ${STAGES[p.stage]}`); }
+                onchange: e => { const st = Number(e.target.value); if (LIVE_ON) return liveDo(() => LV.sb.from('projects').update({ stage: st }).eq('id', p.id), rerender, `${p.name} moved to ${STAGES[st]}`); p.stage = st; saveH(); rerender(); toast(`${p.name} moved to ${STAGES[p.stage]}`); }
               }, STAGES.map((s, idx) => el('option', { value: String(idx), selected: p.stage === idx }, s)))),
             showBudgets ? el('div', { class: 'proj-sub' }, p.payStatus) : null,
             stageDots(p.stage)),
@@ -657,7 +685,7 @@ function viewManager(rerender) {
             el('div', { style: 'font-weight:600' }, jmd(p.value_jmd)),
             el('div', { class: 'muted', style: 'font-size:12px' }, `Paid ${jmd(p.paid_jmd)}`)) : el('span', { class: 'tier-tag mgr' }, STAGES[p.stage])))),
       el('section', { class: 'panel' },
-        el('header', null, el('h2', null, 'Team workload & delegation'), el('div', { class: 'grow' }), el('button', { class: 'btn primary sm', type: 'button', onclick: openDelegateModal }, ico(ICONS.plus), 'Delegate task')),
+        el('header', null, el('h2', null, 'Team workload'), el('div', { class: 'grow' }), el('button', { class: 'btn primary sm', type: 'button', onclick: openDelegateModal }, ico(ICONS.plus), 'Hand out a task')),
         reports.map(r => {
           const openCount = H.tasks.filter(t => t.assigned_to === r.id && !t.done).length;
           const pct = Math.min(100, openCount * 28);
@@ -668,18 +696,18 @@ function viewManager(rerender) {
         }))),
     el('div', { class: 'dash-cols' },
       el('section', { class: 'panel' },
-        el('header', null, el('h2', null, 'Client requests triage')),
+        el('header', null, el('h2', null, 'Client requests')),
         teamReqs.length ? el('ul', { class: 'rows' }, teamReqs.map(r => el('li', null,
           el('span', { class: 'dot ' + (r.status === 'done' ? 'ok' : r.status === 'new' ? 'L2' : 'ac') }),
           el('div', null, el('div', { class: 't' }, r.subject), el('div', { class: 'm' }, `${r.code} · ${r.client} · ${r.at}`)),
           el('div', { class: 'req-controls' },
             el('select', {
               class: 'inline-sel', 'aria-label': `Assign ${r.code}`,
-              onchange: e => { r.assigned_to = e.target.value; saveH(); rerender(); toast(`${r.code} reassigned`); }
-            }, [actor, ...reports].map(u => el('option', { value: u.id, selected: r.assigned_to === u.id }, u.name.split(' ')[0]))),
+              onchange: e => { if (LIVE_ON) return liveDo(() => LV.sb.from('project_requests').update({ assigned_to: e.target.value || null }).eq('id', r.id), rerender, `${r.code} reassigned`); r.assigned_to = e.target.value; saveH(); rerender(); toast(`${r.code} reassigned`); }
+            }, [el('option', { value: '' }, 'Unassigned'), ...[actor, ...reports].map(u => el('option', { value: u.id, selected: r.assigned_to === u.id }, u.name.split(' ')[0]))]),
             el('select', {
               class: 'inline-sel', 'aria-label': `Status for ${r.code}`,
-              onchange: e => { r.status = e.target.value; saveH(); rerender(); toast(`${r.code} marked ${r.status}`); }
+              onchange: e => { if (LIVE_ON) return liveDo(() => LV.sb.from('project_requests').update({ status: e.target.value }).eq('id', r.id), rerender, `${r.code} marked ${e.target.value}`); r.status = e.target.value; saveH(); rerender(); toast(`${r.code} marked ${r.status}`); }
             }, ['new', 'in progress', 'done'].map(st => el('option', { value: st, selected: r.status === st }, st))))))) : el('div', { class: 'empty' }, 'No open client requests for your team.')),
       el('section', { class: 'panel' },
         el('header', null, el('h2', null, 'Team work log')),
@@ -708,6 +736,7 @@ function viewEmployee(rerender) {
         const x = Object.fromEntries(new FormData(f));
         if (!x.title.trim()) { toast('Describe what you completed.'); return; }
         const pr = projectById(x.project_id);
+        if (LIVE_ON) { liveDo(() => LV.sb.from('ceo_work_log').insert({ occurred_on: today(), client: pr ? pr.client : 'iCelestial', project_id: pr ? pr.id : null, title: x.title.trim(), area: x.area || 'Build', status: x.status || 'done', source: 'manual' }), rerender, 'Work logged').then(ok => { if (ok && close) close(); }); return; }
         H.workLog.unshift({
           id: 'wl-' + Date.now().toString(36), occurred_on: today(),
           client: pr ? pr.client : 'iCelestial', project_id: pr ? pr.id : null,
@@ -717,7 +746,7 @@ function viewEmployee(rerender) {
         saveH(); if (close) close(); rerender(); toast('Work logged');
       }
     },
-      el('label', null, 'Project', el('select', { name: 'project_id' }, myProjects.map(p => el('option', { value: p.id }, p.name)))),
+      el('label', null, 'Project', el('select', { name: 'project_id' }, el('option', { value: '' }, 'iCelestial (internal)'), myProjects.map(p => el('option', { value: p.id }, p.name)))),
       el('label', null, 'What did you complete?', el('input', { name: 'title', required: true, placeholder: 'e.g. Implemented bracket standings grid' })),
       el('div', { class: 'two' },
         el('label', null, 'Area', el('select', { name: 'area' }, ['Build', 'Care', 'Content', 'Internal'].map(a => el('option', null, a)))),
@@ -730,33 +759,33 @@ function viewEmployee(rerender) {
     previewBanner(rerender),
     el('div', { class: 'dash-kpis' },
       el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(myOpen.length)), el('span', null, 'My open tasks'), el('span', { class: 'kpi-meta' }, `${myTasks.length - myOpen.length} completed`)),
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(myProjects.length)), el('span', null, 'Assigned projects'), el('span', { class: 'kpi-meta' }, 'Item-level access')),
-      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(myLogs.length)), el('span', null, 'Work items logged'), el('span', { class: 'kpi-meta' }, 'Attributed to you'))),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(myProjects.length)), el('span', null, 'Assigned projects'), el('span', { class: 'kpi-meta' }, 'Projects you work on')),
+      el('div', { class: 'kpi' }, el('b', { class: 'num' }, String(myLogs.length)), el('span', null, 'Work items logged'), el('span', { class: 'kpi-meta' }, 'Logged by you'))),
     el('div', { class: 'dash-cols' },
       el('section', { class: 'panel' },
-        el('header', null, el('h2', null, 'My assigned tasks'), el('div', { class: 'grow' }), el('button', { class: 'btn primary sm', type: 'button', onclick: openLogModal }, ico(ICONS.plus), 'Log my work')),
+        el('header', null, el('h2', null, 'My tasks'), el('div', { class: 'grow' }), el('button', { class: 'btn primary sm', type: 'button', onclick: openLogModal }, ico(ICONS.plus), 'Log my work')),
         myTasks.length ? el('ul', { class: 'rows' }, myTasks.map(t => el('li', null,
           el('input', {
             type: 'checkbox', checked: t.done, 'aria-label': `Mark ${t.title} done`,
-            onchange: () => { t.done = !t.done; saveH(); rerender(); }
+            onchange: () => { if (LIVE_ON) return liveDo(() => LV.sb.from('crm_tasks').update({ done: !t.done }).eq('id', t.id), rerender, t.done ? 'Reopened' : 'Done'); t.done = !t.done; saveH(); rerender(); }
           }),
           el('div', null,
             el('div', { class: 't', style: t.done ? 'text-decoration:line-through;color:var(--ink-3)' : '' }, t.title),
             el('div', { class: 'm' }, `${t.project_id ? (projectById(t.project_id) || {}).name : 'General'} · Assigned by ${(memberById(t.assigned_by) || {}).name || 'Manager'}`)),
           el('div', { class: 'r m num' }, t.due || '')))) : el('div', { class: 'empty' }, 'No tasks assigned right now.')),
       el('section', { class: 'panel' },
-        el('header', null, el('h2', null, 'My assigned projects'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12px' }, 'No billing or financial access')),
+        el('header', null, el('h2', null, 'My projects'), el('div', { class: 'grow' }), el('span', { class: 'muted', style: 'font-size:12px' }, 'Money figures stay with executives')),
         myProjects.length ? myProjects.map(p => {
           const lvl = assignMap.get(p.id) || 'view';
           const canCheck = lvl === 'full_edit' || lvl === 'edit';
           return el('div', { class: 'emp-proj' },
-            el('div', { class: 'proj-title' }, p.name, el('span', { class: 'tier-tag ' + (canCheck ? 'mgr' : 'emp') }, `Access: ${lvl.replace('_', ' ')}`)),
+            el('div', { class: 'proj-title' }, p.name, el('span', { class: 'tier-tag ' + (canCheck ? 'mgr' : 'emp') }, ({ full_edit:'Can manage', edit:'Can edit', comment:'Can comment', view:'Can view' })[lvl] || 'Can view')),
             stageDots(p.stage),
             el('div', null, p.checklist.map(c =>
               el('label', { class: 'check' + (c.done ? ' done' : ''), style: `padding:4px 0;cursor:${canCheck ? 'pointer' : 'default'}` },
                 el('input', {
                   type: 'checkbox', class: 'sr', checked: c.done, disabled: !canCheck,
-                  onchange: () => { c.done = !c.done; saveH(); rerender(); }
+                  onchange: () => { if (LIVE_ON) return liveDo(() => LV.sb.from('checklist_items').update({ done: !c.done }).eq('id', c.id), rerender, c.done ? 'Unticked' : 'Ticked off'); c.done = !c.done; saveH(); rerender(); }
                 }),
                 el('i', null, c.done ? '✓' : ''), el('span', { class: 't' }, c.title)))),
             p.files && p.files.length ? el('div', { class: 'emp-files' }, p.files.map(fn => el('span', { class: 'file-pill' }, ico(ICONS.file), fn))) : null);
@@ -786,7 +815,58 @@ function viewContractor() {
         el('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Scoped exclusively to this deliverable. Company directory and billing are inaccessible.'))));
 }
 
-function resetHier() { H = seedHier(); saveH(); }
+function resetHier() { if (LIVE_ON) return; H = seedHier(); saveH(); }
+
+/* ---------- Live data layer ---------- */
+const SCOPE_TXT = { everything: 'The whole business', team_only: 'Their team', owned_only: 'Their own work', project_only: 'One project' };
+const MANAGE_TXT = { all: 'Everyone', direct_reports: 'Their direct reports', none: 'No one' };
+const agoTxt = iso => { const m = Math.round((Date.now() - new Date(iso)) / 6e4); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+async function hydrate(sb, user, tier) {
+  if (!LIVE_ON) return;
+  Object.assign(LV, { sb, uid: user.id, tier: tier || 'employee', user });
+  const safe = p => Promise.resolve(p).then(r => (r && !r.error ? r.data || [] : [])).catch(() => []);
+  const [T, projects, tasks, reqs, logs, pays] = await Promise.all([
+    sb.functions.invoke('team', { body: { action: 'list' } }).then(r => r.data || {}).catch(() => ({})),
+    safe(sb.from('projects').select('id,name,stage,owner_id,site_url,care_monthly_jmd').order('created_at', { ascending: false })),
+    safe(sb.from('crm_tasks').select('id,title,project_id,assigned_to,assigned_by,due,done').is('org_id', null).not('assigned_to', 'is', null).order('created_at', { ascending: false }).limit(300)),
+    safe(sb.from('project_requests').select('id,code,project_id,subject,status,assigned_to,created_at').order('created_at', { ascending: false }).limit(100)),
+    safe(sb.from('ceo_work_log').select('id,occurred_on,client,project_id,title,area,status,author_id,value_jmd').order('occurred_on', { ascending: false }).limit(200)),
+    safe(sb.from('payments').select('project_id,amount_jmd,amount_paid_jmd,status,due_date'))]);
+  const ids = projects.map(p => p.id);
+  const checks = ids.length ? await safe(sb.from('checklist_items').select('id,project_id,title,done,position').in('project_id', ids).order('position')) : [];
+  const members = (T.members || []).map(m => ({ id: m.user_id, name: m.name || m.email || 'Team member', email: m.email || '', role: m.role || 'Team member', tier: m.tier, team_id: m.team_id, reports_to: m.reports_to, is_active: m.is_active,
+    invited: m.invited, lastActive: m.last_sign_in_at ? agoTxt(m.last_sign_in_at) : null, you: m.you, assignments: m.assignments || [] }));
+  const perms = {}; (T.permission_sets || []).forEach(p => { perms[p.tier] = { ...p, record_scope: SCOPE_TXT[p.record_scope] || p.record_scope, can_manage_team_scope: MANAGE_TXT[p.can_manage_team_scope] || p.can_manage_team_scope }; });
+  if (!perms.manager) perms.manager = { tier: 'manager', can_view_project_budgets: false };
+  const projList = projects.map(p => {
+    const pp = pays.filter(x => x.project_id === p.id), value = pp.reduce((a, x) => a + Number(x.amount_jmd || 0), 0), paid = pp.reduce((a, x) => a + Number(x.amount_paid_jmd || 0), 0);
+    const next = pp.filter(x => x.status === 'due' || x.status === 'overdue').sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0];
+    const firstAssignee = members.find(m => m.assignments.some(a => a.project_id === p.id));
+    return { id: p.id, name: p.name, client: p.name, team_id: firstAssignee ? firstAssignee.team_id : null, stage: Number(p.stage) || 0, value_jmd: value, paid_jmd: paid,
+      payStatus: next ? `${jmd(Number(next.amount_jmd) - Number(next.amount_paid_jmd || 0))} due ${next.due_date || ''}`.trim() : pp.length ? 'Nothing due right now' : 'No invoices yet',
+      checklist: checks.filter(c => c.project_id === p.id).map(c => ({ id: c.id, title: c.title, done: c.done })), files: [] };
+  });
+  const pname = id => (projList.find(p => p.id === id) || {}).name;
+  const ui = emptyHier();
+  H = { ...ui, viewTier: LV.tier === 'executive' ? ui.viewTier : LV.tier, teams: T.teams || [], perms, members, projects: projList,
+    tasks: tasks.map(t => ({ id: t.id, title: t.title, project_id: t.project_id, assigned_to: t.assigned_to, assigned_by: t.assigned_by, due: t.due, done: t.done })),
+    requests: reqs.map(r => ({ id: r.id, code: r.code || 'REQ', project_id: r.project_id, client: pname(r.project_id) || 'Client', subject: r.subject, status: r.status, assigned_to: r.assigned_to, at: String(r.created_at).slice(0, 10) })),
+    workLog: logs.map(w => ({ ...w, client: w.client || 'iCelestial' })),
+    auditLog: (T.audit || []).map(a => ({ at: String(a.at).slice(0, 16).replace('T', ' '), actor: a.actor_name || 'Team', action: a.action, detail: a.summary || a.action })) };
+  LV.loaded = true;
+}
+async function liveDo(fn, rerender, ok) {
+  const r = await fn();
+  if (r && r.error) { toast(r.error.code === '42501' ? 'Your role can’t change this.' : (r.error.message || 'Something went wrong. Try again.')); return false; }
+  await hydrate(LV.sb, LV.user, LV.tier); if (rerender) rerender(); if (ok) toast(ok); return true;
+}
+async function teamCall(body, rerender, okMsg) {
+  const { data, error } = await LV.sb.functions.invoke('team', { body });
+  let r = data; if (!r && error) { try { r = await error.context.json(); } catch (e) { r = { error: 'Something went wrong. Try again.' }; } }
+  if (!r || r.error) { toast((r && r.error) || 'Something went wrong. Try again.'); return false; }
+  await hydrate(LV.sb, LV.user, LV.tier); if (rerender) rerender(); toast(okMsg ? okMsg(r) : 'Saved'); return true;
+}
+
 
 window.ICEL_HIER = {
   ENABLE_CONTRACTOR_VIEW,
@@ -797,6 +877,8 @@ window.ICEL_HIER = {
   viewManager,
   viewEmployee,
   viewContractor,
-  reset: resetHier
+  reset: resetHier,
+  hydrate,
+  live: () => LIVE_ON
 };
 })();

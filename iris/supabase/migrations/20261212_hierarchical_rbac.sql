@@ -3,9 +3,8 @@
 -- QuickBooks Online (financial segregation of duties & immutable audit logs),
 -- and HubSpot (hierarchical teams, 3-scope visibility, and reusable permission sets).
 --
--- STAGED FOR REVIEW: Do not apply to production until GitHub preview sign-off.
+-- Applied to production 15 Dec 2026 (with live-site fixes: is_staff/staff_tier for the app, request assignment, checklist access, policies scoped to authenticated).
 
-BEGIN;
 
 -- ============================================================================
 -- 1. HIERARCHICAL TEAMS (HubSpot parent/child team inheritance)
@@ -252,35 +251,35 @@ $$;
 -- A. Company Treasury & Strategy (Executive ONLY — QuickBooks SoD)
 DROP POLICY IF EXISTS "staff only" ON public.ceo_cash;
 CREATE POLICY "executive only" ON public.ceo_cash
-  FOR ALL USING ((SELECT public.is_executive()))
+  FOR ALL TO authenticated USING ((SELECT public.is_executive()))
   WITH CHECK ((SELECT public.is_executive()));
 
 DROP POLICY IF EXISTS "staff only" ON public.ceo_plan;
 CREATE POLICY "executive only" ON public.ceo_plan
-  FOR ALL USING ((SELECT public.is_executive()))
+  FOR ALL TO authenticated USING ((SELECT public.is_executive()))
   WITH CHECK ((SELECT public.is_executive()));
 
 DROP POLICY IF EXISTS "staff_all" ON public.finance_lines;
 CREATE POLICY "executive only" ON public.finance_lines
-  FOR ALL USING ((SELECT public.is_executive()))
+  FOR ALL TO authenticated USING ((SELECT public.is_executive()))
   WITH CHECK ((SELECT public.is_executive()));
 
 -- B. Sales Pipeline & Quotes (Executive full; Manager read/update when can_view_project_budgets)
 DROP POLICY IF EXISTS "staff only" ON public.ceo_pipeline;
 CREATE POLICY "pipeline read" ON public.ceo_pipeline
-  FOR SELECT USING ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())));
+  FOR SELECT TO authenticated USING ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())));
 CREATE POLICY "pipeline write" ON public.ceo_pipeline
-  FOR INSERT WITH CHECK ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())));
+  FOR INSERT TO authenticated WITH CHECK ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())));
 CREATE POLICY "pipeline update" ON public.ceo_pipeline
-  FOR UPDATE USING ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())))
+  FOR UPDATE TO authenticated USING ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())))
   WITH CHECK ((SELECT public.is_executive()) OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets())));
 CREATE POLICY "pipeline delete" ON public.ceo_pipeline
-  FOR DELETE USING ((SELECT public.is_executive()));
+  FOR DELETE TO authenticated USING ((SELECT public.is_executive()));
 
 -- C. Client Payments & Documents (Client own; Executive full; Manager read-only if permitted)
 DROP POLICY IF EXISTS "owner or admin reads payments" ON public.payments;
 CREATE POLICY "payments read" ON public.payments
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     owner_id = (SELECT auth.uid())
     OR (SELECT public.is_executive())
     OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets()))
@@ -288,7 +287,7 @@ CREATE POLICY "payments read" ON public.payments
 
 DROP POLICY IF EXISTS "documents_read" ON public.documents;
 CREATE POLICY "documents read" ON public.documents
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     (SELECT public.is_executive())
     OR ((SELECT public.is_manager_or_above()) AND (SELECT public.can_view_project_budgets()))
     OR (owner_id = (SELECT auth.uid()) AND status <> ALL (ARRAY['draft'::text, 'void'::text]))
@@ -297,16 +296,16 @@ CREATE POLICY "documents read" ON public.documents
 -- D. Projects, Checklists, Requests, Uploads (Scoped by project_assignments for Employees/Contractors)
 DROP POLICY IF EXISTS "owner or admin reads projects" ON public.projects;
 CREATE POLICY "projects read" ON public.projects
-  FOR SELECT USING (owner_id = (SELECT auth.uid()) OR (SELECT public.has_project_access(id, false)));
+  FOR SELECT TO authenticated USING (owner_id = (SELECT auth.uid()) OR (SELECT public.has_project_access(id, false)));
 
 DROP POLICY IF EXISTS "projects_update" ON public.projects;
 CREATE POLICY "projects update" ON public.projects
-  FOR UPDATE USING ((SELECT public.is_manager_or_above()))
+  FOR UPDATE TO authenticated USING ((SELECT public.is_manager_or_above()))
   WITH CHECK ((SELECT public.is_manager_or_above()));
 
 DROP POLICY IF EXISTS "own project requests read" ON public.project_requests;
 CREATE POLICY "project requests read" ON public.project_requests
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     owner_id = (SELECT auth.uid())
     OR (SELECT public.is_manager_or_above())
     OR (project_id IS NOT NULL AND (SELECT public.has_project_access(project_id, false)))
@@ -314,7 +313,7 @@ CREATE POLICY "project requests read" ON public.project_requests
 
 DROP POLICY IF EXISTS "admin updates project requests" ON public.project_requests;
 CREATE POLICY "project requests update" ON public.project_requests
-  FOR UPDATE USING (
+  FOR UPDATE TO authenticated USING (
     (SELECT public.is_manager_or_above())
     OR (project_id IS NOT NULL AND (SELECT public.has_project_access(project_id, true)))
   )
@@ -325,7 +324,7 @@ CREATE POLICY "project requests update" ON public.project_requests
 
 DROP POLICY IF EXISTS "own uploads read" ON public.uploads;
 CREATE POLICY "uploads read" ON public.uploads
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     owner_id = (SELECT auth.uid())
     OR (SELECT public.is_manager_or_above())
     OR (project_id IS NOT NULL AND (SELECT public.has_project_access(project_id, false)))
@@ -334,18 +333,18 @@ CREATE POLICY "uploads read" ON public.uploads
 -- E. Work Log (Executive full; Manager team tree; Employee/Contractor own rows only)
 DROP POLICY IF EXISTS "staff only" ON public.ceo_work_log;
 CREATE POLICY "work log read" ON public.ceo_work_log
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     (SELECT public.is_executive())
     OR ((SELECT public.is_manager_or_above()) AND (author_id IS NULL OR (SELECT public.is_in_my_team_tree(author_id))))
     OR (author_id = (SELECT auth.uid()))
   );
 CREATE POLICY "work log insert" ON public.ceo_work_log
-  FOR INSERT WITH CHECK (
+  FOR INSERT TO authenticated WITH CHECK (
     (SELECT public.is_staff())
     AND COALESCE(author_id, (SELECT auth.uid())) = (SELECT auth.uid())
   );
 CREATE POLICY "work log update" ON public.ceo_work_log
-  FOR UPDATE USING (
+  FOR UPDATE TO authenticated USING (
     (SELECT public.is_executive())
     OR author_id = (SELECT auth.uid())
     OR ((SELECT public.is_manager_or_above()) AND author_id IS NOT NULL AND (SELECT public.is_in_my_team_tree(author_id)))
@@ -356,12 +355,12 @@ CREATE POLICY "work log update" ON public.ceo_work_log
     OR ((SELECT public.is_manager_or_above()) AND author_id IS NOT NULL AND (SELECT public.is_in_my_team_tree(author_id)))
   );
 CREATE POLICY "work log delete" ON public.ceo_work_log
-  FOR DELETE USING ((SELECT public.is_executive()));
+  FOR DELETE TO authenticated USING ((SELECT public.is_executive()));
 
 -- F. Tasks (Delegation + Team Tree)
 DROP POLICY IF EXISTS "own rows read" ON public.crm_tasks;
 CREATE POLICY "tasks read" ON public.crm_tasks
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     owner_id = (SELECT auth.uid())
     OR assigned_to = (SELECT auth.uid())
     OR (SELECT public.is_executive())
@@ -370,7 +369,7 @@ CREATE POLICY "tasks read" ON public.crm_tasks
 
 DROP POLICY IF EXISTS "own rows update" ON public.crm_tasks;
 CREATE POLICY "tasks update" ON public.crm_tasks
-  FOR UPDATE USING (
+  FOR UPDATE TO authenticated USING (
     owner_id = (SELECT auth.uid())
     OR assigned_to = (SELECT auth.uid())
     OR (SELECT public.is_executive())
@@ -386,24 +385,45 @@ CREATE POLICY "tasks update" ON public.crm_tasks
 -- G. Directory, Teams, Permission Sets, Project Assignments
 DROP POLICY IF EXISTS "staff can see staff" ON public.staff;
 CREATE POLICY "staff directory read" ON public.staff
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     user_id = (SELECT auth.uid())
     OR (SELECT public.staff_tier()) IN ('executive', 'manager', 'employee')
   );
 
 CREATE POLICY "teams read" ON public.teams
-  FOR SELECT USING ((SELECT public.staff_tier()) IN ('executive', 'manager', 'employee'));
+  FOR SELECT TO authenticated USING ((SELECT public.staff_tier()) IN ('executive', 'manager', 'employee'));
 
 CREATE POLICY "permission sets read" ON public.permission_sets
-  FOR SELECT USING ((SELECT public.is_staff()));
+  FOR SELECT TO authenticated USING ((SELECT public.is_staff()));
 
 CREATE POLICY "project assignments read" ON public.project_assignments
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     user_id = (SELECT auth.uid())
     OR (SELECT public.is_manager_or_above())
   );
 CREATE POLICY "project assignments write" ON public.project_assignments
-  FOR ALL USING ((SELECT public.is_manager_or_above()))
+  FOR ALL TO authenticated USING ((SELECT public.is_manager_or_above()))
   WITH CHECK ((SELECT public.is_manager_or_above()));
 
-COMMIT;
+
+
+-- ============================================================================
+-- 8. LIVE-SITE ADDITIONS
+-- ============================================================================
+-- Requests can be assigned to a team member (Manager dashboard)
+ALTER TABLE public.project_requests ADD COLUMN IF NOT EXISTS assigned_to uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+-- Staff assigned to a project with edit access can tick its checklist (Employee dashboard)
+CREATE POLICY "assigned staff update checklist" ON public.checklist_items
+  FOR UPDATE TO authenticated
+  USING ((SELECT public.has_project_access(project_id, true)))
+  WITH CHECK ((SELECT public.has_project_access(project_id, true)));
+CREATE POLICY "assigned staff read checklist" ON public.checklist_items
+  FOR SELECT TO authenticated
+  USING ((SELECT public.has_project_access(project_id, false)));
+
+-- Helpers the site calls to tell staff from customers and pick the right dashboard
+REVOKE EXECUTE ON FUNCTION public.staff_tier(), public.is_staff(), public.is_executive(), public.is_manager_or_above(),
+  public.can_view_project_budgets(), public.is_in_my_team_tree(uuid), public.has_project_access(uuid, boolean) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.staff_tier(), public.is_staff(), public.is_executive(), public.is_manager_or_above(),
+  public.can_view_project_budgets(), public.is_in_my_team_tree(uuid), public.has_project_access(uuid, boolean) TO authenticated;

@@ -2,7 +2,7 @@
 // Enforces Executive / Manager / Employee / Contractor (dormant) governance server-side
 // and writes immutable audit records to public.admin_logs.
 //
-// STAGED FOR REVIEW: Deploy to Supabase after GitHub preview sign-off.
+// Deployed 15 Dec 2026. Audit rows: admin_logs (actor_id, actor_name, action, row_id, summary, changes).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -46,13 +46,26 @@ Deno.serve(async (req) => {
     const isMgr = caller.tier === "manager";
     const body = await req.json().catch(() => ({}));
 
-    const audit = async (action: string, targetId: string | null, details: Record<string, unknown>) => {
-      await admin.from("admin_logs").insert({
-        admin_id: me.id,
-        action: `team.${action}`,
-        target_id: targetId,
-        details,
-      }).catch(() => {});
+    const { data: meProf } = await admin.from("profiles").select("first_name, last_name").eq("id", me.id).maybeSingle();
+    const actorName = [meProf?.first_name, meProf?.last_name].filter(Boolean).join(" ") || me.email || "Staff";
+    const audit = async (action: string, targetId: string | null, summary: string, changes: Record<string, unknown>) => {
+      try {
+        await admin.from("admin_logs").insert({ actor_id: me.id, actor_name: actorName, action: `team.${action}`, table_name: "staff", row_id: targetId, summary, changes });
+      } catch (_) { /* audit must never block the change */ }
+    };
+    const setName = async (uid: string, full: unknown) => {
+      const n = clean(full, 120); if (!n) return;
+      const [first, ...rest] = n.split(/\s+/);
+      await admin.from("profiles").update({ first_name: first, last_name: rest.join(" ") || null }).eq("id", uid);
+    };
+    const setAssignments = async (uid: string, list: unknown) => {
+      if (!Array.isArray(list)) return;
+      await admin.from("project_assignments").delete().eq("user_id", uid);
+      const rows = list.filter((a: { project_id?: string }) => a && a.project_id).map((a: { project_id: string; access_level?: string }) => ({
+        project_id: clean(a.project_id, 64), user_id: uid,
+        access_level: ["full_edit", "edit", "comment", "view"].includes(String(a.access_level)) ? a.access_level : "edit",
+        assigned_by: me.id }));
+      if (rows.length) await admin.from("project_assignments").insert(rows);
     };
 
     // 1. LIST: Executives & Managers get full records; Employees get sanitized directory; Contractors denied
@@ -102,6 +115,7 @@ Deno.serve(async (req) => {
         members: out,
         teams: teamsRes.data || [],
         permission_sets: permsRes.data || [],
+        audit: isExec ? ((await admin.from("admin_logs").select("at, actor_name, action, summary").like("action", "team.%").order("at", { ascending: false }).limit(40)).data || []) : [],
       });
     }
 
@@ -144,6 +158,10 @@ Deno.serve(async (req) => {
         invited = true;
       }
 
+      if (!invited) {
+        const { data: already } = await admin.from("staff").select("user_id").eq("user_id", target).maybeSingle();
+        if (already) return json({ error: "That person is already on the team. Open their card to change their role." }, 400);
+      }
       const teamId = isMgr ? caller.team_id : (clean(body.team_id, 64) || null);
       const reportsTo = isMgr ? me.id : (clean(body.reports_to, 64) || null);
 
@@ -153,14 +171,10 @@ Deno.serve(async (req) => {
       );
       if (error) return json({ error: error.message }, 500);
 
-      if (body.first_name || body.last_name) {
-        await admin.from("profiles").update({
-          first_name: clean(body.first_name) || undefined,
-          last_name: clean(body.last_name) || undefined,
-        }).eq("id", target);
-      }
-
-      await audit("add", target, { email, role, tier: reqTier, team_id: teamId, reports_to: reportsTo, invited });
+      if (body.name) await setName(target, body.name);
+      else if (body.first_name || body.last_name) await admin.from("profiles").update({ first_name: clean(body.first_name) || null, last_name: clean(body.last_name) || null }).eq("id", target);
+      await setAssignments(target, body.assignments);
+      await audit("add", target, `Added ${clean(body.name, 120) || email} as ${reqTier} (${role})${invited ? ", invite sent" : ""}`, { email, role, tier: reqTier, team_id: teamId, reports_to: reportsTo, invited });
       return json({ ok: true, invited, user_id: target });
     }
 
@@ -207,22 +221,9 @@ Deno.serve(async (req) => {
       const { error } = await admin.from("staff").update(patch).eq("user_id", targetId);
       if (error) return json({ error: error.message }, 500);
 
-      if (Array.isArray(body.assignments)) {
-        await admin.from("project_assignments").delete().eq("user_id", targetId);
-        const rows = body.assignments
-          .filter((a: { project_id?: string }) => a && a.project_id)
-          .map((a: { project_id: string; access_level?: string }) => ({
-            project_id: clean(a.project_id, 64),
-            user_id: targetId,
-            access_level: ["full_edit", "edit", "comment", "view"].includes(String(a.access_level))
-              ? a.access_level
-              : "edit",
-            assigned_by: me.id,
-          }));
-        if (rows.length) await admin.from("project_assignments").insert(rows);
-      }
-
-      await audit("update", targetId, { before: existing, after: patch });
+      await setAssignments(targetId, body.assignments);
+      if (body.name) await setName(targetId, body.name);
+      await audit("update", targetId, `Updated ${clean(body.name, 120) || targetId}: ${patch.tier}, ${patch.role}${patch.is_active === false ? ", suspended" : ""}`, { before: existing, after: patch });
       return json({ ok: true });
     }
 
@@ -243,7 +244,7 @@ Deno.serve(async (req) => {
         .update({ [field]: body.value, updated_at: new Date().toISOString() })
         .eq("tier", tier);
       if (error) return json({ error: error.message }, 500);
-      await audit("toggle_permission", null, { tier, field, value: body.value });
+      await audit("toggle_permission", null, `${tier}: ${field} ${body.value ? "on" : "off"}`, { tier, field, value: body.value });
       return json({ ok: true });
     }
 
@@ -266,7 +267,7 @@ Deno.serve(async (req) => {
       }
       const { error } = await admin.from("staff").delete().eq("user_id", targetId);
       if (error) return json({ error: error.message }, 500);
-      await audit("remove", targetId, { removed: existing });
+      await audit("remove", targetId, `Removed ${clean(body.name, 120) || targetId} (${existing.tier})`, { removed: existing });
       return json({ ok: true });
     }
 
