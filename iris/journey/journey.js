@@ -140,7 +140,7 @@ function siteFooter() {
     el('footer', {class:'site-foot'}, el('div', {class:'wrap'}, el('div', {class:'cols'},
       el('div', null, el('a', {class:'wordmark', href:'#/', style:'margin-bottom:10px', 'aria-label':'iCelestial home'}, logo(34), wordmark(13)), el('div', null, 'Innovate. Build. Elevate.'), el('div', {style:'margin-top:8px'}, 'Mon–Fri 9am–5pm, Sat 10am–3pm (Jamaica)')),
       el('div', null, el('h4', null, 'Start'), el('a', {href:'#/services'}, 'Services'), el('a', {href:'#/start/build'}, 'Get a website price'), el('a', {href:'#/pricing'}, 'IRIS plans'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy')),
-      el('div', null, el('h4', null, 'Account'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
+      el('div', null, el('h4', null, 'Account'), installBtn('foot-install'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
       el('div', null, el('h4', null, 'Company'), el('a', {href:'/about'}, 'About'), el('a', {href:'/contact'}, 'Contact'), el('a', {href:'/faqs'}, 'FAQs'), el('a', {href:'/privacy'}, 'Privacy'), el('a', {href:'/terms'}, 'Terms'))),
       el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, 'Prototype for testing'))))];
 }
@@ -422,6 +422,7 @@ function portal(sub) {
       !staff && OF && OF.trialing() ? el('div', {class:'side-trial', role:'img', 'aria-label':`${OF.trialDays()} of 14 trial days left`}, el('i', {style:`width:${Math.max(4, Math.min(100, OF.trialDays() / 14 * 100))}%`})) : null,
       nav,
       el('div', {class:'side-foot'},
+        installBtn('side-install'),
         staff && H ? H.sidebarControls(render) : null,
         el('div', {class:'side-user'}, el('span', {class:'avatar', 'aria-hidden':'true'}, initials(S.user).toUpperCase()),
           el('span', {class:'who'}, el('b', null, `${S.user.first || ''} ${S.user.last || ''}`.trim() || S.user.email), el('small', null, S.user.email || (staff ? tierLabel : ''))),
@@ -629,6 +630,14 @@ function vAdmin() {
 }
 
 /* ---------- router ---------- */
+/* Installable app (desktop and Android): the browser offers install once the service worker is running. */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+if ('serviceWorker' in navigator && /(^|\.)icelestial\.com$/.test(location.hostname)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope:'/' }).catch(() => {}); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; document.querySelectorAll('.install-app').forEach(b => { b.hidden = false; }); });
+window.addEventListener('appinstalled', () => { installEvt = null; document.querySelectorAll('.install-app').forEach(b => { b.hidden = true; }); toast('iCelestial is installed. Open it from your apps.'); });
+const installBtn = cls => el('button', {class:'install-app ' + (cls || ''), type:'button', hidden:!installEvt || standalone(), onclick:async () => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r && r.outcome === 'accepted') installEvt = null; }},
+  svg('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>'), el('span', null, 'Install the app'));
 function storeApi() { return {el, jmd, usdJ, toast, siteNav, save, render, S:() => S, live:L()}; }
 function render() {
   if (window.ICEL_OFFICE && !(L() && !(L().staff && L().staff()) && window.ICEL_OFFICE.org() && location.hash.startsWith('#/app'))) window.ICEL_OFFICE.clearBrand();

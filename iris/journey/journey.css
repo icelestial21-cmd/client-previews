@@ -333,3 +333,10 @@ img.ic{object-fit:contain;flex:none;display:block}
 .mnav a{display:inline-flex;align-items:center;gap:7px}
 .mnav a svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}
 @media (max-width:820px){.portal .side.side-v2{display:none}}
+/* Install the app */
+.install-app{display:flex;align-items:center;gap:10px;width:100%;border:1px dashed var(--hair-2);background:none;color:var(--ink-2);font:inherit;font-weight:600;font-size:14px;padding:9px 12px;border-radius:10px;cursor:pointer;text-align:left}
+.install-app[hidden]{display:none}
+.install-app svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none;color:var(--act)}
+.install-app:hover,.install-app:focus-visible{border-color:var(--act);color:var(--ink);outline:none}
+.site-foot .install-app{color:#F2F1ED;border-color:rgba(242,241,237,.35);width:auto;margin:0 0 6px}
+.site-foot .install-app svg{color:#F2F1ED}
