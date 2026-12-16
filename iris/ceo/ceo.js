@@ -155,7 +155,7 @@ function mount(root, sb, opts) {
       kpi(cj(tin), `Cash in, ${monLabel(months[0])} to now`, `${jmd(inBy[inBy.length - 1])} this month`, jmd(tin)),
       kpi(cj(tout), `Spend, ${monLabel(months[0])} to now`, `${jmd(outBy[outBy.length - 1])} this month`, jmd(tout)),
       kpi(cj(tin - tout), 'Net cash flow', `${monLabel(months[0])} to now`, jmd(tin - tout), tin - tout < 0 ? 'neg' : 'pos'),
-      kpi(cj(openVal), 'Open pipeline', `${open.length} deals in progress`, jmd(openVal)),
+      kpi(cj(openVal), 'Open pipeline', (() => { const o = window.ICEL_OFFICE && window.ICEL_OFFICE.org(), t = o && Number(o.sales_target); return t ? `${open.length} deals · ${(openVal / t).toFixed(1)}× your ${cj(t)} monthly target` : `${open.length} deals in progress · set a target in Sales`; })(), jmd(openVal)),
       kpi(cj(due30), 'Due in the next 30 days', `${cj(recv.reduce((a, b) => a + b, 0))} over 12 months`, jmd(due30)),
       kpi(cash ? cj(cash.in[0]) : '—', 'Recurring a month from January', 'From the plan', cash ? jmd(cash.in[0]) : null));
     const byStage = STAGES.filter(sg => sg !== 'Lost').map((sg, i) => ({ label: sg.replace(' - deposit due', ''), value: D.pipe.filter(p => p.stage === sg).reduce((a, p) => a + Number(p.value_jmd || 0), 0), color: PAL[i % PAL.length] })).filter(r => r.value > 0);
@@ -245,10 +245,9 @@ function mount(root, sb, opts) {
       ['Customer onboarding with brand scan', 'ok', 'Live: company, brand, type and dashboards'],
       ['IRIS dashboards: Marketing, Operations, Finance, Sales, HR, Admin', 'ok', `Live · ${P.workspaces} workspace${P.workspaces === 1 ? '' : 's'} so far`],
       ['Team dashboards: CEO, Team dashboard, My work, Team', 'ok', `Live · ${staffN} staff`],
-      ['AI reps (one per dashboard)', st.repReady ? 'ok' : 'L1', st.repReady ? 'Live' : st.repReady === false ? 'Off until ANTHROPIC_API_KEY is added in Supabase › Edge Functions › Secrets' : 'Could not check'],
-      ['Clip studio: upload', 'ok', 'Live'],
-      ['Clip studio: cutting into 10 clips', clipsDone ? 'ok' : 'L1', clipsDone ? 'Live' : 'Waiting for the OpenShorts clip server' + (clipsEver ? ` · ${clipsEver} video${clipsEver === 1 ? '' : 's'} queued` : '')],
-      ['Posting to Facebook, Instagram, Threads and TikTok', 'L2', 'Coming soon (shown as coming soon to customers)'],
+      ['AI reps and caption writer', st.repReady ? 'ok' : 'L1', st.repReady ? 'Live' : st.repReady === false ? 'Hidden from customers until ANTHROPIC_API_KEY is added in Supabase › Edge Functions › Secrets' : 'Could not check'],
+      ['Clip studio', clipsDone ? 'ok' : 'L1', clipsDone ? 'Live' : 'Hidden from customers until the OpenShorts clip server is connected' + (clipsEver ? ` · ${clipsEver} video${clipsEver === 1 ? '' : 's'} already queued` : '')],
+      ['Posting to Facebook, Instagram, Threads and TikTok', 'L2', 'Hidden from customers until it is built'],
       ['Paid IRIS plans (PayPal subscriptions)', P.paid_subs ? 'ok' : 'L1', P.paid_subs ? `Live · ${P.paid_subs} paying` : 'Not switched on yet: trials drop to Free when they end'],
       ['Live updates on this dashboard', st.live ? 'ok' : 'L1', st.live ? 'Connected' : 'Connecting']];
     const live = panel('What\u2019s live', 'Every part of the platform and whether it works today', el('ul', { class: 'rows ceo-status' }, LIVE.map(([t, d, m]) => el('li', null, el('span', { class: 'dot ' + d }), el('div', null, el('div', { class: 't' }, t), el('div', { class: 'm' }, m))))));

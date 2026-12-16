@@ -340,3 +340,8 @@ img.ic{object-fit:contain;flex:none;display:block}
 .install-app:hover,.install-app:focus-visible{border-color:var(--act);color:var(--ink);outline:none}
 .site-foot .install-app{color:#F2F1ED;border-color:rgba(242,241,237,.35);width:auto;margin:0 0 6px}
 .site-foot .install-app svg{color:#F2F1ED}
+.gloss-search{width:100%;max-width:420px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--hair-2);background:var(--canvas);color:var(--ink);font:inherit;margin-bottom:12px}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin:0}
+.gloss div{background:var(--s2);border-radius:10px;padding:12px 14px}
+.gloss dt{font-weight:700;font-size:14.5px;margin-bottom:4px}
+.gloss dd{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.45}

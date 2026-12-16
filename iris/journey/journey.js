@@ -463,7 +463,8 @@ function pHome() {
   const list = el('div', null, el('div', {style:'padding:12px 16px 4px'}, el('div', {style:'display:flex;justify-content:space-between'}, el('strong', null, `${done} of ${steps.length} done`), el('span', {class:'muted num'}, `${Math.round(done / steps.length * 100)}%`)), el('div', {class:'bar', style:'height:8px;margin-top:6px'}, el('i', {style:`width:${Math.round(done / steps.length * 100)}%`}))),
     steps.map(([t, d]) => el('div', {class:'check' + (d ? ' done' : '')}, el('i', null, d ? '✓' : ''), el('span', {class:'t'}, t))));
   const p = S.project;
-  return el('div', {class:'grid'},
+  const OFh = L() && window.ICEL_OFFICE && window.ICEL_OFFICE.org() && !(L().staff && L().staff()) ? window.ICEL_OFFICE : null;
+  return el('div', {class:'grid'}, OFh ? OFh.systems() : null,
     p && p.celebrate ? celebrateCard(p) : null,
     el('div', {class:'grid g-2'},
       el('section', {class:'panel'}, el('header', null, el('h2', null, 'Your next steps')), list),
@@ -542,10 +543,20 @@ function pAudits() {
     el('div', {class:'body'}, a.full ? el('p', {style:'margin:0'}, 'Complete Audit ordered. Your report appears here within 2 working days (sample).') :
       el('div', {class:'opts'}, el('button', {class:'btn primary', onclick:() => { a.full = true; save(); render(); toast('Complete Audit ordered with PayPal (simulated)'); }}, 'Complete Audit · US$29'), el('button', {class:'btn', onclick:() => { a.full = true; save(); render(); toast('Audit + Action Plan ordered (simulated)'); }}, 'Audit + Action Plan · US$79'))));
 }
+function glossaryPanel() {
+  const all = window.ICEL_TIP && window.ICEL_TIP.all ? window.ICEL_TIP.all() : [];
+  if (!all.length) return null;
+  const seen = new Set(), terms = all.filter(([t]) => !seen.has(t) && seen.add(t)).sort((a, b) => a[0].localeCompare(b[0]));
+  const list = el('dl', {class:'gloss'});
+  const draw = q => { list.textContent = ''; terms.filter(([t, d]) => !q || (t + ' ' + d).toLowerCase().includes(q)).forEach(([t, d]) => list.append(el('div', null, el('dt', null, t[0].toUpperCase() + t.slice(1)), el('dd', null, d)))); };
+  draw('');
+  return el('section', {class:'panel'}, el('header', null, el('div', null, el('h2', null, 'Money and business words'), el('div', {class:'sub'}, `${terms.length} terms from your dashboards, explained in plain English. Free.`))),
+    el('div', {class:'body'}, el('input', {type:'search', class:'gloss-search', placeholder:'Search a word, like runway or margin', 'aria-label':'Search the glossary', oninput:e => draw(e.target.value.trim().toLowerCase())}), list));
+}
 function pAcademy() {
-  return el('div', {class:'grid g-kpi'}, COURSES.map(c => { const done = S.courses[c.id] || 0; return el('div', {class:'kpi'}, el('strong', {style:'font-size:17px'}, c.title), el('span', null, `${done} of ${c.lessons} lessons · free`),
+  return el('div', {class:'grid'}, el('div', {class:'grid g-kpi'}, COURSES.map(c => { const done = S.courses[c.id] || 0; return el('div', {class:'kpi'}, el('strong', {style:'font-size:17px'}, c.title), el('span', null, `${done} of ${c.lessons} lessons · free`),
     el('div', {class:'bar', style:'margin:8px 0'}, el('i', {style:`width:${Math.round(done / c.lessons * 100)}%`})),
-    el('button', {class:'btn sm', disabled:done >= c.lessons, onclick:() => { S.courses[c.id] = Math.min(c.lessons, done + 1); save(); render(); if (S.courses[c.id] === c.lessons) toast('Course complete. Nice work.'); }}, done >= c.lessons ? 'Completed' : done ? 'Next lesson' : 'Start')); }));
+    el('button', {class:'btn sm', disabled:done >= c.lessons, onclick:() => { S.courses[c.id] = Math.min(c.lessons, done + 1); save(); render(); if (S.courses[c.id] === c.lessons) toast('Course complete. Nice work.'); }}, done >= c.lessons ? 'Completed' : done ? 'Next lesson' : 'Start')); })), glossaryPanel());
 }
 function pCrm() {
   if (L()) return L().crm();

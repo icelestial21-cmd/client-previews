@@ -65,6 +65,17 @@ const GLOSSARY = [
   ['what’s live', 'Every part of the platform and whether it is working today.'],
   ['team workload', 'Open tasks for each person on your team.'],
   ['client request status', 'Client requests by status: new, in progress or done.'],
+  ['pipeline coverage', 'Open pipeline divided by your monthly sales target. About 3× or more means you have enough deals in play to hit the target.'],
+  ['target reached this month', 'Deals won this month as a share of your monthly sales target.'],
+  ['cost to win a customer', 'Customer acquisition cost (CAC): marketing spend divided by the number of customers won in the same period.'],
+  ['revenue per customer', 'The average value of the deals you won. Compare it with the cost to win a customer: you want it several times higher.'],
+  ['cash reserves', 'How many days your cash in the bank would last at your current spending if no money came in. Cash on hand ÷ average daily spending.'],
+  ['13-week cash forecast', 'Your expected bank balance for each of the next 13 weeks: today\u2019s cash, plus unpaid invoices by due date, minus your usual weekly spending.'],
+  ['owner\u2019s money', 'Money the owner puts in (capital), takes out (drawings) or borrows (loans). It is not sales or costs, so it is kept out of profit and burn.'],
+  ['simple balance', 'What the business has, minus what it owes, equals what is yours (equity). Assets = liabilities + equity.'],
+  ['strategy tools', 'Planning frameworks: SWOT, TOWS, SOAR, PESTEL and VRIO. Fill one in, save it, and review it every quarter.'],
+  ['business plan', 'A one-page plan: summary, market, offer, marketing, operations and money. Numbers fill in from your dashboards.'],
+  ['your 7 systems', 'The 7 systems every small business needs: customers, content, tasks, money, documents, marketing and AI. Tick them off as you set them up in IRIS.'],
   ['active team members', 'Staff who can sign in and work today.'],
   ['assigned projects', 'Client projects you have been given access to.'],
   ['direct-report employees', 'People who report straight to you.'],
@@ -110,6 +121,7 @@ window.ICEL_TIP = (label, own) => {
   return b;
 };
 window.ICEL_TIP.text = tipText;
+window.ICEL_TIP.all = () => GLOSSARY.slice();
 
 let A, sb, el, state = { org:null, role:null, uid:null };
 
@@ -121,13 +133,14 @@ const INDUSTRIES = [
   ['trades', 'Trades and professional services', 'Plumbers, electricians, roofers, accountants and other skilled services']];
 const TRADES = ['Plumber', 'Electrician', 'Roofer', 'Carpenter', 'Mason or builder', 'Painter', 'AC and refrigeration technician', 'Mechanic', 'Welder', 'Landscaper', 'Cleaning service', 'Accountant', 'Lawyer', 'Consultant', 'Other'];
 const DEPTS = [
-  ['marketing', 'Marketing', 'Captions, a clip studio for short videos, a content calendar and (soon) posting to your social accounts'],
+  ['marketing', 'Marketing', 'Your content calendar, posts planned per week and caption ideas'],
   ['operations', 'Operations', 'Calendar, job pipeline, sales summary and team tasks'],
   ['finance', 'Finance', 'Money in and out, invoices, cash runway and the numbers that matter'],
   ['sales', 'Sales', 'Contacts, deals, follow-ups, win rate and average deal size'],
   ['hr', 'HR', 'Your people, roles, start dates and leave requests'],
   ['admin', 'Admin', 'Company settings, who has access and your plan']];
 const SUGGEST = { media:['marketing', 'operations', 'sales', 'finance'], sports:['marketing', 'operations', 'finance', 'admin'], tourism:['marketing', 'operations', 'sales', 'finance'], technology:['sales', 'operations', 'finance', 'marketing'], trades:['operations', 'sales', 'finance', 'marketing'] };
+const OWNER_CATS = ['Owner investment', 'Owner drawings', 'Loan'];
 const STAGES = ['Lead', 'Contacted', 'Proposal', 'Negotiation', 'Won', 'Lost'];
 const SYM = { JMD:'J$', USD:'US$', TTD:'TT$', BBD:'Bds$', XCD:'EC$', GBP:'£', CAD:'C$', EUR:'€' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -188,8 +201,13 @@ function brandEditor(st, onChange) {
 }
 
 /* ---------- Load ---------- */
+/* Only show what works today. Social posting and clip cutting stay hidden until their servers are connected;
+   the AI reps appear once the server reports they are switched on. */
+const FEATURES = { social:false, clips:false };
+O.repsOn = () => state && state.reps === true;
 O.load = async (client, api, user) => {
-  sb = client; A = api; el = api.el; state = { org:null, role:null, uid:user.id };
+  sb = client; A = api; el = api.el; state = { org:null, role:null, uid:user.id, reps:null };
+  sb.functions.invoke('iris-rep', { body:{ status:true } }).then(r => { const on = !!(r.data && r.data.ready); if (on !== state.reps) { state.reps = on; if (on && /^#\/app\//.test(location.hash)) A.render(); } }, () => { state.reps = false; });
   const { data } = await sb.from('org_members').select('role, title, organizations(*)').eq('user_id', user.id).limit(1).maybeSingle();
   if (data && data.organizations) { state.org = data.organizations; state.role = data.role; }
   if (O.trialing() && A.S.plan === 'free') { A.S.plan = 'business'; A.S.trial = true; }
@@ -204,7 +222,7 @@ O.allowed = id => { if (!state.org || !state.org.dashboards.includes(id)) return
 O.items = () => DEPTS.filter(([id]) => O.allowed(id)).map(([id, l]) => [id, l]);
 O.has = id => DEPTS.some(d => d[0] === id);
 O.title = id => (DEPTS.find(d => d[0] === id) || [])[1];
-O.sub = id => ({ marketing:'Captions, clips, content calendar and social posting', operations:'Calendar, pipeline, sales and tasks', finance:'Cash, invoices and the numbers that matter', sales:'Contacts, deals and follow-ups', hr:'People, roles and leave', admin:'Company settings, access and plan' })[id];
+O.sub = id => ({ marketing:'Your content calendar and the posts you have planned', operations:'Calendar, pipeline, sales and tasks', finance:'Cash, invoices and the numbers that matter', sales:'Contacts, deals and follow-ups', hr:'People, roles and leave', admin:'Company settings, access and plan' })[id];
 O.banner = () => {
   if (!state.org) return null;
   const d = O.trialDays();
@@ -302,6 +320,7 @@ const legend = series => el('div', { class:'of-legend' }, series.map((x, i) => e
 /* ---------- AI rep ---------- */
 const chats = {};
 function rep(dept, ctxFn, starters) {
+  if (!O.repsOn()) return null;
   const log = chats[dept] = chats[dept] || [];
   const list = el('div', { class:'of-chat', 'aria-live':'polite' });
   const drawLog = () => { list.textContent = '';
@@ -391,6 +410,95 @@ function calendar(events) {
     el('div', { class:'of-week' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => el('span', null, d))), el('div', { class:'of-grid' }, cells));
 }
 
+
+/* ---------- Strategy tools and business plan (Admin) ---------- */
+const FRAMES = {
+  swot:{ name:'SWOT', line:'Strengths and weaknesses inside the business, opportunities and threats outside it.', boxes:[['s', 'Strengths'], ['w', 'Weaknesses'], ['o', 'Opportunities'], ['t', 'Threats']] },
+  tows:{ name:'TOWS', line:'Turn your SWOT into strategies by pairing inside and outside factors.', boxes:[['so', 'Use strengths to take opportunities (SO)'], ['wo', 'Fix weaknesses by using opportunities (WO)'], ['st', 'Use strengths to block threats (ST)'], ['wt', 'Reduce weaknesses and avoid threats (WT)']] },
+  soar:{ name:'SOAR', line:'Strengths, opportunities, aspirations and measurable results.', boxes:[['s', 'Strengths'], ['o', 'Opportunities'], ['a', 'Aspirations'], ['r', 'Results (measurable)']] },
+  pestel:{ name:'PESTEL', line:'Outside forces: political, economic, social, technological, environmental and legal.', boxes:[['p', 'Political'], ['e', 'Economic'], ['s', 'Social'], ['t', 'Technological'], ['en', 'Environmental'], ['l', 'Legal']] },
+  vrio:{ name:'VRIO', line:'Which resources give you a lasting edge: valuable, rare, hard to copy and organised to use.', boxes:[['v', 'Valuable: what helps customers most?'], ['r', 'Rare: what do few competitors have?'], ['i', 'Hard to imitate: what is difficult to copy?'], ['o', 'Organised: are you set up to use it?']] }
+};
+const PLAN = [['summary', 'Executive summary', 'What you do, who for, why you win, and the headline numbers.'], ['business', 'The business', 'Name, type, what you offer and the problem it solves. Mission and vision.'],
+  ['market', 'Market', 'Ideal customers, how many there are, main competitors and your edge.'], ['offer', 'Products and pricing', 'What you sell, how it is priced, and what comes next.'],
+  ['marketing', 'Marketing and sales', 'How customers find you, how you sell, and how you keep them.'], ['operations', 'Operations', 'How the work gets delivered, by whom, and key suppliers or partners.'],
+  ['money', 'Money', 'Revenue, costs, profit and when you break even. Use “Fill from my dashboards”.']];
+async function strategyPanel() {
+  const rows = await q(sb.from('org_strategy').select('*').eq('org_id', orgId()));
+  const by = {}; rows.forEach(r => { by[r.kind] = r; });
+  let kind = 'swot';
+  const box = el('div');
+  const draw = () => {
+    box.textContent = ''; const F = FRAMES[kind], cur = (by[kind] && by[kind].data) || {};
+    const form = el('form', { class:'form of-frame', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); const data = {}; F.boxes.forEach(([k]) => { data[k] = String(x[k] || '').slice(0, 3000); });
+        const review = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
+        const { data:row, error } = await sb.from('org_strategy').upsert({ org_id:orgId(), kind, data, review_on:review, updated_at:new Date().toISOString() }, { onConflict:'org_id,kind' }).select('*').single();
+        if (error) return toast(nice(error)); by[kind] = row; toast(`${F.name} saved. Review it again by ${review}.`); draw(); } },
+      el('p', { class:'of-sub' }, F.line, by[kind] ? ` Last saved ${String(by[kind].updated_at).slice(0, 10)}${by[kind].review_on ? ` · review by ${by[kind].review_on}` : ''}.` : ''),
+      el('div', { class:'of-frame-grid n' + F.boxes.length }, F.boxes.map(([k, l]) => el('label', null, l, el('textarea', { name:k, rows:5, placeholder:'One point per line' }, cur[k] || '')))),
+      el('div', { class:'actions' }, O.repsOn() ? el('button', { class:'btn', type:'button', onclick:() => O.ask('admin', `Draft a ${F.name} for my business from the facts you have. Keep each box to 3 to 5 short points and mark anything you are unsure of as a question for me.`) }, 'Ask the Admin rep to draft it') : null, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, `Save ${F.name}`)));
+    box.append(el('div', { class:'of-tabs', role:'tablist' }, Object.entries(FRAMES).map(([k, f]) => el('button', { type:'button', role:'tab', 'aria-selected':String(k === kind), onclick:() => { kind = k; draw(); } }, f.name, by[k] ? el('span', { class:'of-dot', 'aria-label':'saved' }) : null))), form);
+    if (by[kind] && by[kind].review_on && by[kind].review_on < today()) box.prepend(el('div', { class:'of-trial' }, el('span', null, el('b', null, `Your ${F.name} is due for review.`), ' Things change: update it and save.')));
+  };
+  draw();
+  return panel('Strategy tools', 'Fill in a framework, save it, and review it every quarter', box);
+}
+async function planPanel() {
+  const row = (await q(sb.from('org_strategy').select('*').eq('org_id', orgId()).eq('kind', 'plan')))[0];
+  const cur = (row && row.data) || {};
+  const form = el('form', { class:'form of-plan', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); const data = {}; PLAN.forEach(([k]) => { data[k] = String(x[k] || '').slice(0, 5000); });
+      const { error } = await sb.from('org_strategy').upsert({ org_id:orgId(), kind:'plan', data, review_on:new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10), updated_at:new Date().toISOString() }, { onConflict:'org_id,kind' }); if (error) return toast(nice(error)); toast('Business plan saved'); } },
+    PLAN.map(([k, l, hint]) => el('label', null, l, el('small', { class:'of-sub' }, hint), el('textarea', { name:k, rows:k === 'summary' ? 4 : 5 }, cur[k] || ''))),
+    el('div', { class:'actions' },
+      el('button', { class:'btn', type:'button', onclick:() => fillMoney(form) }, 'Fill from my dashboards'),
+      el('button', { class:'btn', type:'button', onclick:() => printPlan(form) }, 'Print or save as PDF'),
+      el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Save plan')));
+  return panel('Business plan', row ? `Last saved ${String(row.updated_at).slice(0, 10)}` : 'A one-page plan built from your own numbers', form);
+}
+async function fillMoney(form) {
+  const since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const [mny, deals, people] = await Promise.all([q(sb.from('org_money').select('direction,amount,category').eq('org_id', orgId()).gte('occurred_on', since)), fetchDeals(), q(sb.from('org_people').select('status').eq('org_id', orgId()))]);
+  const ops = mny.filter(x => !OWNER_CATS.includes(x.category));
+  const inn = ops.filter(x => x.direction === 'in').reduce((a, x) => a + Number(x.amount), 0), out = ops.filter(x => x.direction === 'out').reduce((a, x) => a + Number(x.amount), 0);
+  const cos = ops.filter(x => x.direction === 'out' && x.category === 'Cost of sales').reduce((a, x) => a + Number(x.amount), 0);
+  const won = deals.filter(d => stageOf(d) === 'Won'), open = deals.filter(d => !['Won', 'Lost'].includes(stageOf(d)));
+  const txt = [`Last 12 months (from IRIS): money in ${money(inn)}, money out ${money(out)}, net ${money(inn - out)}.`, inn ? `Gross margin ${Math.round((inn - cos) / inn * 100)}%, net margin ${Math.round((inn - out) / inn * 100)}%.` : '',
+    `Deals won: ${won.length} worth ${money(won.reduce((a, d) => a + Number(d.value_jmd || 0), 0))}. Open pipeline: ${open.length} deal${open.length === 1 ? '' : 's'} worth ${money(open.reduce((a, d) => a + Number(d.value_jmd || 0), 0))}.`,
+    `Team: ${people.filter(p => p.status !== 'left').length} people.`, state.org.cash_on_hand != null ? `Cash on hand: ${money(state.org.cash_on_hand)}.` : '', 'Break-even: monthly costs of about ' + money(out / 12) + ' need the same in sales each month.'].filter(Boolean).join('\n');
+  const t = form.querySelector('textarea[name=money]'); t.value = (t.value ? t.value.trim() + '\n\n' : '') + txt; toast('Numbers added to the Money section. Check them before you save.');
+}
+function printPlan(form) {
+  const x = Object.fromEntries(new FormData(form)), esc = v => String(v || '').replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
+  const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the plan.');
+  w.document.write(`<!doctype html><title>${esc(state.org.name)} business plan</title><style>body{font:15px/1.55 Georgia,serif;max-width:760px;margin:40px auto;padding:0 24px;color:#161616}h1{font-size:30px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px}p{white-space:pre-wrap;margin:0}.m{color:#666;font-size:13px}</style><h1>${esc(state.org.name)}</h1><div class="m">Business plan · ${new Date().toLocaleDateString()}</div>${PLAN.map(([k, l]) => `<h2>${l}</h2><p>${esc(x[k]) || '<span class=m>Not written yet.</span>'}</p>`).join('')}`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+}
+
+/* ---------- The 7 systems every small business needs (client Home) ---------- */
+O.systems = () => {
+  if (!state.org) return null;
+  const box = el('section', { class:'panel of-panel of-systems' }, el('header', null, el('div', null, el('h2', null, 'Your 7 systems'), el('div', { class:'of-sub' }, 'Set these up and IRIS runs most of your business for you'))), el('div', { class:'body' }, el('div', { class:'empty' }, 'Checking…')));
+  (async () => {
+    const id = orgId(), c = t => sb.from(t).select('id', { count:'exact', head:true }).eq('org_id', id).then(r => r.count || 0, () => 0);
+    const [contacts, posts, tasks, money_, invoices, deals, people] = await Promise.all([c('crm_contacts'), sb.from('org_events').select('id', { count:'exact', head:true }).eq('org_id', id).eq('kind', 'post').then(r => r.count || 0, () => 0), c('crm_tasks'), c('org_money'), c('org_invoices'), sb.from('crm_deals').select('id', { count:'exact', head:true }).eq('org_id', id).not('source', 'is', null).then(r => r.count || 0, () => 0), c('org_strategy')]);
+    const has = d => state.org.dashboards.includes(d);
+    const items = [
+      ['Customer system', 'Keep every customer in one place', contacts > 0, has('sales') ? '#/app/sales' : null, 'Add your first contact'],
+      ['Content system', 'Plan and reuse your content', posts > 0, has('marketing') ? '#/app/marketing' : null, 'Plan your first post'],
+      ['Task system', 'Know what needs doing and when', tasks > 0, has('operations') ? '#/app/operations' : null, 'Add a task'],
+      ['Money system', 'Track money in, money out and cash', money_ > 0, has('finance') ? '#/app/finance' : null, 'Record money in or out'],
+      ['Document system', 'Invoices, plans and processes in order', invoices > 0 || people > 0, has('finance') ? '#/app/finance' : has('admin') ? '#/app/admin' : null, 'Add an invoice or save a plan'],
+      ['Marketing system', 'Know where customers come from', deals > 0, has('sales') ? '#/app/sales' : null, 'Add a deal with its source'],
+      ['AI system', 'Use your AI reps instead of starting from zero', O.repsOn(), null, O.repsOn() ? 'Ask a rep on any dashboard' : 'Your AI reps are being switched on']];
+    const done = items.filter(i => i[2]).length;
+    box.querySelector('.body').replaceWith(el('div', { class:'body' },
+      el('div', { class:'of-sys-head' }, el('b', null, `${done} of 7 set up`), el('div', { class:'bar' }, el('i', { style:`width:${Math.round(done / 7 * 100)}%` }))),
+      el('ul', { class:'of-sys' }, items.map(([t, line, ok, href, next]) => el('li', { class:ok ? 'ok' : '' }, el('span', { class:'mk', 'aria-hidden':'true' }, ok ? '✓' : ''),
+        el('div', null, el('b', null, t), el('span', null, ok ? line : next)), !ok && href ? el('a', { class:'btn sm', href }, 'Set up') : null)))));
+  })();
+  return box;
+};
+
 /* ---------- Dashboards ---------- */
 O.view = id => {
   if (!O.allowed(id)) return el('div', { class:'empty' }, state.org && state.org.dashboards.includes(id) ? 'Your role doesn’t include this dashboard. Ask an executive.' : 'This dashboard isn’t switched on. An executive can add it in Admin.');
@@ -421,9 +529,10 @@ const VIEWS = {
         j.status === 'done' ? el('button', { class:'btn sm', type:'button', onclick:() => clipsPop(j) }, 'View clips') : null,
         el('button', { class:'btn ghost sm', type:'button', onclick:async () => { if (!confirm2(j.id)) return; await sb.storage.from('clip-uploads').remove([j.source_path]); const { error } = await sb.from('clip_jobs').delete().eq('id', j.id); if (error) return toast(nice(error)); toast('Removed'); redraw(); } }, 'Remove')))) : el('div', { class:'empty' }, 'No videos yet.'));
     const capForm = el('form', { class:'form', onsubmit:e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.about.trim()) return toast('Tell your rep what the post is about.');
-        O.ask('marketing', `Write 3 ${x.platform === 'All' ? '' : x.platform + ' '}captions about: ${x.about.trim()}. Tone: ${x.tone}.${x.offer.trim() ? ` Call to action: ${x.offer.trim()}.` : ''}`); } },
+        O.ask('marketing', `Write 3 ${x.platform === 'All' ? '' : x.platform + ' '}captions about: ${x.about.trim()}. Tone: ${x.tone}.${x.story && x.story !== 'Let the rep choose' ? ` Use the ${x.story} storytelling framework.` : ''}${x.offer.trim() ? ` Call to action: ${x.offer.trim()}.` : ''}`); } },
       el('label', null, 'What’s the post about?', el('textarea', { name:'about', rows:2, placeholder:'e.g. New weekend tour package, 20% off for locals' })),
       el('div', { class:'two' }, el('label', null, 'Platform', el('select', { name:'platform' }, ['All', 'Instagram', 'Facebook', 'TikTok', 'Threads'].map(p => el('option', null, p)))), el('label', null, 'Tone', el('select', { name:'tone' }, ['Friendly', 'Bold', 'Professional', 'Playful', 'Inspiring'].map(p => el('option', null, p))))),
+      el('label', null, 'Story framework', el('select', { name:'story' }, ['Let the rep choose', 'Problem → Solution → Impact (an offer)', 'STAR (a client result)', 'Hero\u2019s Journey (a transformation)', 'And, But, Therefore (an argument)', 'Golden Circle: why, how, what (your purpose)', 'Story, Lesson, Action (an experience)'].map(p => el('option', null, p)))),
       el('label', null, 'Call to action (optional)', el('input', { name:'offer', placeholder:'e.g. Book on WhatsApp' })), el('div', { class:'actions' }, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Write captions')));
     const cal = panel('Content calendar', 'Posts you’ve planned', bar(el('button', { class:'btn primary sm', type:'button', onclick:() => eventForm(null, null, 'post') }, 'Plan a post')),
       posts.length ? el('ul', { class:'rows' }, posts.map(p => el('li', null, el('button', { class:'task-row', type:'button', onclick:() => eventForm(p) }, el('span', { class:'t' }, p.title), el('span', { class:'due' }, new Date(p.starts_at).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })))))) : el('div', { class:'empty' }, 'Nothing planned yet.'));
@@ -431,8 +540,8 @@ const VIEWS = {
     const wk = weekStarts(8), perWk = wk.map((w, i) => posts.filter(p => { const t = new Date(p.starts_at); return t >= w && (i === 7 || t < wk[i + 1]); }).length);
     const clipBy = ['queued', 'processing', 'done', 'failed'].map((k, i) => ({ label:{ queued:'In the queue', processing:'Cutting', done:'Ready', failed:'Failed' }[k], value:jobs.filter(j => j.status === k).length, color:PAL[i] })).filter(r => r.value);
     const charts = el('div', { class:'grid of-charts' }, panel('Posts planned', 'Posts on your calendar, next 8 weeks', perWk.some(Boolean) ? bars(wk.map(w => `${w.getDate()} ${MON[w.getMonth()]}`), [{ name:'Posts', values:perWk }], 'Posts planned per week', String) : noData('Plan a post to see your weeks fill up.')),
-      panel('Clip jobs', 'Videos you uploaded and where they are', clipBy.length ? hbars(clipBy, 'Clip jobs by status', String) : noData('Upload a long video to start.')));
-    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, charts, social, panel('Caption writer', 'Your Marketing rep drafts 3 options', capForm), studio, cal),
+      FEATURES.clips || jobs.length ? panel('Clip jobs', 'Videos you uploaded and where they are', clipBy.length ? hbars(clipBy, 'Clip jobs by status', String) : noData('Upload a long video to start.')) : null);
+    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, charts, cal, FEATURES.social ? social : null, O.repsOn() ? panel('Caption writer', 'Your Marketing rep drafts 3 options in the story framework you pick', capForm) : null, FEATURES.clips || jobs.length ? studio : null),
       rep('marketing', ctx, ['Plan next week’s posts', 'Write 3 hooks for a promo video', 'Ideas for a holiday campaign']));
   },
 
@@ -465,10 +574,14 @@ const VIEWS = {
     const since = lastMonths(6)[0] + '-01';
     const [mny, inv] = await Promise.all([q(sb.from('org_money').select('*').eq('org_id', orgId()).gte('occurred_on', since).order('occurred_on', { ascending:false })), q(sb.from('org_invoices').select('*').eq('org_id', orgId()).order('due_on'))]);
     const months = lastMonths(6), mo = ym(today());
-    const by = dir => months.map(m => mny.filter(x => x.direction === dir && ym(x.occurred_on) === m).reduce((a, x) => a + Number(x.amount), 0));
+    const ops = mny.filter(x => !OWNER_CATS.includes(x.category));
+    const by = dir => months.map(m => ops.filter(x => x.direction === dir && ym(x.occurred_on) === m).reduce((a, x) => a + Number(x.amount), 0));
     const inBy = by('in'), outBy = by('out');
     const burn = (outBy[3] + outBy[4] + outBy[5]) / 3, netBurn = Math.max(0, burn - (inBy[3] + inBy[4] + inBy[5]) / 3);
     const coh = state.org.cash_on_hand;
+    const since90 = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+    const out90 = ops.filter(x => x.direction === 'out' && x.occurred_on >= since90).reduce((a, x) => a + Number(x.amount), 0);
+    const daily = out90 / 90;
     const openInv = inv.filter(i => !i.paid_on), overdue = openInv.filter(i => i.due_on < today());
     const owed = openInv.reduce((a, i) => a + Number(i.amount), 0), overdueAmt = overdue.reduce((a, i) => a + Number(i.amount), 0);
     const sales90 = inv.filter(i => days(i.issued_on, today()) <= 90).reduce((a, i) => a + Number(i.amount), 0);
@@ -478,17 +591,17 @@ const VIEWS = {
     const kp = el('div', { class:'of-kpis' },
       kpi(money(inBy[5]), 'Money in this month'), kpi(money(outBy[5]), 'Money out this month'), kpi(money(inBy[5] - outBy[5]), 'Net cash flow', 'This month'),
       kpi(money(burn), 'Monthly burn', 'Average spend, last 3 months'),
-      kpi(coh == null ? '—' : netBurn ? `${(coh / netBurn).toFixed(1)} mo` : 'No net burn', 'Cash runway', coh == null ? 'Add cash on hand' : `${money(coh)} on hand`),
+      kpi(coh == null ? '—' : daily ? `${Math.floor(coh / daily)} days` : 'No spending yet', 'Cash reserves', coh == null ? 'Add cash on hand' : `${money(coh)} on hand${daily ? ` · about ${(coh / daily / 30.4).toFixed(1)} months` : ''}`),
       kpi(money(owed), 'Owed to you', `${overdue.length} overdue · ${openInv.length ? Math.round(overdueAmt / owed * 100) : 0}% overdue ratio`),
       kpi(dso == null ? '—' : `${dso} days`, 'Days sales outstanding', 'How long customers take to pay'),
       kpi(gm == null ? '—' : `${gm}% · ${nm}%`, 'Gross · net margin', 'Last 6 months'));
-    const cats = {}; mny.filter(x => x.direction === 'out').forEach(x => { cats[x.category] = (cats[x.category] || 0) + Number(x.amount); });
+    const cats = {}; ops.filter(x => x.direction === 'out').forEach(x => { cats[x.category] = (cats[x.category] || 0) + Number(x.amount); });
     const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const moneyForm = () => { let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!(Number(x.amount) > 0)) return toast('Enter the amount.');
         const { error } = await sb.from('org_money').insert({ org_id:orgId(), direction:x.direction, amount:Number(x.amount), occurred_on:x.date, category:x.category, party:x.party.trim() || null, note:x.note.trim() || null });
         if (error) return toast(nice(error)); close(); toast('Recorded'); redraw(); } },
       el('div', { class:'two' }, el('label', null, 'Type', el('select', { name:'direction' }, el('option', { value:'in' }, 'Money in'), el('option', { value:'out' }, 'Money out'))), el('label', null, `Amount (${state.org.currency})`, el('input', { name:'amount', type:'number', min:'1', step:'0.01', required:true }))),
-      el('div', { class:'two' }, el('label', null, 'Date', el('input', { name:'date', type:'date', value:today(), required:true })), el('label', null, 'Category', el('select', { name:'category' }, ['Sales', 'Cost of sales', 'Salaries', 'Rent', 'Utilities', 'Marketing', 'Transport', 'Equipment', 'Software', 'Taxes and fees', 'Loan', 'Other'].map(c => el('option', null, c))))),
+      el('div', { class:'two' }, el('label', null, 'Date', el('input', { name:'date', type:'date', value:today(), required:true })), el('label', null, 'Category', el('select', { name:'category' }, ['Sales', 'Cost of sales', 'Salaries', 'Rent', 'Utilities', 'Marketing', 'Transport', 'Equipment', 'Software', 'Taxes and fees', 'Other', 'Owner investment', 'Owner drawings', 'Loan'].map(c => el('option', null, c))))),
       el('label', null, 'Customer or supplier', el('input', { name:'party', maxlength:'120' })), el('label', null, 'Note', el('input', { name:'note', maxlength:'300' })),
       el('div', { class:'actions' }, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Record')));
       close = pop('Record money in or out', f); };
@@ -509,10 +622,40 @@ const VIEWS = {
     const invList = el('ul', { class:'rows' }, openInv.concat(inv.filter(i => i.paid_on).slice(-5)).map(i => el('li', null, el('span', { class:'dot ' + (i.paid_on ? 'ok' : i.due_on < today() ? 'bad' : 'L1') }),
       el('button', { class:'task-row', type:'button', onclick:() => synced(i) ? syncedNote(i) : invForm(i) }, el('span', { class:'t' }, el('div', null, i.client), el('div', { class:'m' }, i.paid_on ? `Paid ${i.paid_on}` : i.due_on < today() ? `Overdue · due ${i.due_on}` : `Due ${i.due_on}`)), el('b', null, money(i.amount))),
       i.paid_on ? null : synced(i) ? el('span', { class:'of-synced', title:'Updates from billing' }, 'From billing') : el('button', { class:'btn sm', type:'button', onclick:() => markPaid(i) }, 'Mark paid'))));
-    const ctx = () => `Last 6 months (${months.join(', ')}): money in ${inBy.join(', ')}; money out ${outBy.join(', ')}. Cash on hand: ${coh ?? 'unknown'}. Monthly burn ${Math.round(burn)}. Open invoices ${openInv.length} totalling ${owed}, overdue ${overdue.length} totalling ${overdueAmt}. DSO ${dso ?? 'unknown'}. Gross margin ${gm ?? 'unknown'}%, net margin ${nm ?? 'unknown'}%. Spend by category: ${catRows.map(([c, v]) => `${c} ${v}`).join(', ') || 'none'}.`;
+    /* 13-week cash forecast: unpaid invoices by due week (overdue lands in week 1), spending at the last 90 days' weekly average */
+    const wks = weekStarts(13), wkOut = Math.round(daily * 7);
+    const fIn = wks.map((w, i) => openInv.filter(v => { const d = new Date(v.due_on + 'T12:00:00'); return i === 0 ? d < wks[1] : d >= w && (i === 12 || d < wks[i + 1]); }).reduce((a, v) => a + Number(v.amount), 0));
+    let bal = coh == null ? null : Number(coh); const fBal = wks.map((w, i) => bal == null ? null : (bal = bal + fIn[i] - wkOut));
+    const low = fBal[0] == null ? null : Math.min(...fBal), lowAt = low == null ? -1 : fBal.indexOf(low);
+    const wkLab = w => `${w.getDate()} ${MON[w.getMonth()]}`;
+    const forecast = panel('13-week cash forecast', coh == null ? 'Add your cash on hand to see your expected bank balance each week' : `Expected bank balance each week, starting from ${money(coh)} today`,
+      legend([{ name:'Expected in' }, { name:'Expected out', color:PAL[1] }]),
+      fIn.some(Boolean) || wkOut ? bars(wks.map(wkLab), [{ name:'Expected in', values:fIn }, { name:'Expected out', values:wks.map(() => wkOut), color:PAL[1] }], 'Expected money in and out per week') : noData('Add invoices and spending to build your forecast.'),
+      fBal[0] != null ? el('div', { class:'tbl-wrap of-fc' }, el('table', null, el('thead', null, el('tr', null, el('th', null, 'Week of'), wks.map(w => el('th', { class:'n' }, wkLab(w))))),
+        el('tbody', null, el('tr', null, el('th', null, 'Expected balance'), fBal.map((v, i) => el('td', { class:'n' + (v < 0 ? ' neg' : '') + (i === lowAt ? ' low' : '') }, money(v))))))) : null,
+      el('p', { class:'of-note' }, coh == null ? 'Money in comes from your unpaid invoices by due date; money out uses your average spending over the last 90 days.' : low < 0 ? `Warning: your balance is expected to go below zero in the week of ${wkLab(wks[lowAt])}. Chase overdue invoices or delay spending.` : `Lowest point: ${money(low)} in the week of ${wkLab(wks[lowAt])}. Based on unpaid invoices and your average spending over the last 90 days.`));
+    /* Owner's money: kept out of profit and burn */
+    const own = await q(sb.from('org_money').select('direction,amount,category').eq('org_id', orgId()).in('category', OWNER_CATS));
+    const sumCat = c => own.filter(x => x.category === c).reduce((a, x) => a + Number(x.amount), 0);
+    const putIn = sumCat('Owner investment'), took = sumCat('Owner drawings'), borrowed = sumCat('Loan');
+    const ownedNow = (coh == null ? 0 : Number(coh)) + owed;
+    const ownerPanel = panel('Owner\u2019s money', 'Kept separate from sales and costs, so profit and burn stay honest',
+      el('dl', { class:'of-own' },
+        el('div', null, el('dt', null, 'Put in by the owner'), el('dd', null, money(putIn))),
+        el('div', null, el('dt', null, 'Taken out by the owner'), el('dd', null, money(took))),
+        el('div', null, el('dt', null, 'Borrowed (loans)'), el('dd', null, money(borrowed))),
+        el('div', null, el('dt', null, 'Net owner investment'), el('dd', null, money(putIn - took)))),
+      el('div', { class:'of-bal' }, el('h3', null, 'Simple balance', window.ICEL_TIP ? window.ICEL_TIP('Simple balance') : null),
+        el('div', { class:'of-bal-row' }, el('span', null, 'What the business has (cash on hand + owed to you)'), el('b', null, coh == null ? 'Add cash on hand' : money(ownedNow))),
+        el('div', { class:'of-bal-row' }, el('span', null, 'What it owes (loans recorded)'), el('b', null, money(borrowed))),
+        el('div', { class:'of-bal-row total' }, el('span', null, 'Yours (equity estimate)'), el('b', null, coh == null ? '—' : money(ownedNow - borrowed)))),
+      el('p', { class:'of-note' }, 'Record owner money with the categories Owner investment, Owner drawings and Loan. This is an estimate, not a balance sheet from an accountant.'));
+    const ctx = () => `Cash on hand: ${coh ?? 'unknown'}. Average daily spending (90 days): ${Math.round(daily)}. 13-week forecast balances: ${fBal.join(', ')}. Owner put in ${putIn}, took out ${took}, loans ${borrowed}. Last 6 months (${months.join(', ')}) operating money in ${inBy.join(', ')}; operating money out ${outBy.join(', ')}. Cash on hand: ${coh ?? 'unknown'}. Monthly burn ${Math.round(burn)}. Open invoices ${openInv.length} totalling ${owed}, overdue ${overdue.length} totalling ${overdueAmt}. DSO ${dso ?? 'unknown'}. Gross margin ${gm ?? 'unknown'}%, net margin ${nm ?? 'unknown'}%. Spend by category: ${catRows.map(([c, v]) => `${c} ${v}`).join(', ') || 'none'}.`;
     return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:cashForm }, 'Cash on hand'), el('button', { class:'btn', type:'button', onclick:() => invForm(null) }, 'New invoice'), el('button', { class:'btn primary', type:'button', onclick:moneyForm }, 'Record money in or out')), kp,
       el('div', { class:'of-cols' }, el('div', { class:'grid' },
-        panel('Money in and out', 'Last six months', legend([{ name:'In' }, { name:'Out', color:PAL[1] }]), bars(months.map(m => MON[+m.slice(5) - 1]), [{ name:'In', values:inBy }, { name:'Out', values:outBy, color:PAL[1] }], 'Money in and out by month')),
+        forecast,
+        panel('Money in and out', 'Last six months, without owner money and loans', legend([{ name:'In' }, { name:'Out', color:PAL[1] }]), bars(months.map(m => MON[+m.slice(5) - 1]), [{ name:'In', values:inBy }, { name:'Out', values:outBy, color:PAL[1] }], 'Money in and out by month')),
+        ownerPanel,
         el('div', { class:'grid g-2' }, panel('Invoices', 'Mark one paid and it counts as money in', inv.length ? invList : el('div', { class:'empty' }, 'No invoices yet.')),
           panel('Where the money goes', 'Spending by category, last six months', catRows.length ? el('ul', { class:'rows' }, catRows.map(([c, v]) => el('li', null, el('div', { class:'grow' }, el('div', { class:'t' }, c), el('div', { class:'of-meter' }, el('i', { style:`width:${Math.round(v / catRows[0][1] * 100)}%` }))), el('b', null, money(v))))) : el('div', { class:'empty' }, 'Record spending to see this.')))),
         rep('finance', ctx, ['How healthy is my cash?', 'Who should I chase for payment?', 'Where can I cut costs?'])));
@@ -520,12 +663,25 @@ const VIEWS = {
 
   /* Sales */
   async sales() {
-    const [deals, contacts, tasks] = await Promise.all([fetchDeals(), fetchContacts(), fetchTasks()]);
+    const since6 = lastMonths(6)[0] + '-01';
+    const [deals, contacts, tasks, mkt] = await Promise.all([fetchDeals(), fetchContacts(), fetchTasks(), q(sb.from('org_money').select('amount').eq('org_id', orgId()).eq('direction', 'out').eq('category', 'Marketing').gte('occurred_on', since6))]);
     const won = deals.filter(d => stageOf(d) === 'Won'), lost = deals.filter(d => stageOf(d) === 'Lost'), open = deals.filter(d => !['Won', 'Lost'].includes(stageOf(d)));
     const rate = won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : null;
     const avg = won.length ? won.reduce((a, d) => a + Number(d.value_jmd || 0), 0) / won.length : null;
     const cyc = won.filter(d => d.closed_at); const cycle = cyc.length ? Math.round(cyc.reduce((a, d) => a + days(d.created_at, d.closed_at), 0) / cyc.length) : null;
     const kp = el('div', { class:'of-kpis' }, kpi(money(open.reduce((a, d) => a + Number(d.value_jmd || 0), 0)), `Pipeline (${open.length} open)`), kpi(rate == null ? '—' : rate + '%', 'Win rate', `${won.length} won · ${lost.length} lost`), kpi(avg == null ? '—' : money(avg), 'Average deal size'), kpi(cycle == null ? '—' : `${cycle} days`, 'Sales cycle', 'Created to won'));
+    const target = Number(state.org.sales_target) || 0, openVal = open.reduce((a, d) => a + Number(d.value_jmd || 0), 0);
+    const won6 = won.filter(d => d.closed_at && d.closed_at >= since6), spend6 = mkt.reduce((a, x) => a + Number(x.amount), 0);
+    const cac = won6.length && spend6 ? spend6 / won6.length : null, perCust = won6.length ? won6.reduce((a, d) => a + Number(d.value_jmd || 0), 0) / won6.length : null;
+    const wonMoVal = won.filter(d => d.closed_at && ym(d.closed_at) === ym(today())).reduce((a, d) => a + Number(d.value_jmd || 0), 0);
+    const targetForm = () => { let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const v = e.target.t.value; const { error } = await sb.from('organizations').update({ sales_target:v === '' ? null : Number(v) }).eq('id', orgId()); if (error) return toast(nice(error)); state.org.sales_target = v === '' ? null : Number(v); close(); toast('Target saved'); redraw(); } },
+      el('label', null, `Monthly sales target (${state.org.currency})`, el('input', { name:'t', type:'number', min:'0', value:target || '' })), el('p', { class:'of-sub' }, 'Used for pipeline coverage. A healthy pipeline is usually 3 times the target or more.'),
+      el('div', { class:'actions' }, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Save target'))); close = pop('Monthly sales target', f); };
+    const kp2 = el('div', { class:'of-kpis' },
+      kpi(target ? `${(openVal / target).toFixed(1)}×` : '—', 'Pipeline coverage', target ? `Open pipeline vs ${money(target)} target` : el('button', { class:'linkish', type:'button', onclick:targetForm }, 'Set a monthly target')),
+      kpi(target ? `${Math.round(wonMoVal / target * 100)}%` : '—', 'Target reached this month', target ? `${money(wonMoVal)} of ${money(target)}` : 'Needs a target'),
+      kpi(cac == null ? '—' : money(cac), 'Cost to win a customer', spend6 ? `${money(spend6)} marketing ÷ ${won6.length} won, last 6 months` : 'Record marketing spend in Finance'),
+      kpi(perCust == null ? '—' : money(perCust), 'Revenue per customer', cac && perCust ? `${(perCust / cac).toFixed(1)}× what it costs to win one` : 'Average value of deals won, last 6 months'));
     const contactForm = c => { if (synced(c)) return syncedNote(c); let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Add a name.');
         const row = { name:x.name.trim(), company:x.company.trim() || null, phone:x.phone.trim() || null, email:x.email.trim() || null, note:x.note.trim() || null };
         const { error } = c ? await sb.from('crm_contacts').update(row).eq('id', c.id) : await sb.from('crm_contacts').insert({ ...row, org_id:orgId() });
@@ -538,7 +694,7 @@ const VIEWS = {
     const dealRows = el('div', { class:'tbl-wrap' }, el('table', null, el('thead', null, el('tr', null, ['Deal', 'Contact', 'Stage', 'Value', 'Source'].map(h => el('th', null, h)))),
       el('tbody', null, deals.map(d => el('tr', null, el('td', null, el('button', { class:'linkish', type:'button', onclick:() => dealForm(d, contacts) }, d.name)), el('td', null, (contacts.find(c => c.id === d.contact_id) || {}).name || ''), el('td', null, stageOf(d)), el('td', { class:'num' }, money(d.value_jmd)), el('td', null, d.source || ''))))));
     const ctx = () => `Open deals: ${open.map(d => `${d.name} (${stageOf(d)}, ${d.value_jmd}, contact ${(contacts.find(c => c.id === d.contact_id) || {}).name || 'none'}, created ${String(d.created_at).slice(0, 10)})`).join('; ') || 'none'}. Win rate ${rate ?? 'unknown'}%. Average deal ${avg ? Math.round(avg) : 'unknown'}. Contacts: ${contacts.length}.`;
-    return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:() => contactForm(null) }, 'New contact'), el('button', { class:'btn primary', type:'button', onclick:() => dealForm(null, contacts) }, 'New deal')), kp,
+    return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:() => contactForm(null) }, 'New contact'), el('button', { class:'btn primary', type:'button', onclick:() => dealForm(null, contacts) }, 'New deal'), state.role === 'executive' ? el('button', { class:'btn', type:'button', onclick:targetForm }, target ? 'Change target' : 'Set target') : null), kp, kp2,
       el('div', { class:'of-cols' }, el('div', { class:'grid' },
         el('div', { class:'grid of-charts' },
           panel('Won and lost', 'Deals closed each month, last six months', (() => { const ms = lastMonths(6), w = ms.map(m => won.filter(d => d.closed_at && ym(d.closed_at) === m).length), l = ms.map(m => lost.filter(d => d.closed_at && ym(d.closed_at) === m).length); return w.some(Boolean) || l.some(Boolean) ? [legend([{ name:'Won' }, { name:'Lost', color:PAL[1] }]), bars(ms.map(m => MON[+m.slice(5) - 1]), [{ name:'Won', values:w }, { name:'Lost', values:l, color:PAL[1] }], 'Deals won and lost by month', String)] : noData('Close a deal (won or lost) to see this chart.'); })()),
@@ -620,7 +776,8 @@ const VIEWS = {
     const d = O.trialDays();
     const plan = panel('Plan', null, el('p', null, d > 0 ? el('span', null, el('b', null, `Free trial: ${d} day${d === 1 ? '' : 's'} left`), ` (ends ${new Date(org.trial_ends_at).toLocaleDateString([], { day:'numeric', month:'long', year:'numeric' })}). Everything is open until then. After that you keep the Free plan unless you choose a paid one.`) : el('span', null, el('b', null, A.S.plan === 'free' ? 'Free plan' : 'Paid plan'), A.S.plan === 'free' ? ': 1 user, 100 contacts, 1 pipeline.' : '.')), el('a', { class:'btn primary', href:'#/app/upgrade' }, 'See plans'));
     const ctx = () => `Company ${org.name}, ${org.industry}${org.trade ? ' / ' + org.trade : ''}. Dashboards: ${org.dashboards.join(', ')}. People with access: ${team.map(m => `${m.name || m.email} (${m.role})`).join('; ')}. Trial days left: ${Math.max(0, d)}.`;
-    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, panel('Company settings', null, settings), brandPanel,
+    const [stratP, planP] = await Promise.all([strategyPanel(), planPanel()]);
+    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, stratP, planP, panel('Company settings', null, settings), brandPanel,
       panel(`People with access (${team.length})`, 'Who can sign in to this workspace', bar(el('button', { class:'btn primary sm', type:'button', onclick:() => memberPop(null) }, 'Give someone access')),
         el('ul', { class:'rows' }, team.map(m => el('li', null, el('span', { class:'dot ' + (m.invited ? 'L1' : 'ok') }), el('button', { class:'task-row', type:'button', onclick:() => memberPop(m) }, el('span', { class:'t' }, el('div', null, (m.name || m.email) + (m.you ? ' (you)' : '')), el('div', { class:'m' }, [ROLE_LABEL[m.role], m.title, m.name ? m.email : null].filter(Boolean).join(' · '))), el('span', { class:'due' }, m.invited ? 'Invite sent' : '')))))),
       plan), rep('admin', ctx, ['What should I focus on this week?', 'Run a quick SWOT for my business', 'Help me set this quarter’s goals']));
