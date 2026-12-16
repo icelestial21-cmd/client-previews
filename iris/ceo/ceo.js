@@ -75,10 +75,9 @@ function mount(root, sb, opts) {
       q(sb.from('ceo_cash').select('*').order('occurred_on', { ascending: false })),
       q(sb.from('crm_contacts').select('*').eq('owner_id', st.uid).order('name')),
       q(sb.from('crm_tasks').select('*').eq('owner_id', st.uid).order('due', { ascending: true, nullsFirst: false }))]);
-    const [stats, repStatus] = await Promise.all([
-      sb.rpc('ceo_platform_stats', { p_months: MONTHS }).then(r => r.error ? null : r.data, () => null),
-      st.repReady != null ? Promise.resolve(st.repReady) : sb.functions.invoke('iris-rep', { body: { status: true } }).then(r => r.data && typeof r.data.ready === 'boolean' ? r.data.ready : null, () => null)]);
-    st.repReady = repStatus;
+    const stats = await sb.rpc('ceo_platform_stats', { p_months: MONTHS }).then(r => r.error ? null : r.data, () => null);
+    // The AI rep check can take a few seconds on a cold start, so it never holds up the dashboard.
+    if (st.repReady == null && !st.repAsked) { st.repAsked = true; sb.functions.invoke('iris-rep', { body: { status: true } }).then(r => { const v = r.data && typeof r.data.ready === 'boolean' ? r.data.ready : null; if (v != null) { st.repReady = v; if (root.isConnected && st.tab === 'overview' && st.data) { const y = window.scrollY; render(); window.scrollTo(0, y); } } }, () => {}); }
     st.data = { pay, fin, reqs, work, pipe, quotes, cash, contacts, tasks, stats }; st.loadedAt = new Date(); st.plan = plan ? plan.doc : null; st.planAt = plan ? plan.updated_at : null;
   }
   async function start() {

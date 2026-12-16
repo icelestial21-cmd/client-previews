@@ -343,7 +343,7 @@ function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.qu
 LIVE.ceoBody = () => {
   const el = A.el; if (D.tier !== 'executive') return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
   const box = el('div', { class:'ceo-host' }, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
-  Promise.all([loadAsset('/ceo.css?v=20261215e', true), loadAsset('/ceo.js?v=20261215e')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  Promise.all([loadAsset('/ceo.css?v=20261215f', true), loadAsset('/ceo.js?v=20261215f')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
   return box;
 };
 function inviteForm() {
