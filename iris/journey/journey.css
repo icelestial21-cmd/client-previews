@@ -390,3 +390,5 @@ img.ic{object-fit:contain;flex:none;display:block}
 }
 @media (prefers-reduced-motion:reduce){.portal .side.side-v2,.site-drawer,.nav-scrim{transition:none}}
 @media (max-width:820px){.drawer-links{align-content:start}}
+@media (max-width:820px){.site-foot .cols{grid-template-columns:1fr 1fr}.site-foot .cols>:first-child{grid-column:1/-1}.site-foot .cols>*{min-width:0}.site-nav .wrap{min-width:0}.site-nav .links{min-width:0;flex:0 1 auto}.site-nav .links .btn{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:400px){.site-nav .links .btn{font-size:14px;padding-left:10px;padding-right:10px}}
