@@ -44,6 +44,8 @@ const GLOSSARY = [
   ['cash in', 'All money received: portal payments plus payments recorded in this dashboard.'],
   ['spend', 'All money paid out: finance lines plus spending recorded in this dashboard.'],
   ['due to you', 'Unpaid invoices plus billed deals still waiting for payment.'],
+  ['due in the next 30 days', 'Invoice payments clients should make in the next 30 days, including anything already overdue.'],
+  ['needs you', 'Overdue payments, tasks, new client requests and other things waiting on a decision, most urgent first.'],
   ['money due to you', 'What clients owe, by the month it is due. Anything overdue is counted in this month.'],
   ['recurring a month', 'Income the plan expects every month from care plans and IRIS subscriptions, from January.'],
   ['work delivered', 'Items in the work log each month, by area: builds, care, sales, strategy, content and internal work.'],

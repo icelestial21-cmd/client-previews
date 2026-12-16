@@ -15,6 +15,9 @@ const s = (t, a, ...k) => { const n = document.createElementNS(NS, t); for (cons
 const jmd = n => 'J$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 const short = n => { n = Number(n) || 0; const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(Math.round(a))); };
 const ym = d => String(d).slice(0, 7);
+const cj = n => { n = Number(n) || 0; const a = Math.abs(n); if (a < 1e6) return jmd(n); const v = (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, ''); return (n < 0 ? '−' : '') + 'J$' + v + 'M'; };
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monLabel = k => MON[+k.slice(5, 7) - 1] + (k.slice(5, 7) === '01' ? ' ' + k.slice(2, 4) : '');
 const today = () => new Date().toISOString().slice(0, 10);
 function lastMonths(n, from) { const d = new Date(from || Date.now()); const out = []; for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); } return out; }
@@ -41,11 +44,11 @@ function bars(labels, series, opt = {}) {
   return g;
 }
 function hbars(rows, opt = {}) {
-  const W = 640, rh = 30, H = rows.length * rh + 8, pl = 170, pr = 70;
+  const W = 640, rh = 38, H = rows.length * rh + 8, pl = 150, pr = 80;
   const max = Math.max(1, ...rows.map(r => r.value));
   const g = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ceo-chart', role: 'img', 'aria-label': opt.label || 'Chart' });
   rows.forEach((r, i) => { const y = 4 + i * rh, w = (W - pl - pr) * r.value / max;
-    g.append(s('text', { x: pl - 8, y: y + 18, 'text-anchor': 'end', class: 'lab' }, r.label), s('rect', { x: pl, y: y + 5, width: Math.max(2, w), height: rh - 12, fill: r.color || PAL[0], rx: 3 }), s('text', { x: pl + w + 6, y: y + 18, class: 'val' }, opt.fmt ? opt.fmt(r.value) : r.value)); });
+    g.append(s('text', { x: pl - 10, y: y + 23, 'text-anchor': 'end', class: 'lab' }, r.label), s('rect', { x: pl, y: y + 8, width: Math.max(3, w), height: rh - 16, fill: r.color || PAL[0], rx: 4 }), s('text', { x: pl + w + 8, y: y + 23, class: 'val' }, opt.fmt ? opt.fmt(r.value) : r.value)); });
   return g;
 }
 const TIP = l => window.ICEL_TIP ? window.ICEL_TIP(l) : null;
@@ -125,7 +128,7 @@ function mount(root, sb, opts) {
   function render() {
     root.textContent = '';
     const tabs = [['overview', 'Overview'], ['work', 'Work log'], ...extra.map(x => [x.id, x.label]), ['pipeline', 'Pipeline'], ['contacts', 'Contacts'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
-    root.append(el('div', { class: 'ceo-tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { st.tab = k; st.editing = false; render(); } }, l)), el('span', { class: 'ceo-who' }, liveTag(), ' ', st.email)));
+    root.append(el('div', { class: 'ceo-head' }, el('div', { class: 'ceo-tabs', role: 'tablist', 'aria-label': 'CEO dashboard sections' }, tabs.map(([k, l]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { st.tab = k; st.editing = false; render(); } }, l))), el('span', { class: 'ceo-who' }, liveTag(), el('span', { class: 'ceo-email' }, st.email))));
     const ex = extra.find(x => x.id === st.tab); root.append(ex ? ex.render() : (({ overview, work: workLog, pipeline, contacts: contactsView, tasks: tasksView, plan: planView })[st.tab] || overview)());
   }
 
@@ -146,13 +149,15 @@ function mount(root, sb, opts) {
       + billed.filter(p => inMonth(p.expected_close || today(), m)).reduce((a, p) => a + Number(p.value_jmd) - Number(p.paid_jmd || 0), 0));
     const openTasks = D.tasks.filter(t => !t.done), late = openTasks.filter(t => t.due && t.due < today());
     const plan = st.plan || {}, cash = (plan.horizons || []).find(h => h.key === 'now')?.cash;
-    const kpis = el('div', { class: 'ceo-kpis' },
-      kpi(jmd(inBy.reduce((a, b) => a + b, 0)), `Cash in, ${monLabel(months[0])} to now`, 'Portal and recorded payments'),
-      kpi(jmd(outBy.reduce((a, b) => a + b, 0)), `Spend, ${monLabel(months[0])} to now`, 'Finance lines and recorded spend'),
-      kpi(jmd(openVal), `Open pipeline (${open.length} deals)`, 'Proposals and unpaid invoices'),
-      kpi(jmd(recv.reduce((a, b) => a + b, 0)), 'Due to you, next 12 months', 'Unpaid invoices and billed deals'),
-      kpi(cash ? jmd(cash.in[0]) : '—', 'Recurring a month from January', 'From the plan'),
-      kpi(String(openTasks.length), 'Open tasks', late.length ? `${late.length} overdue` : 'None overdue'));
+    const tin = inBy.reduce((a, b) => a + b, 0), tout = outBy.reduce((a, b) => a + b, 0);
+    const due30 = owed.filter(p => p.due_date && p.due_date <= addDays(30)).reduce((a, p) => a + Number(p.amount_jmd) - Number(p.amount_paid_jmd || 0), 0);
+    const kpis = el('div', { class: 'ceo-strip' },
+      kpi(cj(tin), `Cash in, ${monLabel(months[0])} to now`, `${jmd(inBy[inBy.length - 1])} this month`, jmd(tin)),
+      kpi(cj(tout), `Spend, ${monLabel(months[0])} to now`, `${jmd(outBy[outBy.length - 1])} this month`, jmd(tout)),
+      kpi(cj(tin - tout), 'Net cash flow', `${monLabel(months[0])} to now`, jmd(tin - tout), tin - tout < 0 ? 'neg' : 'pos'),
+      kpi(cj(openVal), 'Open pipeline', `${open.length} deals in progress`, jmd(openVal)),
+      kpi(cj(due30), 'Due in the next 30 days', `${cj(recv.reduce((a, b) => a + b, 0))} over 12 months`, jmd(due30)),
+      kpi(cash ? cj(cash.in[0]) : '—', 'Recurring a month from January', 'From the plan', cash ? jmd(cash.in[0]) : null));
     const byStage = STAGES.filter(sg => sg !== 'Lost').map((sg, i) => ({ label: sg.replace(' - deposit due', ''), value: D.pipe.filter(p => p.stage === sg).reduce((a, p) => a + Number(p.value_jmd || 0), 0), color: PAL[i % PAL.length] })).filter(r => r.value > 0);
     const workBy = AREAS.map((a, i) => ({ name: a, color: PAL[i], values: months.map(m => D.work.filter(w => w.area === a && ym(w.occurred_on) === m).length) }));
     const rp = plan.revenuePath;
@@ -165,9 +170,44 @@ function mount(root, sb, opts) {
       rp ? panel('Path to J$100M', 'Revenue by line, J$ millions; staff count under each year', legend(rp.lines), bars(rp.years.map((y, i) => `${y.replace('FY ', '')} · ${rp.staff[i]} staff`), rp.lines, { stacked: true, totals: true, fmt: v => (Math.round(v * 10) / 10) + 'M', label: 'Revenue path to J$100 million' })) : null);
     const recent = el('ul', { class: 'rows' }, D.work.slice(0, 6).map(w => el('li', null, el('span', { class: 'dot ' + (w.status === 'done' || w.status === 'won' ? 'ok' : 'L1') }), el('div', null, el('div', { class: 't' }, w.title), el('div', { class: 'm' }, `${w.client} · ${w.area} · ${w.occurred_on}`)), w.value_jmd ? el('div', { class: 'r num' }, jmd(w.value_jmd)) : null)));
     const sec = (t, sub) => el('div', { class: 'ceo-sec' }, el('h2', null, t), sub ? el('p', null, sub) : null);
-    return el('div', null, el('div', { class: 'ceo-bar' }, el('button', { class: 'btn', type: 'button', onclick: () => moneyForm(null) }, 'Record money in or out'), el('button', { class: 'btn primary', type: 'button', onclick: () => taskForm(null) }, 'New task')),
+    return el('div', null, briefing({ inBy, owed, late, openTasks }),
       sec('Money and pipeline', 'Cash, deals and what clients owe iCelestial'), kpis, grid,
       platform(months), sec('Work', 'What the team delivered'), panel('Latest work', null, recent, el('button', { class: 'btn sm', style: 'margin-top:10px', onclick: () => { st.tab = 'work'; render(); } }, 'Open the work log')));
+  }
+  /* Today: the one place that says what needs you */
+  function briefing({ inBy, owed, late, openTasks }) {
+    const D = st.data, P = D.stats || {}, d0 = today(), wk = addDays(7), now = new Date();
+    const overdue = owed.filter(p => p.due_date && p.due_date < d0), soon = owed.filter(p => p.due_date && p.due_date >= d0 && p.due_date <= wk);
+    const left = p => Number(p.amount_jmd) - Number(p.amount_paid_jmd || 0), tot = a => a.reduce((x, p) => x + left(p), 0);
+    const stale = D.pipe.filter(p => !['Paid in full', 'Lost'].includes(p.stage) && p.expected_close && p.expected_close < d0);
+    const newReq = (D.reqs || []).filter(r => r.status === 'new').length;
+    const items = [];
+    if (overdue.length) items.push({ lv: 'hot', t: `${overdue.length} payment${overdue.length > 1 ? 's' : ''} overdue`, m: 'Chase these first', v: cj(tot(overdue)), go: 'pipeline' });
+    if (soon.length) items.push({ lv: 'soon', t: `${soon.length} payment${soon.length > 1 ? 's' : ''} due this week`, m: soon.slice(0, 2).map(p => p.title).join(' · '), v: cj(tot(soon)), go: 'pipeline' });
+    if (late.length) items.push({ lv: 'hot', t: `${late.length} task${late.length > 1 ? 's' : ''} overdue`, m: late.slice(0, 2).map(t => t.title).join(' · '), go: 'tasks' });
+    if (newReq) items.push({ lv: 'soon', t: `${newReq} new client request${newReq > 1 ? 's' : ''}`, m: 'Waiting for someone to pick them up', go: 'ops' });
+    if (stale.length) items.push({ lv: 'soon', t: `${stale.length} deal${stale.length > 1 ? 's' : ''} past the close date`, m: stale.slice(0, 2).map(p => p.client).join(' · '), v: cj(stale.reduce((a, p) => a + Number(p.value_jmd || 0), 0)), go: 'pipeline' });
+    if (P.trial_ending) items.push({ lv: 'soon', t: `${P.trial_ending} IRIS trial${P.trial_ending > 1 ? 's' : ''} ending in 3 days`, m: 'A good moment to offer a paid plan' });
+    if (st.repReady === false) items.push({ lv: 'info', t: 'AI reps are switched off', m: 'Add ANTHROPIC_API_KEY in Supabase secrets' });
+    const hour = now.getHours(), hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const thisMo = inBy[inBy.length - 1], lastMo = inBy[inBy.length - 2] || 0;
+    const urgent = items.filter(i => i.lv === 'hot').length;
+    const go = tab => () => { st.tab = tab; render(); window.scrollTo(0, 0); };
+    return el('section', { class: 'ceo-brief' },
+      el('div', { class: 'ceo-today' },
+        el('div', { class: 'ceo-date' }, `${WD[now.getDay()]} ${now.getDate()} ${MONL[now.getMonth()]}`),
+        el('h2', null, `${hi}.`),
+        el('p', { class: 'ceo-lead' }, el('b', null, jmd(thisMo)), ` came in this month${lastMo ? `, ${thisMo >= lastMo ? 'up' : 'down'} from ${jmd(lastMo)} last month` : ''}. `,
+          items.length ? `${items.length} thing${items.length > 1 ? 's' : ''} need${items.length > 1 ? '' : 's'} you${urgent ? `, ${urgent} urgent` : ''}.` : 'Nothing needs you right now.'),
+        el('dl', { class: 'ceo-today-stats' },
+          el('div', null, el('dt', null, 'Due this week'), el('dd', { class: 'num' }, cj(tot(soon)))),
+          el('div', null, el('dt', null, 'Overdue'), el('dd', { class: 'num' + (overdue.length ? ' hot' : '') }, cj(tot(overdue)))),
+          el('div', null, el('dt', null, 'Open tasks'), el('dd', { class: 'num' }, String(openTasks.length)))),
+        el('div', { class: 'ceo-today-acts' }, el('button', { class: 'btn primary', type: 'button', onclick: () => taskForm(null) }, 'New task'), el('button', { class: 'btn', type: 'button', onclick: () => moneyForm(null) }, 'Record money in or out'))),
+      el('div', { class: 'ceo-attn' }, el('h3', null, 'Needs you', el('span', null, String(items.length))),
+        items.length ? el('ul', null, items.slice(0, st.allAttn ? 99 : 5).map(i => el('li', { class: i.lv }, i.go ? el('button', { type: 'button', onclick: go(i.go) }, el('span', { class: 'mk', 'aria-hidden': 'true' }), el('span', { class: 'tx' }, el('b', null, i.t), i.m ? el('small', null, i.m) : null), i.v ? el('span', { class: 'v num' }, i.v) : null)
+          : el('div', { class: 'row' }, el('span', { class: 'mk', 'aria-hidden': 'true' }), el('span', { class: 'tx' }, el('b', null, i.t), i.m ? el('small', null, i.m) : null))))) : el('p', { class: 'ceo-clear' }, 'All clear. Payments, tasks and requests are up to date.'),
+        items.length > 5 ? el('button', { class: 'ceo-more', type: 'button', onclick: () => { st.allAttn = !st.allAttn; render(); } }, st.allAttn ? 'Show fewer' : `Show ${items.length - 5} more`) : null));
   }
   /* Platform: IRIS workspaces, clients, orders, team and what's live */
   function platform(months) {
@@ -176,7 +216,7 @@ function mount(root, sb, opts) {
     const get = (o, m) => Number((o || {})[m] || 0), sum = o => Object.values(o || {}).reduce((a, b) => a + Number(b || 0), 0);
     const tiers = P.staff_by_tier || {}, staffN = sum(tiers);
     const repMo = get(P.rep_by_month, months[months.length - 1]);
-    const k = el('div', { class: 'ceo-kpis' },
+    const k = el('div', { class: 'ceo-strip' },
       kpi(String(P.workspaces), 'IRIS workspaces', P.workspaces ? `${P.members} people signed in to them` : 'None set up yet'),
       kpi(String(P.trialing), 'On free trial', P.trial_ending ? `${P.trial_ending} ending in 3 days` : 'None ending this week'),
       kpi(String(P.orders_open), 'Service orders open', `${sum(P.orders_by_month)} since ${monLabel(months[0])}`),
@@ -215,7 +255,7 @@ function mount(root, sb, opts) {
     const sec = (t, sub) => el('div', { class: 'ceo-sec' }, el('h2', null, t), sub ? el('p', null, sub) : null);
     return el('div', null, sec('Platform and clients', 'IRIS workspaces, client requests, orders and the team'), k, grid, sec('Systems'), live);
   }
-  function kpi(v, l, sub) { return el('div', { class: 'kpi' }, el('b', { class: 'num' }, v), el('span', null, l, TIP(l)), el('small', null, sub)); }
+  function kpi(v, l, sub, full, tone) { return el('div', { class: 'kpi' + (tone ? ' ' + tone : '') }, el('span', { class: 'lbl' }, l, TIP(l)), el('b', { class: 'num', title: full || null }, v), sub ? el('small', null, sub) : null); }
 
   /* Work log */
   function workLog() {

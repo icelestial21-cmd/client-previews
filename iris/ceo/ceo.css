@@ -69,3 +69,75 @@
 .ceo-status li{align-items:flex-start}
 .ceo-status .dot{margin-top:6px}
 .ceo-chart .lab{font-size:13px}
+
+/* ---------- Dec 2026 refresh: one header row, Today briefing, KPI strip ---------- */
+.ceo-head{display:flex;align-items:flex-end;gap:16px;border-bottom:1px solid var(--hair);margin:0 0 22px}
+.ceo-head .ceo-tabs{flex:1;min-width:0;display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;margin:0;scrollbar-width:none}
+.ceo-head .ceo-tabs::-webkit-scrollbar{display:none}
+.ceo-head .ceo-tabs button{border:0;border-radius:0;background:none;color:var(--ink-3);padding:12px 14px 13px;min-height:46px;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.ceo-head .ceo-tabs button:hover{color:var(--ink)}
+.ceo-head .ceo-tabs button[aria-selected="true"]{background:none;color:var(--ink);border-bottom-color:var(--act)}
+.ceo-head .ceo-tabs button:focus-visible{outline:2px solid var(--act);outline-offset:-4px;border-radius:6px}
+.ceo-head .ceo-who{margin:0 0 12px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.ceo-email{color:var(--ink-3);font-size:12.5px}
+
+.ceo-brief{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border-radius:16px;overflow:hidden;border:1px solid var(--hair);margin-bottom:8px}
+.ceo-today{background:#161616;color:#F2F1ED;padding:28px 30px;position:relative;display:flex;flex-direction:column;gap:10px}
+.ceo-today::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;border:1.5px solid rgba(179,143,111,.35);box-shadow:0 0 0 28px rgba(113,0,20,.18);pointer-events:none}
+.ceo-date{font-size:13px;letter-spacing:.02em;color:#B38F6F}
+.ceo-today h2{font-family:var(--font-display);font-weight:400;font-size:clamp(32px,4vw,46px);line-height:1;margin:0;color:#F2F1ED}
+.ceo-lead{margin:2px 0 0;font-size:16.5px;line-height:1.5;color:#D9D5CC;max-width:46ch;position:relative;z-index:1}
+.ceo-lead b{color:#F2F1ED;font-weight:600}
+.ceo-today-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:14px;position:relative;z-index:1}
+.ceo-today .btn:not(.primary){background:transparent;color:#F2F1ED;border-color:rgba(242,241,237,.3)}
+.ceo-today .btn:not(.primary):hover{border-color:#F2F1ED}
+.ceo-attn{background:var(--s1);padding:20px 20px 14px}
+.ceo-attn h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;font-weight:700}
+.ceo-attn h3 span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--s3);font-size:12px}
+.ceo-attn ul{list-style:none;margin:0;padding:0}
+.ceo-attn li>button,.ceo-attn li>.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:10px 8px;border-radius:10px;border-bottom:1px solid var(--hair)}
+.ceo-attn li:last-child>button,.ceo-attn li:last-child>.row{border-bottom:0}
+.ceo-attn li>button{cursor:pointer}
+.ceo-attn li>button:hover{background:var(--s2)}
+.ceo-attn li>button:focus-visible{outline:2px solid var(--act);outline-offset:-2px}
+.ceo-attn .mk{width:10px;height:10px;border-radius:50%;background:var(--hold)}
+.ceo-attn li.hot .mk{background:var(--act)}
+.ceo-attn li.soon .mk{background:var(--accent)}
+.ceo-attn .tx{display:grid;gap:1px;min-width:0}
+.ceo-attn .tx b{font-weight:600;font-size:14.5px}
+.ceo-attn .tx small{color:var(--ink-3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ceo-attn .v{font-weight:600;font-size:14px}
+.ceo-clear{color:var(--ink-3);margin:10px 0}
+
+.ceo-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--s1);border:1px solid var(--hair);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.ceo-strip .kpi{background:none;border:0;border-radius:0;border-left:1px solid var(--hair);padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:none}
+.ceo-strip .kpi:first-child{border-left:0}
+.ceo-strip .kpi .lbl{display:flex;align-items:flex-start;gap:0;font-size:13px;color:var(--ink-2);line-height:1.35;min-height:2.7em}
+.ceo-strip .kpi .lbl .tip{margin-left:6px;top:1px}
+.ceo-strip .kpi b{font-family:var(--font-display);font-weight:400;font-size:clamp(24px,2.1vw,32px);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ceo-strip .kpi small{color:var(--ink-3);font-size:12px;line-height:1.35}
+.ceo-strip .kpi.neg b{color:var(--act)}
+@media (max-width:1280px){.ceo-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.ceo-strip .kpi:nth-child(3n+1){border-left:0}.ceo-strip .kpi:nth-child(n+4){border-top:1px solid var(--hair)}}
+@media (max-width:980px){.ceo-brief{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.ceo-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.ceo-strip .kpi{border-left:1px solid var(--hair) !important;border-top:1px solid var(--hair) !important}.ceo-strip .kpi:nth-child(odd){border-left:0 !important}.ceo-strip .kpi:nth-child(-n+2){border-top:0 !important}
+  .ceo-head{flex-direction:column;align-items:stretch;gap:0}.ceo-head .ceo-who{order:-1;margin:0 0 6px}.ceo-email{display:none}.ceo-today{padding:22px}}
+
+/* Charts: readable type at the size they are drawn */
+.ceo-panel .body{padding-top:14px}
+.ceo-chart text.ax{font-size:12.5px}
+.ceo-chart text.lab{font-size:14px;fill:var(--ink-2)}
+.ceo-chart text.val{font-size:13px}
+.ceo-legend{font-size:13px;margin-bottom:12px}
+.ceo-sec{margin:34px 0 14px}
+.ceo-sec h2{font-size:28px}
+.side{overflow-y:auto}
+.ceo-today{overflow:hidden}
+.ceo-today::after{right:-90px;top:auto;bottom:-120px;width:280px;height:280px;border-color:rgba(179,143,111,.28);box-shadow:0 0 0 26px rgba(113,0,20,.22)}
+.ceo-today-stats{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:28px;margin:18px 0 0;position:relative;z-index:1}
+.ceo-today-stats dt{font-size:12px;color:#A8A096;margin-bottom:4px}
+.ceo-today-stats dd{margin:0;font-family:var(--font-display);font-size:26px;color:#F2F1ED;line-height:1}
+.ceo-today-stats dd.hot{color:#E0788A}
+.ceo-more{border:0;background:none;color:var(--ink-2);font:inherit;font-size:13.5px;font-weight:600;padding:10px 8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ceo-sec:first-of-type{margin-top:34px}
+@media (max-width:520px){.ceo-today-stats{gap:18px}.ceo-today-stats dd{font-size:22px}}
+@media (max-width:600px){.ceo-chart text.ax,.ceo-chart text.lab,.ceo-chart text.val,.ceo-chart text{font-size:17px}}
