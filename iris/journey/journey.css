@@ -345,3 +345,48 @@ img.ic{object-fit:contain;flex:none;display:block}
 .gloss div{background:var(--s2);border-radius:10px;padding:12px 14px}
 .gloss dt{font-weight:700;font-size:14.5px;margin-bottom:4px}
 .gloss dd{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.45}
+
+/* ---------- Mobile: sidebar drawer replaces the pill rows (Dec 2026) ---------- */
+.menu-btn,.nav-close,.nav-scrim,.site-drawer{display:none}
+.menu-btn,.nav-close{width:44px;height:44px;border-radius:12px;border:1px solid var(--hair-2);background:var(--s1);color:var(--ink);place-items:center;cursor:pointer;flex:none;padding:0}
+.menu-btn svg,.nav-close svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round}
+.menu-btn:focus-visible,.nav-close:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+@media (max-width:820px){
+  .menu-btn{display:grid}
+  .mnav{display:none !important}
+  /* the drawer */
+  .portal .side.side-v2,.site-drawer{display:flex !important;flex-direction:column;position:fixed;top:0;left:0;bottom:0;height:100dvh;width:min(86vw,320px);z-index:90;background:var(--s1);border-right:1px solid var(--hair);box-shadow:0 0 40px rgba(0,0,0,.18);transform:translateX(-104%);transition:transform .26s cubic-bezier(.2,.8,.2,1);visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  body.nav-open .portal .side.side-v2,body.nav-open .site-drawer{transform:none;visibility:visible}
+  .nav-scrim{display:block;position:fixed;inset:0;z-index:85;background:rgba(22,22,22,.42);opacity:0;pointer-events:none;transition:opacity .2s}
+  body.nav-open .nav-scrim{opacity:1;pointer-events:auto}
+  body.nav-open{overflow:hidden}
+  .portal .side .nav-close{display:grid;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:2}
+  .portal .side-head{padding-right:64px}
+  .side-v2 .nav a{min-height:46px;font-size:15.5px}
+  /* top bar on phones: menu, title, badge */
+  .portal .top{gap:12px;padding:10px 14px;min-height:64px}
+  .portal .top .top-title{min-width:0;flex:1}
+  .portal .top h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .portal .top .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  .portal .top .grow{display:none}
+  .portal .top .preview-badge{font-size:11px;padding:3px 8px}
+  .portal .main{min-width:0}
+  .portal .view{padding:16px 14px 40px}
+  /* public site menu */
+  .site-nav .wrap{gap:10px}
+  .site-nav .links{margin-left:auto}
+  .site-nav .links a:not(.btn){display:none}
+  .site-nav .links .btn.ghost{display:none}
+  .site-drawer .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 12px 18px;border-bottom:1px solid var(--hair)}
+  .site-drawer .drawer-head .wordmark{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+  .site-drawer .nav-close{display:grid}
+  .drawer-links{display:grid;gap:2px;padding:12px 10px;overflow-y:auto;flex:1}
+  .drawer-links a{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border-radius:10px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:16px}
+  .drawer-links a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;color:var(--ink-3)}
+  .drawer-links a[aria-current="page"]{background:var(--s3);color:var(--ink);font-weight:600}
+  .drawer-links a[aria-current="page"] svg{color:var(--act)}
+  .drawer-foot{display:grid;gap:8px;padding:14px;border-top:1px solid var(--hair)}
+  .drawer-foot .btn{justify-content:center;min-height:48px}
+}
+@media (prefers-reduced-motion:reduce){.portal .side.side-v2,.site-drawer,.nav-scrim{transition:none}}
+@media (max-width:820px){.drawer-links{align-content:start}}

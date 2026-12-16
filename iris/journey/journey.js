@@ -101,11 +101,36 @@ $('drawer-close').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); hideUpsell(); } });
 
 /* ---------- Website ---------- */
+/* Mobile drawer: the sidebar (workspace) or the site menu slides in from the left on phones. */
+const MENU_IC = '<path d="M4 7h16M4 12h16M4 17h16"/>', CLOSE_IC = '<path d="M6 6l12 12M18 6L6 18"/>';
+let drawerReturn = null;
+function setDrawer(open, from) {
+  document.body.classList.toggle('nav-open', open);
+  document.querySelectorAll('.menu-btn').forEach(b => b.setAttribute('aria-expanded', String(open)));
+  const d = document.querySelector('.navdrawer');
+  if (d) { if (open) { d.removeAttribute('inert'); d.setAttribute('aria-hidden', 'false'); } else if (matchMedia('(max-width:820px)').matches) { d.setAttribute('inert', ''); d.setAttribute('aria-hidden', 'true'); } }
+  if (open) { drawerReturn = from || document.activeElement; setTimeout(() => { const f = document.querySelector('.navdrawer [aria-current="page"], .navdrawer a, .navdrawer button'); if (f) f.focus(); }, 60); }
+  else if (drawerReturn && drawerReturn.isConnected) { drawerReturn.focus(); drawerReturn = null; }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) setDrawer(false); });
+window.addEventListener('hashchange', () => { if (document.body.classList.contains('nav-open')) setDrawer(false); });
+matchMedia('(max-width:820px)').addEventListener('change', () => setDrawer(false));
+const menuBtn = label => el('button', {class:'menu-btn', type:'button', 'aria-label':label, 'aria-expanded':'false', onclick:e => setDrawer(!document.body.classList.contains('nav-open'), e.currentTarget)}, svg(MENU_IC));
+const scrim = () => el('div', {class:'nav-scrim', 'aria-hidden':'true', onclick:() => setDrawer(false)});
+const drawerClose = () => el('button', {class:'nav-close', type:'button', 'aria-label':'Close menu', onclick:() => setDrawer(false)}, svg(CLOSE_IC));
+const mobileInit = node => { const d = node.querySelector ? node.querySelector('.navdrawer') : null; if (d && matchMedia('(max-width:820px)').matches) { d.setAttribute('inert', ''); d.setAttribute('aria-hidden', 'true'); } document.body.classList.remove('nav-open'); return node; };
 function siteNav() {
-  return el('nav', {class:'site-nav', 'aria-label':'iCelestial'}, el('div', {class:'wrap'},
+  const cur = h => location.hash === h ? 'page' : null;
+  const work = S.user ? (L() && L().staff && L().staff() ? (L().homeHash ? L().homeHash() : '#/app/ceo') : '#/app') : null;
+  const siteDrawer = el('aside', {class:'navdrawer site-drawer', 'aria-label':'Menu'},
+    el('div', {class:'drawer-head'}, el('a', {class:'wordmark', href:'#/', 'aria-label':'iCelestial home'}, logo(32), wordmark(12)), drawerClose()),
+    el('nav', {class:'drawer-links'}, [['#/', 'Home', 'home'], ['#/services', 'Services', 'services'], ['#/pricing', 'IRIS: your AI office', 'apps'], ['#/start/build', 'Get a website price', 'project'], ['#/start/audit', 'Audit your site', 'audits'], ['#/start/learn', 'Academy', 'academy']].map(([h, l, ic]) => el('a', {href:h, 'aria-current':cur(h)}, navIcon(ic), el('span', null, l)))),
+    el('div', {class:'drawer-foot'}, installBtn('side-install'), work ? el('a', {class:'btn primary', href:work}, 'Open my workspace') : [el('a', {class:'btn primary', href:'#/signup'}, 'Get started free'), el('a', {class:'btn ghost', href:'#/login'}, 'Log in')]));
+  return [scrim(), siteDrawer, el('nav', {class:'site-nav', 'aria-label':'iCelestial'}, el('div', {class:'wrap'},
+    menuBtn('Open menu'),
     el('a', {class:'wordmark', href:'#/', 'aria-label':'iCelestial home'}, logo(38), wordmark(15)),
     el('div', {class:'links'}, el('a', {href:'#/services', 'aria-current':location.hash === '#/services' ? 'page' : null}, 'Services'), el('a', {href:'#/pricing', 'aria-current':location.hash === '#/pricing' ? 'page' : null}, 'IRIS'), el('a', {href:'#/start/audit'}, 'Audit'), el('a', {href:'#/start/learn'}, 'Academy'),
-      S.user ? el('a', {class:'btn primary', href:L() && L().staff && L().staff() ? (L().homeHash ? L().homeHash() : '#/app/ceo') : '#/app'}, 'Open my workspace') : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])));
+      S.user ? el('a', {class:'btn primary', href:L() && L().staff && L().staff() ? (L().homeHash ? L().homeHash() : '#/app/ceo') : '#/app'}, 'Open my workspace') : [el('a', {class:'btn ghost', href:'#/login'}, 'Log in'), el('a', {class:'btn primary', href:'#/signup'}, 'Get started')])))];
 }
 function heroVisual() {
   return el('div', {class:'stage-vis', 'aria-hidden':'true'},
@@ -383,7 +408,6 @@ function portal(sub) {
   if (staff && tier === 'employee' && (sub === 'ceo' || sub === 'manage')) sub = 'work';
   if (staff && tier === 'contractor' && sub !== 'contractor') sub = 'contractor';
   const nav = el('nav', {class:'nav side-nav', 'aria-label':'Workspace'}, PNAV.map(([g, items]) => el('div', {class:'nav-sec'}, el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, navIcon(id), el('span', null, l), id === 'inbox' && window.ICEL_INBOX && window.ICEL_INBOX.count() ? el('span', {class:'nav-badge'}, String(window.ICEL_INBOX.count())) : null)))));
-  const mnav = el('nav', {class:'mnav', 'aria-label':'Your workspace'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, navIcon(id), l)));
   const views = {
     services:() => window.ICEL_STORE ? window.ICEL_STORE.view(storeApi()) : pHome(),
     home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps,
@@ -415,7 +439,9 @@ function portal(sub) {
   if (!staff) armUpsell(sub); else clearTimeout(upsellTimer);
   const tierLabel = { executive:'iCelestial · Executive', manager:'iCelestial · Manager', employee:'iCelestial · Team', contractor:'iCelestial · Contractor' }[tier] || 'iCelestial team';
   return el('div', {class:'app portal'},
-    el('aside', {class:'side side-v2'},
+    scrim(),
+    el('aside', {class:'side side-v2 navdrawer', 'aria-label':'Workspace menu'},
+      drawerClose(),
       el('a', {class:'side-head', href:staff ? '#/app/' + (tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : 'work') : '#/app/home', 'aria-label':'Workspace home'},
         staff ? [logo(34), el('span', {class:'side-id'}, wordmark(12), el('small', null, tierLabel.replace('iCelestial · ', '') + ' workspace'))]
           : [(OF && OF.brandLogo(34)) || logo(34), el('span', {class:'side-id'}, el('b', null, OF ? OF.org().name : S.user.business), el('small', null, OF && OF.trialing() ? `Free trial · ${OF.trialDays()} day${OF.trialDays() === 1 ? '' : 's'} left` : `${planOf().name} plan${S.plan !== 'free' ? ` · ${S.seats} user${S.seats > 1 ? 's' : ''}` : ''}`))]),
@@ -427,8 +453,8 @@ function portal(sub) {
         el('div', {class:'side-user'}, el('span', {class:'avatar', 'aria-hidden':'true'}, initials(S.user).toUpperCase()),
           el('span', {class:'who'}, el('b', null, `${S.user.first || ''} ${S.user.last || ''}`.trim() || S.user.email), el('small', null, S.user.email || (staff ? tierLabel : ''))),
           el('button', {class:'side-out', type:'button', 'aria-label':'Log out', title:'Log out', onclick:() => { if (L()) return L().logout(); S.user = null; save(); location.hash = '#/'; }}, svg('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>'))))),
-    el('div', {class:'main'}, el('header', {class:'top'}, el('div', null, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, OF && OF.trialing() ? 'Free trial' : `${planOf().name} plan`)),
-      mnav, el('main', {class:'view'}, OF ? OF.banner() : null, (views[sub] || pHome)())));
+    el('div', {class:'main'}, el('header', {class:'top'}, menuBtn('Open menu'), el('div', {class:'top-title'}, el('h1', null, titles[sub] || 'Home'), el('div', {class:'sub'}, subs[sub] || S.user.business)), el('div', {class:'grow'}), staff ? null : el('span', {class:'preview-badge'}, OF && OF.trialing() ? 'Free trial' : `${planOf().name} plan`)),
+      el('main', {class:'view'}, OF ? OF.banner() : null, (views[sub] || pHome)())));
 }
 /* Upgrade slide-over: on the free plan, about 30 seconds after arriving in the workspace; once per session */
 function armUpsell(sub) {
@@ -670,7 +696,7 @@ function render() {
   else if (h.startsWith('/admin')) node = vAdmin();
   else node = vHome();
   if (!h.startsWith('/app')) { clearTimeout(upsellTimer); hideUpsell(); }
-  root.append(node);
+  root.append(mobileInit(node));
 }
 window.addEventListener('hashchange', () => { closeDrawer(); render(); window.scrollTo(0, 0); });
 $('reset').onclick = () => { S = seed(); if (window.ICEL_HIER) window.ICEL_HIER.reset(); try { sessionStorage.removeItem('icel-upsell-shown'); } catch (e) {} save(); location.hash = '#/'; render(); toast('Prototype reset'); };
