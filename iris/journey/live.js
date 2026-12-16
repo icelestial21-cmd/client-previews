@@ -97,7 +97,7 @@ async function load(user) {
     if (D.tier && D.tier !== 'executive') await hyd;
     else hyd.then(() => { if (/^#\/app\/(team|manage|work|contractor)/.test(location.hash)) A.render(); });
   }
-  if (!D.staff && window.ICEL_OFFICE) { try { await window.ICEL_OFFICE.load(sb, A, user); } catch (e) { console.warn(e); } }
+  if (window.ICEL_OFFICE) { try { await window.ICEL_OFFICE.load(sb, A, user); } catch (e) { console.warn(e); } }  // staff: iCelestial's own workspace
   if (audits && audits[0]) S.audit = { url:audits[0].site_url, score:audits[0].score, findings:(audits[0].findings || []).map(f => f.txt || f.label || String(f)), live:true, at:audits[0].created_at };
   A.save();
 }
@@ -351,7 +351,7 @@ function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.qu
 LIVE.ceoBody = () => {
   const el = A.el; if (D.tier !== 'executive') return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
   const box = el('div', { class:'ceo-host' }, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
-  Promise.all([loadAsset('/ceo.css?v=20261215g', true), loadAsset('/ceo.js?v=20261215g')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  Promise.all([loadAsset('/ceo.css?v=20261215h', true), loadAsset('/ceo.js?v=20261215h')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
   return box;
 };
 function inviteForm() {

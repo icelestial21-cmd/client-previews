@@ -133,3 +133,4 @@
 h2 .tip{margin-left:8px}
 .kpi span .tip{margin-left:5px}
 .of-chart .lab{fill:var(--ink-2);font-size:13px}.of-chart .val{fill:var(--ink);font-size:12px;font-weight:600}
+.of-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}.of-chart .ax{font-size:13px}.of-chart .lab{font-size:14px}.of-chart .val{font-size:13px}

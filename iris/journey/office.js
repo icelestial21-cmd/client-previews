@@ -276,6 +276,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const s = (t, a, ...k) => { const n = document.createElementNS(NS, t); for (const x in a || {}) n.setAttribute(x, a[x]); k.flat(9).forEach(c => c != null && n.append(c.nodeType ? c : document.createTextNode(String(c)))); return n; };
 const PAL = ['#710014', '#B38F6F', '#6E6A64', '#D9566A', '#3E3A36'];
 function bars(labels, series, label, fmt) {
+  if (!series.some(x => x.values.some(v => Number(v)))) return el('div', { class:'empty' }, 'Nothing to chart yet. It fills in as you record activity.');
   fmt = fmt || money; const ints = fmt === String;
   const W = 640, H = 220, pl = 46, pr = 8, pt = 10, pb = 26;
   const top = Math.max(1, ...series.flatMap(x => x.values)), max = ints ? Math.max(4, Math.ceil(top / 4) * 4) : top * 1.1, y = v => pt + (H - pt - pb) * (1 - v / max);
@@ -426,7 +427,7 @@ const VIEWS = {
     const ctx = () => `Planned posts: ${posts.map(p => `${p.title} on ${p.starts_at.slice(0, 10)}`).join('; ') || 'none'}. Clip jobs: ${jobs.length}.`;
     const wk = weekStarts(8), perWk = wk.map((w, i) => posts.filter(p => { const t = new Date(p.starts_at); return t >= w && (i === 7 || t < wk[i + 1]); }).length);
     const clipBy = ['queued', 'processing', 'done', 'failed'].map((k, i) => ({ label:{ queued:'In the queue', processing:'Cutting', done:'Ready', failed:'Failed' }[k], value:jobs.filter(j => j.status === k).length, color:PAL[i] })).filter(r => r.value);
-    const charts = el('div', { class:'grid g-2' }, panel('Posts planned', 'Posts on your calendar, next 8 weeks', perWk.some(Boolean) ? bars(wk.map(w => `${w.getDate()} ${MON[w.getMonth()]}`), [{ name:'Posts', values:perWk }], 'Posts planned per week', String) : noData('Plan a post to see your weeks fill up.')),
+    const charts = el('div', { class:'grid of-charts' }, panel('Posts planned', 'Posts on your calendar, next 8 weeks', perWk.some(Boolean) ? bars(wk.map(w => `${w.getDate()} ${MON[w.getMonth()]}`), [{ name:'Posts', values:perWk }], 'Posts planned per week', String) : noData('Plan a post to see your weeks fill up.')),
       panel('Clip jobs', 'Videos you uploaded and where they are', clipBy.length ? hbars(clipBy, 'Clip jobs by status', String) : noData('Upload a long video to start.')));
     return el('div', { class:'of-cols' }, el('div', { class:'grid' }, charts, social, panel('Caption writer', 'Your Marketing rep drafts 3 options', capForm), studio, cal),
       rep('marketing', ctx, ['Plan next week’s posts', 'Write 3 hooks for a promo video', 'Ideas for a holiday campaign']));
@@ -447,7 +448,7 @@ const VIEWS = {
     const sales = el('ul', { class:'rows' }, won.slice(0, 8).map(d => el('li', null, el('span', { class:'dot ok' }), el('div', { class:'grow' }, el('div', { class:'t' }, d.name), el('div', { class:'m' }, `Won ${d.closed_at || ''}${d.source ? ' · ' + d.source : ''}`)), el('b', null, money(d.value_jmd)))));
     const ctx = () => `Open deals: ${open.map(d => `${d.name} (${stageOf(d)}, ${d.value_jmd})`).join('; ') || 'none'}. This week: ${week.map(e => `${e.title} ${e.starts_at.slice(0, 16)}`).join('; ') || 'nothing'}. Open tasks: ${tasks.filter(t => !t.done).map(t => `${t.title}${t.due ? ' due ' + t.due : ''}`).join('; ') || 'none'}.`;
     return el('div', null, kp, el('div', { class:'of-cols' }, el('div', { class:'grid' },
-      el('div', { class:'grid g-2' },
+      el('div', { class:'grid of-charts' },
         panel('Pipeline by stage', 'Value of deals at each step', (() => { const rows = STAGES.filter(sg => sg !== 'Lost').map((sg, i) => ({ label:sg, value:deals.filter(d => stageOf(d) === sg).reduce((a, d) => a + Number(d.value_jmd || 0), 0), color:PAL[i % PAL.length] })); return rows.some(r => r.value) ? hbars(rows, 'Pipeline value by stage') : noData('Add a deal to see your pipeline here.'); })()),
         panel('Sales by month', 'Value of deals won, last six months', (() => { const ms = lastMonths(6), v = ms.map(m => won.filter(d => d.closed_at && ym(d.closed_at) === m).reduce((a, d) => a + Number(d.value_jmd || 0), 0)); return v.some(Boolean) ? bars(ms.map(m => MON[+m.slice(5) - 1]), [{ name:'Won', values:v }], 'Sales by month') : noData('Win a deal to see sales by month.'); })())),
       panel('Calendar', 'Select a day to add a meeting, job or deadline', calendar(events)),
@@ -536,7 +537,7 @@ const VIEWS = {
     const ctx = () => `Open deals: ${open.map(d => `${d.name} (${stageOf(d)}, ${d.value_jmd}, contact ${(contacts.find(c => c.id === d.contact_id) || {}).name || 'none'}, created ${String(d.created_at).slice(0, 10)})`).join('; ') || 'none'}. Win rate ${rate ?? 'unknown'}%. Average deal ${avg ? Math.round(avg) : 'unknown'}. Contacts: ${contacts.length}.`;
     return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:() => contactForm(null) }, 'New contact'), el('button', { class:'btn primary', type:'button', onclick:() => dealForm(null, contacts) }, 'New deal')), kp,
       el('div', { class:'of-cols' }, el('div', { class:'grid' },
-        el('div', { class:'grid g-2' },
+        el('div', { class:'grid of-charts' },
           panel('Won and lost', 'Deals closed each month, last six months', (() => { const ms = lastMonths(6), w = ms.map(m => won.filter(d => d.closed_at && ym(d.closed_at) === m).length), l = ms.map(m => lost.filter(d => d.closed_at && ym(d.closed_at) === m).length); return w.some(Boolean) || l.some(Boolean) ? [legend([{ name:'Won' }, { name:'Lost', color:PAL[1] }]), bars(ms.map(m => MON[+m.slice(5) - 1]), [{ name:'Won', values:w }, { name:'Lost', values:l, color:PAL[1] }], 'Deals won and lost by month', String)] : noData('Close a deal (won or lost) to see this chart.'); })()),
           panel('Deals by source', 'Where your deals come from', (() => { const by = {}; deals.forEach(d => { const k = d.source || 'Not set'; by[k] = (by[k] || 0) + 1; }); const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value], i) => ({ label, value, color:PAL[i % PAL.length] })); return rows.length ? hbars(rows, 'Deals by source', String) : noData('Add a deal and its source to see this.'); })())),
         panel(`Deals (${deals.length})`, 'Select a deal to edit it', deals.length ? dealRows : el('div', { class:'empty' }, 'No deals yet. Add your first one.')),
