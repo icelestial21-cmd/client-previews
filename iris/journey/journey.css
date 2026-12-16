@@ -285,3 +285,11 @@ a.btn{text-decoration:none}
 .task-row .due { font-size: 12.5px; color: var(--ink-3); }
 .task-row .due.late { color: var(--crimson, #7a0019); font-weight: 600; }
 .team-role { font-size: 12.5px; color: var(--ink-3); }
+/* iCelestial logo: real iC mark + ICELESTIAL wordmark (masked, follows text colour) */
+img.ic{object-fit:contain;flex:none;display:block}
+.ic-word{display:inline-block;flex:none;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:left center;mask-position:left center;vertical-align:middle}
+.wordmark{color:var(--ink)}
+.site-foot .wordmark{color:#F2F1ED}
+.side .brand .ic-word{color:var(--ink);margin:2px 0 3px}
+@media (max-width:520px){.site-nav .ic-word{height:11px !important;width:117px !important}.site-nav .wordmark img.ic{width:30px;height:30px}.site-nav .wrap{gap:12px}.site-nav .links{gap:10px}.site-nav .links .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:380px){.site-nav .ic-word{display:none}}

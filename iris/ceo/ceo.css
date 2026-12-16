@@ -61,3 +61,11 @@
 .modal-body .ceo-add .actions .grow{flex:1}
 .ceo-tabs{flex-wrap:wrap}
 @media (max-width:600px){.ceo-chart .ax,.ceo-chart .lab{font-size:15px}.ceo-chart text{font-size:15px}}
+.ceo-sec{margin:28px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ceo-sec:first-of-type{margin-top:8px}
+.ceo-sec h2{font-family:var(--font-display);font-weight:400;font-size:26px;margin:0}
+.ceo-sec p{margin:0;color:var(--ink-3);font-size:14px}
+.ceo-empty.sm{padding:16px;font-size:14px}
+.ceo-status li{align-items:flex-start}
+.ceo-status .dot{margin-top:6px}
+.ceo-chart .lab{font-size:13px}

@@ -48,7 +48,8 @@ function hbars(rows, opt = {}) {
     g.append(s('text', { x: pl - 8, y: y + 18, 'text-anchor': 'end', class: 'lab' }, r.label), s('rect', { x: pl, y: y + 5, width: Math.max(2, w), height: rh - 12, fill: r.color || PAL[0], rx: 3 }), s('text', { x: pl + w + 6, y: y + 18, class: 'val' }, opt.fmt ? opt.fmt(r.value) : r.value)); });
   return g;
 }
-const panel = (title, sub, ...body) => el('section', { class: 'panel ceo-panel' }, el('header', null, el('div', null, el('h2', null, title), sub ? el('div', { class: 'ceo-sub' }, sub) : null)), el('div', { class: 'body' }, body));
+const TIP = l => window.ICEL_TIP ? window.ICEL_TIP(l) : null;
+const panel = (title, sub, ...body) => el('section', { class: 'panel ceo-panel' }, el('header', null, el('div', null, el('h2', null, title, TIP(title)), sub ? el('div', { class: 'ceo-sub' }, sub) : null)), el('div', { class: 'body' }, body));
 
 /* ---------- Mount ---------- */
 function mount(root, sb, opts) {
@@ -71,7 +72,11 @@ function mount(root, sb, opts) {
       q(sb.from('ceo_cash').select('*').order('occurred_on', { ascending: false })),
       q(sb.from('crm_contacts').select('*').eq('owner_id', st.uid).order('name')),
       q(sb.from('crm_tasks').select('*').eq('owner_id', st.uid).order('due', { ascending: true, nullsFirst: false }))]);
-    st.data = { pay, fin, reqs, work, pipe, quotes, cash, contacts, tasks }; st.loadedAt = new Date(); st.plan = plan ? plan.doc : null; st.planAt = plan ? plan.updated_at : null;
+    const [stats, repStatus] = await Promise.all([
+      sb.rpc('ceo_platform_stats', { p_months: MONTHS }).then(r => r.error ? null : r.data, () => null),
+      st.repReady != null ? Promise.resolve(st.repReady) : sb.functions.invoke('iris-rep', { body: { status: true } }).then(r => r.data && typeof r.data.ready === 'boolean' ? r.data.ready : null, () => null)]);
+    st.repReady = repStatus;
+    st.data = { pay, fin, reqs, work, pipe, quotes, cash, contacts, tasks, stats }; st.loadedAt = new Date(); st.plan = plan ? plan.doc : null; st.planAt = plan ? plan.updated_at : null;
   }
   async function start() {
     root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, 'Loading your numbers…'));
@@ -95,7 +100,7 @@ function mount(root, sb, opts) {
     };
     const soon = () => { clearTimeout(t); t = setTimeout(refresh, 500); };
     const ch = sb.channel('ceo-live-' + Math.random().toString(36).slice(2));
-    ['ceo_work_log', 'ceo_pipeline', 'ceo_plan', 'ceo_cash', 'payments', 'finance_lines', 'crm_contacts', 'crm_tasks', 'project_requests', 'build_quotes'].forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb }, soon));
+    ['ceo_work_log', 'ceo_pipeline', 'ceo_plan', 'ceo_cash', 'payments', 'finance_lines', 'crm_contacts', 'crm_tasks', 'project_requests', 'build_quotes', 'organizations', 'clip_jobs'].forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb }, soon));
     ch.subscribe(status => { st.live = status === 'SUBSCRIBED'; const w = root.querySelector('.ceo-live'); if (w) w.replaceWith(liveTag()); });
     window.__icelCeoCh = ch;
     const vis = () => { if (document.visibilityState === 'visible') soon(); };
@@ -159,9 +164,58 @@ function mount(root, sb, opts) {
       cash ? panel('Q4 cash plan', 'January to March 2027, J$', legend([{ name: 'In' }, { name: 'Out', color: PAL[1] }, { name: 'Net', color: PAL[2] }]), bars(cash.months.map(m => m.slice(0, 3)), [{ name: 'In', values: cash.in }, { name: 'Out', values: cash.out, color: PAL[1] }, { name: 'Net', values: cash.in.map((v, i) => v - (cash.out[i] || 0)), color: PAL[2] }], { fmt: jmd, label: 'Q4 cash plan' }), el('p', { class: 'ceo-note' }, cash.note)) : null,
       rp ? panel('Path to J$100M', 'Revenue by line, J$ millions; staff count under each year', legend(rp.lines), bars(rp.years.map((y, i) => `${y.replace('FY ', '')} · ${rp.staff[i]} staff`), rp.lines, { stacked: true, totals: true, fmt: v => (Math.round(v * 10) / 10) + 'M', label: 'Revenue path to J$100 million' })) : null);
     const recent = el('ul', { class: 'rows' }, D.work.slice(0, 6).map(w => el('li', null, el('span', { class: 'dot ' + (w.status === 'done' || w.status === 'won' ? 'ok' : 'L1') }), el('div', null, el('div', { class: 't' }, w.title), el('div', { class: 'm' }, `${w.client} · ${w.area} · ${w.occurred_on}`)), w.value_jmd ? el('div', { class: 'r num' }, jmd(w.value_jmd)) : null)));
-    return el('div', null, el('div', { class: 'ceo-bar' }, el('button', { class: 'btn', type: 'button', onclick: () => moneyForm(null) }, 'Record money in or out'), el('button', { class: 'btn primary', type: 'button', onclick: () => taskForm(null) }, 'New task')), kpis, grid, panel('Latest work', null, recent, el('button', { class: 'btn sm', style: 'margin-top:10px', onclick: () => { st.tab = 'work'; render(); } }, 'Open the work log')));
+    const sec = (t, sub) => el('div', { class: 'ceo-sec' }, el('h2', null, t), sub ? el('p', null, sub) : null);
+    return el('div', null, el('div', { class: 'ceo-bar' }, el('button', { class: 'btn', type: 'button', onclick: () => moneyForm(null) }, 'Record money in or out'), el('button', { class: 'btn primary', type: 'button', onclick: () => taskForm(null) }, 'New task')),
+      sec('Money and pipeline', 'Cash, deals and what clients owe iCelestial'), kpis, grid,
+      platform(months), sec('Work', 'What the team delivered'), panel('Latest work', null, recent, el('button', { class: 'btn sm', style: 'margin-top:10px', onclick: () => { st.tab = 'work'; render(); } }, 'Open the work log')));
   }
-  function kpi(v, l, sub) { return el('div', { class: 'kpi' }, el('b', { class: 'num' }, v), el('span', null, l), el('small', null, sub)); }
+  /* Platform: IRIS workspaces, clients, orders, team and what's live */
+  function platform(months) {
+    const P = st.data.stats, D = st.data;
+    if (!P) return el('div', { class: 'ceo-empty' }, 'Platform numbers are for executives.');
+    const get = (o, m) => Number((o || {})[m] || 0), sum = o => Object.values(o || {}).reduce((a, b) => a + Number(b || 0), 0);
+    const tiers = P.staff_by_tier || {}, staffN = sum(tiers);
+    const repMo = get(P.rep_by_month, months[months.length - 1]);
+    const k = el('div', { class: 'ceo-kpis' },
+      kpi(String(P.workspaces), 'IRIS workspaces', P.workspaces ? `${P.members} people signed in to them` : 'None set up yet'),
+      kpi(String(P.trialing), 'On free trial', P.trial_ending ? `${P.trial_ending} ending in 3 days` : 'None ending this week'),
+      kpi(String(P.orders_open), 'Service orders open', `${sum(P.orders_by_month)} since ${monLabel(months[0])}`),
+      kpi(String(P.req_open), 'Client requests open', 'New or in progress'),
+      kpi(String(P.accounts), 'Accounts', `${P.paid_subs} on a paid plan`),
+      kpi(String(repMo), 'AI rep messages', st.repReady === false ? 'Reps are off: add the API key' : 'This month'));
+    const lab = months.map(monLabel);
+    const REQ = [['new', 'New', PAL[0]], ['in_progress', 'In progress', PAL[3]], ['done', 'Done', PAL[1]]];
+    const reqSeries = REQ.map(([key, name, color]) => ({ name, color, values: months.map(m => get((P.req_by_month || {})[m], key)) }));
+    const ind = { media: 'Media', sports: 'Sports', tourism: 'Tourism', technology: 'Technology', trades: 'Trades and services' };
+    const indRows = Object.entries(P.ws_by_industry || {}).map(([k2, v], i) => ({ label: ind[k2] || k2, value: Number(v), color: PAL[i % PAL.length] })).sort((a, b) => b.value - a.value);
+    const dashRows = Object.entries(P.dashboards || {}).map(([k2, v], i) => ({ label: k2 === 'hr' ? 'HR' : k2[0].toUpperCase() + k2.slice(1), value: Number(v), color: PAL[i % PAL.length] })).sort((a, b) => b.value - a.value);
+    const tierRows = [['executive', 'Executives'], ['manager', 'Managers'], ['employee', 'Employees'], ['contractor', 'Contractors']].map(([k2, l], i) => ({ label: l, value: Number(tiers[k2] || 0), color: PAL[i] })).filter(r => r.value);
+    const none = t => el('div', { class: 'ceo-empty sm' }, t);
+    const grid = el('div', { class: 'ceo-grid' },
+      panel('Client request status', 'Requests from client workspaces each month', legend(reqSeries), bars(lab, reqSeries, { stacked: true, totals: true, int: true, label: 'Client requests by status per month' })),
+      panel('New accounts', 'Logins and IRIS workspaces created each month', legend([{ name: 'Accounts' }, { name: 'IRIS workspaces', color: PAL[1] }]), bars(lab, [{ name: 'Accounts', values: months.map(m => get(P.accounts_by_month, m)) }, { name: 'IRIS workspaces', values: months.map(m => get(P.ws_by_month, m)), color: PAL[1] }], { int: true, label: 'New accounts and workspaces per month' })),
+      panel('Quotes and audits', 'From the website each month', legend([{ name: 'Website quotes' }, { name: 'Quick Scans', color: PAL[1] }, { name: 'Service orders', color: PAL[2] }]), bars(lab, [{ name: 'Website quotes', values: months.map(m => get(P.quotes_by_month, m)) }, { name: 'Quick Scans', values: months.map(m => get(P.audits_by_month, m)), color: PAL[1] }, { name: 'Service orders', values: months.map(m => get(P.orders_by_month, m)), color: PAL[2] }], { int: true, label: 'Quotes, audits and orders per month' })),
+      panel('AI rep messages', 'Answers given by the dashboard assistants each month', bars(lab, [{ name: 'Messages', values: months.map(m => get(P.rep_by_month, m)) }], { int: true, label: 'AI rep messages per month' })),
+      panel('Workspaces by industry', 'Which kinds of companies use IRIS', indRows.length ? hbars(indRows, { label: 'Workspaces by industry' }) : none('No customer workspaces yet. They appear here as companies finish onboarding.')),
+      panel('Dashboards in use', 'How many workspaces switched on each dashboard', dashRows.length ? hbars(dashRows, { label: 'Dashboards in use' }) : none('Nothing yet.')),
+      panel('Team', `${staffN} on the iCelestial team`, tierRows.length ? hbars(tierRows, { label: 'Team by access level' }) : none('No team members yet.'), el('button', { class: 'btn sm', style: 'margin-top:10px', onclick: () => { location.hash = '#/app/team'; } }, 'Open the team page')));
+    const clipsEver = sum(P.clips), clipsDone = Number((P.clips || {}).done || 0);
+    const LIVE = [
+      ['Website, Services store and sign-up', 'ok', 'Live on icelestial.com'],
+      ['Customer onboarding with brand scan', 'ok', 'Live: company, brand, type and dashboards'],
+      ['IRIS dashboards: Marketing, Operations, Finance, Sales, HR, Admin', 'ok', `Live · ${P.workspaces} workspace${P.workspaces === 1 ? '' : 's'} so far`],
+      ['Team dashboards: CEO, Team dashboard, My work, Team', 'ok', `Live · ${staffN} staff`],
+      ['AI reps (one per dashboard)', st.repReady ? 'ok' : 'L1', st.repReady ? 'Live' : st.repReady === false ? 'Off until ANTHROPIC_API_KEY is added in Supabase › Edge Functions › Secrets' : 'Could not check'],
+      ['Clip studio: upload', 'ok', 'Live'],
+      ['Clip studio: cutting into 10 clips', clipsDone ? 'ok' : 'L1', clipsDone ? 'Live' : 'Waiting for the OpenShorts clip server' + (clipsEver ? ` · ${clipsEver} video${clipsEver === 1 ? '' : 's'} queued` : '')],
+      ['Posting to Facebook, Instagram, Threads and TikTok', 'L2', 'Coming soon (shown as coming soon to customers)'],
+      ['Paid IRIS plans (PayPal subscriptions)', P.paid_subs ? 'ok' : 'L1', P.paid_subs ? `Live · ${P.paid_subs} paying` : 'Not switched on yet: trials drop to Free when they end'],
+      ['Live updates on this dashboard', st.live ? 'ok' : 'L1', st.live ? 'Connected' : 'Connecting']];
+    const live = panel('What\u2019s live', 'Every part of the platform and whether it works today', el('ul', { class: 'rows ceo-status' }, LIVE.map(([t, d, m]) => el('li', null, el('span', { class: 'dot ' + d }), el('div', null, el('div', { class: 't' }, t), el('div', { class: 'm' }, m))))));
+    const sec = (t, sub) => el('div', { class: 'ceo-sec' }, el('h2', null, t), sub ? el('p', null, sub) : null);
+    return el('div', null, sec('Platform and clients', 'IRIS workspaces, client requests, orders and the team'), k, grid, sec('Systems'), live);
+  }
+  function kpi(v, l, sub) { return el('div', { class: 'kpi' }, el('b', { class: 'num' }, v), el('span', null, l, TIP(l)), el('small', null, sub)); }
 
   /* Work log */
   function workLog() {

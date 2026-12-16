@@ -5,6 +5,110 @@
 (() => {
 'use strict';
 const O = window.ICEL_OFFICE = {};
+/* ---------- The little "i": plain-language explanations for dashboard terms (shared by every dashboard) ---------- */
+const GLOSSARY = [
+  ['open pipeline', 'The total value of deals you are still working on: not won and not lost yet.'],
+  ['pipeline by stage', 'How much your open deals are worth at each step, from first contact to paid.'],
+  ['pipeline', 'All your open deals and what they are worth if you win them.'],
+  ['sales this month', 'The value of deals marked Won since the 1st of this month.'],
+  ['sales by month', 'The value of deals you won in each month.'],
+  ['won and lost', 'How many deals closed each month, split into won and lost.'],
+  ['win rate', 'Of the deals that closed, the share you won. Won ÷ (won + lost).'],
+  ['average deal size', 'The average value of the deals you won.'],
+  ['sales cycle', 'The average number of days from creating a deal to winning it. Shorter is better.'],
+  ['deals by source', 'Where your deals came from, such as referrals, WhatsApp or ads.'],
+  ['money in and out', 'Cash received and cash spent each month.'],
+  ['money in', 'Cash received: paid invoices and any money you record as coming in.'],
+  ['money out', 'Cash spent: bills, wages, stock and anything you record as going out.'],
+  ['net cash flow', 'Money in minus money out. Positive means you kept cash; negative means you used some.'],
+  ['monthly burn', 'Your average spending a month, over the last 3 months.'],
+  ['cash runway', 'How many months your cash in the bank lasts if spending stays the same and no more money comes in. Cash on hand ÷ net burn.'],
+  ['owed to you', 'Invoices you have sent that are not paid yet (accounts receivable).'],
+  ['overdue ratio', 'The share of unpaid invoice value that is past its due date.'],
+  ['days sales outstanding', 'DSO: on average, how many days customers take to pay you. Lower is better.'],
+  ['gross · net margin', 'Gross margin: what is left from sales after the direct cost of the work. Net margin: what is left after every cost.'],
+  ['where the money goes', 'Your spending grouped by category, so you can see what costs the most.'],
+  ['invoices', 'Bills you send to customers. Mark one paid and it counts as money in.'],
+  ['on the calendar this week', 'Meetings, jobs, deadlines and posts in the next 7 days.'],
+  ['open tasks', 'To-dos that are not ticked off yet. Overdue means past the due date.'],
+  ['tasks', 'To-dos for you and your team, with due dates.'],
+  ['people', 'Everyone on your team who has not left.'],
+  ['people by department', 'How your team is spread across departments.'],
+  ['onboarding', 'New people still getting set up in their role.'],
+  ['away today', 'People on approved leave today.'],
+  ['leave requests waiting', 'Time-off requests that a manager has not approved or declined yet.'],
+  ['posts planned', 'Social posts on your content calendar for each of the coming weeks.'],
+  ['clip studio', 'Upload one long video and IRIS cuts it into 10 short vertical clips for Reels, TikTok and Shorts.'],
+  ['caption writer', 'Your Marketing rep (an AI assistant) writes 3 caption options you can copy.'],
+  ['content calendar', 'The posts you have planned, by date.'],
+  ['cash in', 'All money received: portal payments plus payments recorded in this dashboard.'],
+  ['spend', 'All money paid out: finance lines plus spending recorded in this dashboard.'],
+  ['due to you', 'Unpaid invoices plus billed deals still waiting for payment.'],
+  ['money due to you', 'What clients owe, by the month it is due. Anything overdue is counted in this month.'],
+  ['recurring a month', 'Income the plan expects every month from care plans and IRIS subscriptions, from January.'],
+  ['work delivered', 'Items in the work log each month, by area: builds, care, sales, strategy, content and internal work.'],
+  ['q4 cash plan', 'Planned money in and out for January to March 2027, from the business plan.'],
+  ['path to j$100m', 'The plan for revenue by business line each financial year, with the team size needed.'],
+  ['iris workspaces', 'Companies that have set up an IRIS workspace (your customers using the CRM).'],
+  ['on free trial', 'Workspaces inside their 14-day free trial of the Business plan. After it ends they move to Free.'],
+  ['service orders', 'Orders sent from the Services page. Open means the team has not finished them.'],
+  ['client requests', 'Everything clients send from their workspace: orders, changes, problems and messages.'],
+  ['ai rep messages', 'Questions answered by the AI assistants inside customer dashboards.'],
+  ['accounts', 'Everyone who has created an iCelestial login.'],
+  ['new accounts', 'Logins created each month.'],
+  ['quotes and audits', 'Website price quotes saved and Quick Scans run on the website each month.'],
+  ['workspaces by industry', 'Which kinds of companies use IRIS.'],
+  ['dashboards in use', 'How many workspaces switched on each dashboard.'],
+  ['team', 'Your iCelestial staff, by access level: executives see everything, managers see their team, employees see their own work.'],
+  ['what’s live', 'Every part of the platform and whether it is working today.'],
+  ['team workload', 'Open tasks for each person on your team.'],
+  ['client request status', 'Client requests by status: new, in progress or done.'],
+  ['active team members', 'Staff who can sign in and work today.'],
+  ['assigned projects', 'Client projects you have been given access to.'],
+  ['direct-report employees', 'People who report straight to you.'],
+  ['my open tasks', 'Your to-dos that are not done yet.'],
+  ['open team tasks', 'To-dos for people on your team that are not done yet.'],
+  ['outstanding project value', 'What tracked client projects are worth, minus what has been paid so far.'],
+  ['work items logged', 'Entries in the work log: what was built, sent or delivered.'],
+  ['my projects', 'Client projects you work on, with their stage.'],
+  ['my tasks', 'Your to-dos. Tick one off when it is done.'],
+  ['my work log', 'A record of what you did each day, so the team can see progress.'],
+  ['team work log', 'What your team did each day.'],
+  ['who reports to whom', 'The reporting lines: each person and the manager they report to.'],
+  ['what each role can see', 'What executives, managers and employees can open and change.'],
+  ['company projects & billing', 'Every client project with its value, what is paid and the next payment due.'],
+  ['team change history', 'A record of who added, changed or removed someone on the team.']
+];
+/* Add the "i" to any KPI label or panel title that has a glossary entry, wherever it is drawn (team views, CEO dashboard, customer dashboards). */
+const decorate = root => { (root.querySelectorAll ? root : document).querySelectorAll('.kpi > span:first-of-type, .panel > header h2').forEach(n => { if (n.querySelector('.tip') || n.dataset.tipDone) return; n.dataset.tipDone = '1'; const t = window.ICEL_TIP && window.ICEL_TIP(n.textContent); if (t) n.append(t); }); };
+let decoT = null; new MutationObserver(() => { clearTimeout(decoT); decoT = setTimeout(() => decorate(document), 60); }).observe(document.documentElement, { childList:true, subtree:true });
+const tipKey = l => String(l || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+const tipText = label => { const k = tipKey(label); if (!k) return null; const hit = GLOSSARY.find(([g]) => k === g) || GLOSSARY.find(([g]) => k.startsWith(g)); return hit ? hit[1] : null; };
+let tipBox = null, tipFor = null;
+const hideTip = () => { if (tipBox) tipBox.hidden = true; if (tipFor) tipFor.setAttribute('aria-expanded', 'false'); tipFor = null; };
+const showTip = (btn, text) => {
+  if (!tipBox) { tipBox = document.createElement('div'); tipBox.className = 'tip-box'; tipBox.setAttribute('role', 'tooltip'); tipBox.id = 'icel-tip'; document.body.append(tipBox);
+    document.addEventListener('click', e => { if (tipFor && !tipFor.contains(e.target)) hideTip(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); }); window.addEventListener('scroll', hideTip, { passive:true }); }
+  tipBox.textContent = text; tipBox.hidden = false; tipFor = btn; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), w = Math.min(280, window.innerWidth - 24); tipBox.style.width = w + 'px';
+  const left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+  const h = tipBox.offsetHeight, top = r.bottom + 8 + h > window.innerHeight ? r.top - h - 8 : r.bottom + 8;
+  tipBox.style.left = left + 'px'; tipBox.style.top = Math.max(8, top) + 'px';
+};
+/* ICEL_TIP(label) -> a small "i" button explaining the term, or null if the term isn't in the glossary. ICEL_TIP(label, text) uses your own text. */
+window.ICEL_TIP = (label, own) => {
+  const text = own || tipText(label); if (!text) return null;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tip'; b.textContent = 'i';
+  b.setAttribute('aria-label', `What is ${String(label).replace(/\(.*?\)/g, '').trim()}?`); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-describedby', 'icel-tip');
+  b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (tipFor === b) hideTip(); else showTip(b, text); });
+  b.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) showTip(b, text); });
+  b.addEventListener('mouseleave', () => { if (matchMedia('(hover:hover)').matches && tipFor === b) hideTip(); });
+  b.addEventListener('focus', () => showTip(b, text)); b.addEventListener('blur', () => { if (tipFor === b) hideTip(); });
+  return b;
+};
+window.ICEL_TIP.text = tipText;
+
 let A, sb, el, state = { org:null, role:null, uid:null };
 
 const INDUSTRIES = [
@@ -40,8 +144,8 @@ const toast = m => A.toast(m);
 const pop = (t, b, o) => window.ICEL_MODAL(t, b, o);
 let confirmAt = {};
 const confirm2 = id => { if (confirmAt[id] && Date.now() - confirmAt[id] < 4000) return true; confirmAt[id] = Date.now(); toast('Press again to confirm'); return false; };
-const panel = (title, sub, ...body) => el('section', { class:'panel of-panel' }, el('header', null, el('div', null, el('h2', null, title), sub ? el('div', { class:'of-sub' }, sub) : null)), el('div', { class:'body' }, body));
-const kpi = (v, l, s) => el('div', { class:'kpi' }, el('b', null, v), el('span', null, l), s ? el('small', null, s) : null);
+const panel = (title, sub, ...body) => el('section', { class:'panel of-panel' }, el('header', null, el('div', null, el('h2', null, title, window.ICEL_TIP(title)), sub ? el('div', { class:'of-sub' }, sub) : null)), el('div', { class:'body' }, body));
+const kpi = (v, l, s) => el('div', { class:'kpi' }, el('b', null, v), el('span', null, l, window.ICEL_TIP(l)), s ? el('small', null, s) : null);
 const bar = (...k) => el('div', { class:'of-bar' }, k);
 const async_ = fn => { const box = el('div', { class:'of-loading' }, 'Loading…'); fn().then(n => box.replaceWith(n)).catch(e => { box.textContent = nice(e); }); return box; };
 
@@ -169,17 +273,27 @@ O.welcome = () => {
 const NS = 'http://www.w3.org/2000/svg';
 const s = (t, a, ...k) => { const n = document.createElementNS(NS, t); for (const x in a || {}) n.setAttribute(x, a[x]); k.flat(9).forEach(c => c != null && n.append(c.nodeType ? c : document.createTextNode(String(c)))); return n; };
 const PAL = ['#710014', '#B38F6F', '#6E6A64', '#D9566A', '#3E3A36'];
-function bars(labels, series, label) {
+function bars(labels, series, label, fmt) {
+  fmt = fmt || money; const ints = fmt === String;
   const W = 640, H = 220, pl = 46, pr = 8, pt = 10, pb = 26;
-  const max = Math.max(1, ...series.flatMap(x => x.values)) * 1.1, y = v => pt + (H - pt - pb) * (1 - v / max);
+  const top = Math.max(1, ...series.flatMap(x => x.values)), max = ints ? Math.max(4, Math.ceil(top / 4) * 4) : top * 1.1, y = v => pt + (H - pt - pb) * (1 - v / max);
   const g = s('svg', { viewBox:`0 0 ${W} ${H}`, class:'of-chart', role:'img', 'aria-label':label });
-  for (let t = 0; t <= 4; t++) { const v = max * t / 4; g.append(s('line', { x1:pl, x2:W - pr, y1:y(v), y2:y(v), class:'grid' }), s('text', { x:pl - 6, y:y(v) + 4, 'text-anchor':'end', class:'ax' }, short(v))); }
+  for (let t = 0; t <= 4; t++) { const v = max * t / 4; g.append(s('line', { x1:pl, x2:W - pr, y1:y(v), y2:y(v), class:'grid' }), s('text', { x:pl - 6, y:y(v) + 4, 'text-anchor':'end', class:'ax' }, ints ? String(Math.round(v)) : short(v))); }
   const bw = (W - pl - pr) / labels.length, inner = bw * 0.7, w = inner / series.length;
   labels.forEach((lab, i) => { const x0 = pl + i * bw + (bw - inner) / 2;
-    series.forEach((se, k) => { const v = se.values[i] || 0; g.append(s('rect', { x:x0 + k * w, y:y(v), width:Math.max(1, w - 2), height:Math.max(0, y(0) - y(v)), fill:se.color || PAL[k], rx:2 }, s('title', null, `${se.name} ${lab}: ${money(v)}`))); });
+    series.forEach((se, k) => { const v = se.values[i] || 0; g.append(s('rect', { x:x0 + k * w, y:y(v), width:Math.max(1, w - 2), height:Math.max(0, y(0) - y(v)), fill:se.color || PAL[k], rx:2 }, s('title', null, `${se.name} ${lab}: ${fmt(v)}`))); });
     g.append(s('text', { x:x0 + inner / 2, y:H - 8, 'text-anchor':'middle', class:'ax' }, lab)); });
   return g;
 }
+function hbars(rows, label, fmt) {
+  fmt = fmt || money; const W = 640, rh = 30, H = rows.length * rh + 8, pl = 150, pr = 80, max = Math.max(1, ...rows.map(r => r.value));
+  const g = s('svg', { viewBox:`0 0 ${W} ${H}`, class:'of-chart', role:'img', 'aria-label':label });
+  rows.forEach((r, i) => { const y = 4 + i * rh, w = (W - pl - pr) * r.value / max;
+    g.append(s('text', { x:pl - 8, y:y + 18, 'text-anchor':'end', class:'lab' }, r.label), s('rect', { x:pl, y:y + 5, width:Math.max(2, w), height:rh - 12, fill:r.color || PAL[0], rx:3 }, s('title', null, `${r.label}: ${fmt(r.value)}`)), s('text', { x:pl + w + 6, y:y + 18, class:'val' }, fmt(r.value))); });
+  return g;
+}
+const noData = t => el('div', { class:'empty' }, t || 'Nothing to chart yet. It fills in as you add data.');
+const weekStarts = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Array.from({ length:n }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i * 7)); };
 const legend = series => el('div', { class:'of-legend' }, series.map((x, i) => el('span', null, el('i', { style:`background:${x.color || PAL[i]}` }), x.name)));
 
 /* ---------- AI rep ---------- */
@@ -280,7 +394,7 @@ O.view = id => {
 const VIEWS = {
   /* Marketing */
   async marketing() {
-    const [jobs, posts] = await Promise.all([q(sb.from('clip_jobs').select('*').eq('org_id', orgId()).order('created_at', { ascending:false }).limit(20)), q(sb.from('org_events').select('*').eq('org_id', orgId()).eq('kind', 'post').gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at').limit(20))]);
+    const [jobs, posts] = await Promise.all([q(sb.from('clip_jobs').select('*').eq('org_id', orgId()).order('created_at', { ascending:false }).limit(20)), q(sb.from('org_events').select('*').eq('org_id', orgId()).eq('kind', 'post').gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at').limit(200))]);
     const social = panel('Post to your social accounts', 'Facebook, Instagram, Threads and TikTok',
       el('div', { class:'of-soon' }, el('div', { class:'of-platforms' }, ['Facebook', 'Instagram', 'Threads', 'TikTok'].map(p => el('span', { class:'of-plat' }, p))),
         el('h3', null, 'Coming soon'), el('p', null, 'Soon you’ll connect your accounts here and publish straight from IRIS, on time, to every platform at once. Until then, write captions with your Marketing rep and copy them into each app.')));
@@ -308,7 +422,11 @@ const VIEWS = {
     const cal = panel('Content calendar', 'Posts you’ve planned', bar(el('button', { class:'btn primary sm', type:'button', onclick:() => eventForm(null, null, 'post') }, 'Plan a post')),
       posts.length ? el('ul', { class:'rows' }, posts.map(p => el('li', null, el('button', { class:'task-row', type:'button', onclick:() => eventForm(p) }, el('span', { class:'t' }, p.title), el('span', { class:'due' }, new Date(p.starts_at).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })))))) : el('div', { class:'empty' }, 'Nothing planned yet.'));
     const ctx = () => `Planned posts: ${posts.map(p => `${p.title} on ${p.starts_at.slice(0, 10)}`).join('; ') || 'none'}. Clip jobs: ${jobs.length}.`;
-    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, social, panel('Caption writer', 'Your Marketing rep drafts 3 options', capForm), studio, cal),
+    const wk = weekStarts(8), perWk = wk.map((w, i) => posts.filter(p => { const t = new Date(p.starts_at); return t >= w && (i === 7 || t < wk[i + 1]); }).length);
+    const clipBy = ['queued', 'processing', 'done', 'failed'].map((k, i) => ({ label:{ queued:'In the queue', processing:'Cutting', done:'Ready', failed:'Failed' }[k], value:jobs.filter(j => j.status === k).length, color:PAL[i] })).filter(r => r.value);
+    const charts = el('div', { class:'grid g-2' }, panel('Posts planned', 'Posts on your calendar, next 8 weeks', perWk.some(Boolean) ? bars(wk.map(w => `${w.getDate()} ${MON[w.getMonth()]}`), [{ name:'Posts', values:perWk }], 'Posts planned per week', String) : noData('Plan a post to see your weeks fill up.')),
+      panel('Clip jobs', 'Videos you uploaded and where they are', clipBy.length ? hbars(clipBy, 'Clip jobs by status', String) : noData('Upload a long video to start.')));
+    return el('div', { class:'of-cols' }, el('div', { class:'grid' }, charts, social, panel('Caption writer', 'Your Marketing rep drafts 3 options', capForm), studio, cal),
       rep('marketing', ctx, ['Plan next week’s posts', 'Write 3 hooks for a promo video', 'Ideas for a holiday campaign']));
   },
 
@@ -327,6 +445,9 @@ const VIEWS = {
     const sales = el('ul', { class:'rows' }, won.slice(0, 8).map(d => el('li', null, el('span', { class:'dot ok' }), el('div', { class:'grow' }, el('div', { class:'t' }, d.name), el('div', { class:'m' }, `Won ${d.closed_at || ''}${d.source ? ' · ' + d.source : ''}`)), el('b', null, money(d.value_jmd)))));
     const ctx = () => `Open deals: ${open.map(d => `${d.name} (${stageOf(d)}, ${d.value_jmd})`).join('; ') || 'none'}. This week: ${week.map(e => `${e.title} ${e.starts_at.slice(0, 16)}`).join('; ') || 'nothing'}. Open tasks: ${tasks.filter(t => !t.done).map(t => `${t.title}${t.due ? ' due ' + t.due : ''}`).join('; ') || 'none'}.`;
     return el('div', null, kp, el('div', { class:'of-cols' }, el('div', { class:'grid' },
+      el('div', { class:'grid g-2' },
+        panel('Pipeline by stage', 'Value of deals at each step', (() => { const rows = STAGES.filter(sg => sg !== 'Lost').map((sg, i) => ({ label:sg, value:deals.filter(d => stageOf(d) === sg).reduce((a, d) => a + Number(d.value_jmd || 0), 0), color:PAL[i % PAL.length] })); return rows.some(r => r.value) ? hbars(rows, 'Pipeline value by stage') : noData('Add a deal to see your pipeline here.'); })()),
+        panel('Sales by month', 'Value of deals won, last six months', (() => { const ms = lastMonths(6), v = ms.map(m => won.filter(d => d.closed_at && ym(d.closed_at) === m).reduce((a, d) => a + Number(d.value_jmd || 0), 0)); return v.some(Boolean) ? bars(ms.map(m => MON[+m.slice(5) - 1]), [{ name:'Won', values:v }], 'Sales by month') : noData('Win a deal to see sales by month.'); })())),
       panel('Calendar', 'Select a day to add a meeting, job or deadline', calendar(events)),
       panel('Pipeline', 'Move deals across stages', bar(el('button', { class:'btn primary sm', type:'button', onclick:() => dealForm(null, contacts) }, 'New deal')), board),
       el('div', { class:'grid g-2' }, panel('Sales', 'Latest won deals', won.length ? sales : el('div', { class:'empty' }, 'No won deals yet.')), panel('Tasks', null, bar(el('button', { class:'btn primary sm', type:'button', onclick:() => taskForm(null) }, 'New task')), taskList(tasks)))),
@@ -413,6 +534,9 @@ const VIEWS = {
     const ctx = () => `Open deals: ${open.map(d => `${d.name} (${stageOf(d)}, ${d.value_jmd}, contact ${(contacts.find(c => c.id === d.contact_id) || {}).name || 'none'}, created ${String(d.created_at).slice(0, 10)})`).join('; ') || 'none'}. Win rate ${rate ?? 'unknown'}%. Average deal ${avg ? Math.round(avg) : 'unknown'}. Contacts: ${contacts.length}.`;
     return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:() => contactForm(null) }, 'New contact'), el('button', { class:'btn primary', type:'button', onclick:() => dealForm(null, contacts) }, 'New deal')), kp,
       el('div', { class:'of-cols' }, el('div', { class:'grid' },
+        el('div', { class:'grid g-2' },
+          panel('Won and lost', 'Deals closed each month, last six months', (() => { const ms = lastMonths(6), w = ms.map(m => won.filter(d => d.closed_at && ym(d.closed_at) === m).length), l = ms.map(m => lost.filter(d => d.closed_at && ym(d.closed_at) === m).length); return w.some(Boolean) || l.some(Boolean) ? [legend([{ name:'Won' }, { name:'Lost', color:PAL[1] }]), bars(ms.map(m => MON[+m.slice(5) - 1]), [{ name:'Won', values:w }, { name:'Lost', values:l, color:PAL[1] }], 'Deals won and lost by month', String)] : noData('Close a deal (won or lost) to see this chart.'); })()),
+          panel('Deals by source', 'Where your deals come from', (() => { const by = {}; deals.forEach(d => { const k = d.source || 'Not set'; by[k] = (by[k] || 0) + 1; }); const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value], i) => ({ label, value, color:PAL[i % PAL.length] })); return rows.length ? hbars(rows, 'Deals by source', String) : noData('Add a deal and its source to see this.'); })())),
         panel(`Deals (${deals.length})`, 'Select a deal to edit it', deals.length ? dealRows : el('div', { class:'empty' }, 'No deals yet. Add your first one.')),
         el('div', { class:'grid g-2' }, panel(`Contacts (${contacts.length})`, null, contacts.length ? el('ul', { class:'rows' }, contacts.slice(0, 30).map(c => el('li', null, el('button', { class:'task-row', type:'button', onclick:() => contactForm(c) }, el('span', { class:'t' }, el('div', null, c.name), el('div', { class:'m' }, [c.company, c.phone, c.email].filter(Boolean).join(' · '))))))) : el('div', { class:'empty' }, 'No contacts yet.')),
           panel('Follow-ups', 'Tasks for your team', bar(el('button', { class:'btn primary sm', type:'button', onclick:() => taskForm(null) }, 'New follow-up')), taskList(tasks)))),
@@ -448,6 +572,7 @@ const VIEWS = {
     const ctx = () => `People: ${people.map(p => `${p.name} (${p.role_title || 'no role'}, ${p.department || 'no dept'}, ${p.status}, started ${p.start_date || 'unknown'})`).join('; ') || 'none'}. Leave: ${leave.slice(0, 15).map(l => `${name(l.person_id)} ${l.kind} ${l.starts_on} to ${l.ends_on} ${l.status}`).join('; ') || 'none'}.`;
     return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:leaveForm }, 'Request leave'), canEdit ? el('button', { class:'btn primary', type:'button', onclick:() => personForm(null) }, 'Add a person') : null), kp,
       el('div', { class:'of-cols' }, el('div', { class:'grid' },
+        panel('People by department', 'Your active team', (() => { const by = {}; people.filter(p => p.status !== 'left').forEach(p => { const k = p.department || 'No department'; by[k] = (by[k] || 0) + 1; }); const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color:PAL[i % PAL.length] })); return rows.length ? hbars(rows, 'People by department', String) : noData('Add people to see your team by department.'); })()),
         panel(`People (${people.length})`, canEdit ? 'Select someone to update their details' : 'Your team', people.length ? el('ul', { class:'rows' }, people.map(p => el('li', null, el('span', { class:'dot ' + (p.status === 'active' ? 'ok' : p.status === 'left' ? 'bad' : 'L1') }),
           canEdit ? el('button', { class:'task-row', type:'button', onclick:() => personForm(p) }, el('span', { class:'t' }, el('div', null, p.name), el('div', { class:'m' }, [p.role_title, p.department, p.status].filter(Boolean).join(' · ')))) : el('div', { class:'grow' }, el('div', { class:'t' }, p.name), el('div', { class:'m' }, [p.role_title, p.department].filter(Boolean).join(' · ')))))) : el('div', { class:'empty' }, 'No one added yet.')),
         panel('Leave', 'Requests and approved time off', leave.length ? el('ul', { class:'rows' }, leave.slice(0, 20).map(l => el('li', null, el('span', { class:'dot ' + (l.status === 'approved' ? 'ok' : l.status === 'declined' ? 'bad' : 'L1') }),
