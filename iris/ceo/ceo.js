@@ -84,10 +84,11 @@ function mount(root, sb, opts) {
     root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, 'Loading your numbers…'));
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return signIn();
+    st.uid = session.user.id;
+    let loadErr = null; const loading = load().catch(e => { loadErr = e; });
     const { data: staff } = await sb.rpc('is_admin');
     if (!staff) { root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, el('b', null, 'Staff only. '), `Signed in as ${session.user.email}, which is not on the staff list.`, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn', onclick: async () => { await sb.auth.signOut(); start(); } }, 'Use another account')))); return; }
-    st.uid = session.user.id;
-    try { await load(); } catch (e) { root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, 'Could not load: ' + (e.message || e))); return; }
+    await loading; if (loadErr) { root.textContent = ''; root.append(el('div', { class: 'ceo-empty' }, 'Could not load: ' + (loadErr.message || loadErr))); return; }
     st.email = session.user.email; render(); live();
   }
   /* Live: any change to these tables (from this screen, another device, the portal or a teammate) reloads the numbers and redraws. */

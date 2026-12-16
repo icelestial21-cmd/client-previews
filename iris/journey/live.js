@@ -76,20 +76,27 @@ async function load(user) {
   ]);
   D = { profile, uploads:[], projects:projects || [], payments:payments || [], documents:documents || [], notes:notes || [], requests:requests || [], bank:(bank && bank.bank_details) || '', staff:!!staff, tier:staff || null, checklist:[] };
   const pr = D.projects[0];
-  D.uploads = await safe(sb.from('uploads').select('id,filename,size_bytes,created_at').eq('owner_id', user.id).order('created_at', { ascending:false }), []) || [];
-  if (pr) D.checklist = await safe(sb.from('checklist_items').select('*').eq('project_id', pr.id).order('position'), []) || [];
+  const [ups, chk] = await Promise.all([
+    safe(sb.from('uploads').select('id,filename,size_bytes,created_at').eq('owner_id', user.id).order('created_at', { ascending:false }), []),
+    pr ? safe(sb.from('checklist_items').select('*').eq('project_id', pr.id).order('position'), []) : Promise.resolve([]),
+    loadCrm(user.id)]);
+  D.uploads = ups || []; D.checklist = chk || [];
   const meta = user.user_metadata || {};
   const first = (profile && profile.first_name) || meta.first_name || (profile && profile.display_name) || (user.email || '').split('@')[0];
   const last = (profile && profile.last_name) || meta.last_name || '';
   const prevPlan = S.user && S.user.id === user.id ? S.plan : 'free';
   S.user = { id:user.id, first, last, email:user.email, business:meta.business || (pr && pr.name) || `${first} ${last}`.trim(), live:true, invited:false };
-  S.plan = prevPlan || 'free';
+  S.plan = prevPlan || 'free'; applyPlan();
   const depositDue = D.payments.find(x => x.status === 'due' || x.status === 'overdue');
   S.project = pr ? { name:pr.name, stage:pr.stage, live:true, site:pr.site_url, care:pr.care_plan, careJmd:pr.care_monthly_jmd, files:[], history:[], paid:!depositDue, deposit:depositDue ? Number(depositDue.amount_jmd) - Number(depositDue.amount_paid_jmd || 0) : 0 } : null;
   S.messages = D.requests.flatMap(r => [{ from:'me', text:r.subject + (r.details && r.details !== r.subject ? ` — ${r.details}` : ''), at:r.created_at }, r.status !== 'new' ? { from:'iCelestial', text:`${r.code || 'Request'}: ${r.status === 'done' ? 'done' : 'in progress'}`, at:r.created_at } : null].filter(Boolean));
   if (!S.messages.length) S.messages = [{ from:'iCelestial', text:`Welcome, ${first}. Send us a message here and the team replies within 30 minutes during business hours.`, at:new Date().toISOString() }];
-  await loadCrm(user.id);
-  if (D.staff && window.ICEL_HIER && window.ICEL_HIER.live()) { try { await window.ICEL_HIER.hydrate(sb, user, D.tier); } catch (e) { console.warn(e); } }
+  if (D.staff && window.ICEL_HIER && window.ICEL_HIER.live()) {
+    const hyd = window.ICEL_HIER.hydrate(sb, user, D.tier).catch(e => console.warn(e));
+    // Executives land on the CEO dashboard, which doesn't need the team data, so it loads in the background.
+    if (D.tier && D.tier !== 'executive') await hyd;
+    else hyd.then(() => { if (/^#\/app\/(team|manage|work|contractor)/.test(location.hash)) A.render(); });
+  }
   if (!D.staff && window.ICEL_OFFICE) { try { await window.ICEL_OFFICE.load(sb, A, user); } catch (e) { console.warn(e); } }
   if (audits && audits[0]) S.audit = { url:audits[0].site_url, score:audits[0].score, findings:(audits[0].findings || []).map(f => f.txt || f.label || String(f)), live:true, at:audits[0].created_at };
   A.save();
@@ -103,8 +110,9 @@ async function loadCrm(uid) {
     safe(sb.from('crm_tasks').select('*').eq('owner_id', uid).order('created_at'), []),
     safe(sb.from('subscriptions').select('plan,seats,status').eq('user_id', uid).maybeSingle(), null)]);
   A.S.crm = { contacts:(contacts || []).map(c => ({ ...c, company:c.company || '' })), deals:(deals || []).map(d => ({ ...d, value:Number(d.value_jmd) })), tasks:tasks || [] };
-  if (D.staff) { A.S.plan = 'business'; A.S.seats = 1; } else if (sub && sub.status === 'active') { A.S.plan = sub.plan; A.S.seats = sub.seats; } else A.S.plan = 'free';
+  D.sub = sub; applyPlan();
 }
+function applyPlan() { const sub = D.sub; if (D.staff) { A.S.plan = 'business'; A.S.seats = 1; } else if (sub && sub.status === 'active') { A.S.plan = sub.plan; A.S.seats = sub.seats; } else A.S.plan = 'free'; }
 async function crmDo(q, ok) { const { error } = await q; if (error) { A.toast(error.message || errText(error)); return false; } await loadCrm(A.S.user.id); A.save(); A.render(); if (ok) A.toast(ok); return true; }
 LIVE.crm = () => {
   const el = A.el, c = A.S.crm, free = A.S.plan === 'free';
@@ -343,7 +351,7 @@ function loadAsset(src, css) { return new Promise((ok, bad) => { if (document.qu
 LIVE.ceoBody = () => {
   const el = A.el; if (D.tier !== 'executive') return el('div', { class:'empty' }, 'This area is for the iCelestial team.');
   const box = el('div', { class:'ceo-host' }, el('div', { class:'ceo-empty' }, 'Loading the CEO dashboard…'));
-  Promise.all([loadAsset('/ceo.css?v=20261215f', true), loadAsset('/ceo.js?v=20261215f')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
+  Promise.all([loadAsset('/ceo.css?v=20261215g', true), loadAsset('/ceo.js?v=20261215g')]).then(() => { box.textContent = ''; window.ICEL_CEO.mount(box, sb, { extra:[{ id:'ops', label:'Operations', render:() => LIVE.staffBody() }] }); }).catch(() => { box.textContent = 'Could not load the dashboard. Refresh the page.'; });
   return box;
 };
 function inviteForm() {
