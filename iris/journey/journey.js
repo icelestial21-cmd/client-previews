@@ -330,6 +330,7 @@ const NAV_IC = {
   upgrade:'<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/><path d="M5 20h14"/>',
   crm:'<circle cx="9" cy="9" r="3.5"/><path d="M3 19c.6-3 3-5 6-5s5.4 2 6 5M16 7.5h5M16 11h5M18 14.5h3"/>',
   ceo:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  inbox:'<path d="M4 13l2.5-7.5h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/>',
   team:'<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2.5 19c.5-3 2.7-4.8 5.5-4.8S13 16 13.5 19M14 15.5c.8-.9 1.8-1.4 3-1.4 2.2 0 3.8 1.6 4.2 4.4"/>',
   manage:'<path d="M4 5h16M4 12h10M4 19h7"/><circle cx="18" cy="16" r="3"/>',
   work:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>',
@@ -351,7 +352,7 @@ function navFor(staff, tier, OF) {
     if (OF) return [['Your business', [['home','Home'], ...depts]], ['iCelestial', [['project','My project'],['services','Services'],['messages','Messages'],['audits','Audits'],['academy','Academy']]], ['Account', [['billing','Billing'],['upgrade','Upgrade']]]];
     return [['Your business', [['home','Home'],['crm','CRM']]], ['iCelestial', [['project','My project'],['services','Services'],['messages','Messages'],['audits','Audits'],['academy','Academy']]], ['Account', [['billing','Billing'],['upgrade','Upgrade']]]];
   }
-  if (tier === 'executive') return [['Company', [['ceo','CEO dashboard'],['team','Team']]], ...deptGroup, NAV_SITE];
+  if (tier === 'executive') return [['Company', [['ceo','CEO dashboard'],['inbox','Inbox'],['team','Team']]], ...deptGroup, NAV_SITE];
   if (tier === 'manager') return [['Your team', [['manage','Team dashboard'],['team','Team']]], ...deptGroup, NAV_SITE];
   if (tier === 'employee') return [['Your work', [['work','My work'],['team','Team']]], ...deptGroup];
   return [['Project', [['contractor','Assigned project']]]];
@@ -374,18 +375,19 @@ function portal(sub) {
   if (OFx && !staff && !OFx.org()) return OFx.welcome();
   const OF = OFx && OFx.org() ? OFx : null;
   const PNAV = navFor(staff, tier, OF);
-  if (staff && !['ceo','manage','work','contractor','team','marketing','operations','finance','sales','hr','admin','services','audits','academy'].includes(sub)) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : tier === 'employee' ? 'work' : 'contractor';
+  if (staff && !['inbox','ceo','manage','work','contractor','team','marketing','operations','finance','sales','hr','admin','services','audits','academy'].includes(sub)) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : tier === 'employee' ? 'work' : 'contractor';
   if (!staff && staffRoutes.includes(sub)) sub = 'home';
   if (!staff && sub === 'home' && window.ICEL_STORE && window.ICEL_STORE.pending()) { window.ICEL_STORE.clearPending(); sub = 'services'; history.replaceState(null, '', '#/app/services'); setTimeout(() => toast('Your order is waiting. Check it and send it to the team.'), 300); }
   if (staff && (sub === 'staff' || sub === 'crm')) sub = tier === 'executive' ? 'ceo' : tier === 'manager' ? 'manage' : 'work';
   if (staff && tier === 'manager' && sub === 'ceo') sub = 'manage';
   if (staff && tier === 'employee' && (sub === 'ceo' || sub === 'manage')) sub = 'work';
   if (staff && tier === 'contractor' && sub !== 'contractor') sub = 'contractor';
-  const nav = el('nav', {class:'nav side-nav', 'aria-label':'Workspace'}, PNAV.map(([g, items]) => el('div', {class:'nav-sec'}, el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, navIcon(id), el('span', null, l))))));
+  const nav = el('nav', {class:'nav side-nav', 'aria-label':'Workspace'}, PNAV.map(([g, items]) => el('div', {class:'nav-sec'}, el('div', {class:'nav-group'}, g), items.map(([id, l]) => el('a', {href:`#/app/${id}`, class:id === 'upgrade' && S.plan === 'free' && !staff ? 'up' : null, 'aria-current':sub === id ? 'page' : null}, navIcon(id), el('span', null, l), id === 'inbox' && window.ICEL_INBOX && window.ICEL_INBOX.count() ? el('span', {class:'nav-badge'}, String(window.ICEL_INBOX.count())) : null)))));
   const mnav = el('nav', {class:'mnav', 'aria-label':'Your workspace'}, PNAV.flatMap(([, items]) => items).map(([id, l]) => el('a', {href:`#/app/${id}`, 'aria-current':sub === id ? 'page' : null}, navIcon(id), l)));
   const views = {
     services:() => window.ICEL_STORE ? window.ICEL_STORE.view(storeApi()) : pHome(),
     home:pHome, project:pProject, audits:pAudits, academy:pAcademy, crm:pCrm, billing:pBilling, messages:pMessages, upgrade:pUpgrade, apps:pApps,
+    inbox:() => window.ICEL_INBOX && L() && tier === 'executive' ? window.ICEL_INBOX.view({el, toast, sb:L().sb()}) : el('div', {class:'empty'}, 'The WhatsApp inbox is for executives.'),
     ceo:() => L() ? L().ceoBody() : H.viewExecutive(render),
     manage:() => H.viewManager(render),
     work:() => H.viewEmployee(render),
@@ -395,12 +397,13 @@ function portal(sub) {
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { views[id] = () => OF.view(id); });
   const titles = {
     home:`Hello, ${S.user.first}`, project:'My project', services:'Services', audits:'Audits', academy:'Academy', crm:'CRM', billing:'Billing', messages:'Messages', upgrade:'Upgrade your CRM', apps:'Connected apps',
-    ceo:'CEO dashboard', manage:'Team dashboard', work:'My work', contractor:'Assigned project', team:'Team'
+    ceo:'CEO dashboard', inbox:'WhatsApp inbox', manage:'Team dashboard', work:'My work', contractor:'Assigned project', team:'Team'
   };
   if (staff) titles.crm = 'My CRM';
   if (OF) ['marketing','operations','finance','sales','hr','admin'].forEach(id => { titles[id] = `${OF.title(id)} dashboard`; });
   const subs = {
     ceo:'Your business at a glance: money, pipeline, work and the plan',
+    inbox:'Every chat with +1 876 487 6913. Reply here within WhatsApp\u2019s 24-hour window.',
     manage:'Your team\u2019s projects, client requests and workload',
     work:'Your assigned tasks, project checklists, and daily work log',
     contractor:'Your project',

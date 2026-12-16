@@ -332,3 +332,4 @@ img.ic{object-fit:contain;flex:none;display:block}
 /* mobile pill nav gets the same icons */
 .mnav a{display:inline-flex;align-items:center;gap:7px}
 .mnav a svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}
+@media (max-width:820px){.portal .side.side-v2{display:none}}

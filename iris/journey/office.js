@@ -334,7 +334,10 @@ const fetchTasks = () => q(sb.from('crm_tasks').select('*').eq('org_id', orgId()
 const stageOf = d => d.stage === 'New' ? 'Lead' : d.stage;
 const redraw = () => A.render();
 
-function dealForm(d, contacts) { let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Name the deal.');
+const SYNC_FROM = { pay:'billing (CEO dashboard and client invoices)', cash:'the CEO dashboard money records', fin:'the finance ledger', pipe:'the CEO dashboard pipeline', walead:'WhatsApp leads', wa:'WhatsApp', client:'the CEO dashboard pipeline', call:'Calendly bookings', paydue:'billing', close:'the CEO dashboard pipeline', staff:'the Team page' };
+const synced = x => !!(x && x.sync_key);
+const syncedNote = x => { const k = String(x.sync_key).split(':')[0]; toast(`This comes from ${SYNC_FROM[k] || 'another part of iCelestial'} and updates by itself. Change it there.`); };
+function dealForm(d, contacts) { if (synced(d)) return syncedNote(d); let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Name the deal.');
     const row = { name:x.name.trim(), value_jmd:Number(x.value) || 0, stage:x.stage, source:x.source.trim() || null, contact_id:x.contact || null };
     if (x.stage === 'Won' || x.stage === 'Lost') row.closed_at = (d && d.closed_at) || today(); else row.closed_at = null;
     const { error } = d ? await sb.from('crm_deals').update({ ...row, updated_at:new Date().toISOString() }).eq('id', d.id) : await sb.from('crm_deals').insert({ ...row, org_id:orgId() });
@@ -359,7 +362,7 @@ function taskList(tasks) { const d0 = today(); const open = tasks.filter(t => !t
     el('input', { type:'checkbox', checked:t.done, 'aria-label':`Mark ${t.title} done`, onchange:async () => { const { error } = await sb.from('crm_tasks').update({ done:!t.done }).eq('id', t.id); if (error) toast(nice(error)); redraw(); } }),
     el('button', { class:'task-row', type:'button', onclick:() => taskForm(t) }, el('span', { class:'t', style:t.done ? 'text-decoration:line-through;opacity:.6' : '' }, t.title), t.due ? el('span', { class:'due' + (!t.done && t.due < d0 ? ' late' : '') }, !t.done && t.due < d0 ? 'Overdue · ' + t.due : t.due) : null)))) : el('div', { class:'empty' }, 'No tasks yet.'); }
 
-function eventForm(ev, dateStr, kind) { let close; const d = ev ? new Date(ev.starts_at) : null;
+function eventForm(ev, dateStr, kind) { if (synced(ev)) return syncedNote(ev); let close; const d = ev ? new Date(ev.starts_at) : null;
   const pad = n => String(n).padStart(2, '0'); const localDate = d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : (dateStr || today()); const localTime = d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : '09:00';
   const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.title.trim()) return toast('Name the event.');
     const row = { title:x.title.trim(), starts_at:new Date(`${x.date}T${x.time || '09:00'}`).toISOString(), kind:x.kind, notes:x.notes.trim() || null };
@@ -444,7 +447,7 @@ const VIEWS = {
     const board = el('div', { class:'of-board' }, STAGES.map(sg => { const col = deals.filter(d => stageOf(d) === sg);
       return el('div', { class:'of-col' }, el('h3', null, sg, el('span', null, col.length)), col.slice(0, 20).map(d => el('div', { class:'of-dealcard' },
         el('button', { class:'task-row', type:'button', onclick:() => dealForm(d, contacts) }, el('span', { class:'t' }, d.name)), el('b', null, money(d.value_jmd)),
-        el('select', { 'aria-label':`Stage for ${d.name}`, onchange:async e => { const st = e.target.value; const { error } = await sb.from('crm_deals').update({ stage:st, closed_at:['Won', 'Lost'].includes(st) ? today() : null, updated_at:new Date().toISOString() }).eq('id', d.id); if (error) return toast(nice(error)); toast(st === 'Won' ? 'Won. Nice work.' : 'Moved'); redraw(); } }, STAGES.map(x => el('option', { selected:x === sg }, x)))))); }));
+        el('select', { 'aria-label':`Stage for ${d.name}`, disabled:synced(d), title:synced(d) ? 'Updates from the CEO dashboard pipeline' : null, onchange:async e => { const st = e.target.value; const { error } = await sb.from('crm_deals').update({ stage:st, closed_at:['Won', 'Lost'].includes(st) ? today() : null, updated_at:new Date().toISOString() }).eq('id', d.id); if (error) return toast(nice(error)); toast(st === 'Won' ? 'Won. Nice work.' : 'Moved'); redraw(); } }, STAGES.map(x => el('option', { selected:x === sg }, x)))))); }));
     const sales = el('ul', { class:'rows' }, won.slice(0, 8).map(d => el('li', null, el('span', { class:'dot ok' }), el('div', { class:'grow' }, el('div', { class:'t' }, d.name), el('div', { class:'m' }, `Won ${d.closed_at || ''}${d.source ? ' · ' + d.source : ''}`)), el('b', null, money(d.value_jmd)))));
     const ctx = () => `Open deals: ${open.map(d => `${d.name} (${stageOf(d)}, ${d.value_jmd})`).join('; ') || 'none'}. This week: ${week.map(e => `${e.title} ${e.starts_at.slice(0, 16)}`).join('; ') || 'nothing'}. Open tasks: ${tasks.filter(t => !t.done).map(t => `${t.title}${t.due ? ' due ' + t.due : ''}`).join('; ') || 'none'}.`;
     return el('div', null, kp, el('div', { class:'of-cols' }, el('div', { class:'grid' },
@@ -504,8 +507,8 @@ const VIEWS = {
       el('label', null, `Cash in the bank today (${state.org.currency})`, el('input', { name:'cash', type:'number', min:'0', value:coh == null ? '' : coh })), el('p', { class:'of-sub' }, 'Used for your cash runway. Update it when you check your bank balance.'), el('div', { class:'actions' }, el('span', { class:'grow' }), el('button', { class:'btn primary', type:'submit' }, 'Save')));
       close = pop('Cash on hand', f); };
     const invList = el('ul', { class:'rows' }, openInv.concat(inv.filter(i => i.paid_on).slice(-5)).map(i => el('li', null, el('span', { class:'dot ' + (i.paid_on ? 'ok' : i.due_on < today() ? 'bad' : 'L1') }),
-      el('button', { class:'task-row', type:'button', onclick:() => invForm(i) }, el('span', { class:'t' }, el('div', null, i.client), el('div', { class:'m' }, i.paid_on ? `Paid ${i.paid_on}` : i.due_on < today() ? `Overdue · due ${i.due_on}` : `Due ${i.due_on}`)), el('b', null, money(i.amount))),
-      i.paid_on ? null : el('button', { class:'btn sm', type:'button', onclick:() => markPaid(i) }, 'Mark paid'))));
+      el('button', { class:'task-row', type:'button', onclick:() => synced(i) ? syncedNote(i) : invForm(i) }, el('span', { class:'t' }, el('div', null, i.client), el('div', { class:'m' }, i.paid_on ? `Paid ${i.paid_on}` : i.due_on < today() ? `Overdue · due ${i.due_on}` : `Due ${i.due_on}`)), el('b', null, money(i.amount))),
+      i.paid_on ? null : synced(i) ? el('span', { class:'of-synced', title:'Updates from billing' }, 'From billing') : el('button', { class:'btn sm', type:'button', onclick:() => markPaid(i) }, 'Mark paid'))));
     const ctx = () => `Last 6 months (${months.join(', ')}): money in ${inBy.join(', ')}; money out ${outBy.join(', ')}. Cash on hand: ${coh ?? 'unknown'}. Monthly burn ${Math.round(burn)}. Open invoices ${openInv.length} totalling ${owed}, overdue ${overdue.length} totalling ${overdueAmt}. DSO ${dso ?? 'unknown'}. Gross margin ${gm ?? 'unknown'}%, net margin ${nm ?? 'unknown'}%. Spend by category: ${catRows.map(([c, v]) => `${c} ${v}`).join(', ') || 'none'}.`;
     return el('div', null, bar(el('button', { class:'btn', type:'button', onclick:cashForm }, 'Cash on hand'), el('button', { class:'btn', type:'button', onclick:() => invForm(null) }, 'New invoice'), el('button', { class:'btn primary', type:'button', onclick:moneyForm }, 'Record money in or out')), kp,
       el('div', { class:'of-cols' }, el('div', { class:'grid' },
@@ -523,7 +526,7 @@ const VIEWS = {
     const avg = won.length ? won.reduce((a, d) => a + Number(d.value_jmd || 0), 0) / won.length : null;
     const cyc = won.filter(d => d.closed_at); const cycle = cyc.length ? Math.round(cyc.reduce((a, d) => a + days(d.created_at, d.closed_at), 0) / cyc.length) : null;
     const kp = el('div', { class:'of-kpis' }, kpi(money(open.reduce((a, d) => a + Number(d.value_jmd || 0), 0)), `Pipeline (${open.length} open)`), kpi(rate == null ? '—' : rate + '%', 'Win rate', `${won.length} won · ${lost.length} lost`), kpi(avg == null ? '—' : money(avg), 'Average deal size'), kpi(cycle == null ? '—' : `${cycle} days`, 'Sales cycle', 'Created to won'));
-    const contactForm = c => { let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Add a name.');
+    const contactForm = c => { if (synced(c)) return syncedNote(c); let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Add a name.');
         const row = { name:x.name.trim(), company:x.company.trim() || null, phone:x.phone.trim() || null, email:x.email.trim() || null, note:x.note.trim() || null };
         const { error } = c ? await sb.from('crm_contacts').update(row).eq('id', c.id) : await sb.from('crm_contacts').insert({ ...row, org_id:orgId() });
         if (error) return toast(nice(error)); close(); toast(c ? 'Contact saved' : 'Contact added'); redraw(); } },
@@ -553,7 +556,7 @@ const VIEWS = {
     const name = id => (people.find(p => p.id === id) || {}).name || 'Someone';
     const away = leave.filter(l => l.status === 'approved' && l.starts_on <= d0 && l.ends_on >= d0);
     const kp = el('div', { class:'of-kpis' }, kpi(String(people.filter(p => p.status !== 'left').length), 'People'), kpi(String(people.filter(p => p.status === 'onboarding').length), 'Onboarding'), kpi(String(away.length), 'Away today'), kpi(String(leave.filter(l => l.status === 'requested').length), 'Leave requests waiting'));
-    const personForm = p => { let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Add a name.');
+    const personForm = p => { if (synced(p)) return syncedNote(p); let close; const f = el('form', { class:'form', onsubmit:async e => { e.preventDefault(); const x = Object.fromEntries(new FormData(e.target)); if (!x.name.trim()) return toast('Add a name.');
         const row = { name:x.name.trim(), role_title:x.role.trim() || null, department:x.dept || null, email:x.email.trim() || null, phone:x.phone.trim() || null, start_date:x.start || null, status:x.status };
         const { error } = p ? await sb.from('org_people').update(row).eq('id', p.id) : await sb.from('org_people').insert({ ...row, org_id:orgId() });
         if (error) return toast(nice(error)); close(); toast(p ? 'Saved' : 'Added'); redraw(); } },
