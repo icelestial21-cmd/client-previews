@@ -82,7 +82,8 @@ const planOf = () => PLANS.find(p => p.id === S.plan) || PLANS[0];
 const myLead = () => S.leads.find(l => l.you);
 
 /* Drawer */
-function openDrawer(title, body) { $('drawer-title').textContent = title; const b = $('drawer-body'); b.textContent = ''; b.append(body); $('drawer').classList.add('open'); $('scrim').classList.add('open'); setTimeout(() => { const f = b.querySelector('input,button,select'); if (f) f.focus(); }, 60); }
+let dlgReturn = null;
+function openDrawer(title, body) { dlgReturn = document.activeElement; $('drawer').inert = false; $('drawer').removeAttribute('aria-hidden'); $('drawer-title').textContent = title; const b = $('drawer-body'); b.textContent = ''; b.append(body); $('drawer').classList.add('open'); $('scrim').classList.add('open'); setTimeout(() => { const f = b.querySelector('input,button,select'); if (f) f.focus(); }, 60); }
 /* Pop-up dialog: used for tasks, work log entries, deals and team members. Esc or the backdrop closes it. */
 function modal(title, body, opts) {
   const prev = document.activeElement;
@@ -96,7 +97,7 @@ function modal(title, body, opts) {
   return close;
 }
 window.ICEL_MODAL = modal;
-function closeDrawer() { $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); }
+function closeDrawer() { const d = $('drawer'); const wasOpen = d.classList.contains('open'); d.classList.remove('open'); $('scrim').classList.remove('open'); d.inert = true; d.setAttribute('aria-hidden', 'true'); if (wasOpen && dlgReturn && dlgReturn.isConnected) dlgReturn.focus(); dlgReturn = null; }
 $('drawer-close').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); hideUpsell(); } });
 
@@ -164,10 +165,10 @@ function siteFooter() {
   return [el('section', {class:'contact'}, el('div', {class:'wrap'}, el('a', {href:'https://wa.me/18764876913', target:'_blank', rel:'noopener'}, 'WhatsApp +1 876 487 6913'), el('span', {class:'sep', 'aria-hidden':'true'}), el('a', {href:'mailto:info@icelestial.com'}, 'info@icelestial.com'))),
     el('footer', {class:'site-foot'}, el('div', {class:'wrap'}, el('div', {class:'cols'},
       el('div', null, el('a', {class:'wordmark', href:'#/', style:'margin-bottom:10px', 'aria-label':'iCelestial home'}, logo(34), wordmark(13)), el('div', null, 'Innovate. Build. Elevate.'), el('div', {style:'margin-top:8px'}, 'Mon–Fri 9am–5pm, Sat 10am–3pm (Jamaica)')),
-      el('div', null, el('h4', null, 'Start'), el('a', {href:'#/services'}, 'Services'), el('a', {href:'#/start/build'}, 'Get a website price'), el('a', {href:'#/pricing'}, 'IRIS plans'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy')),
-      el('div', null, el('h4', null, 'Account'), installBtn('foot-install'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
-      el('div', null, el('h4', null, 'Company'), el('a', {href:'/about'}, 'About'), el('a', {href:'/contact'}, 'Contact'), el('a', {href:'/faqs'}, 'FAQs'), el('a', {href:'/privacy'}, 'Privacy'), el('a', {href:'/terms'}, 'Terms'))),
-      el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, 'Prototype for testing'))))];
+      el('div', null, el('h4', {'aria-level':'2'}, 'Start'), el('a', {href:'#/services'}, 'Services'), el('a', {href:'#/start/build'}, 'Get a website price'), el('a', {href:'#/pricing'}, 'IRIS plans'), el('a', {href:'#/start/audit'}, 'Audit your site'), el('a', {href:'#/start/learn'}, 'Academy')),
+      el('div', null, el('h4', {'aria-level':'2'}, 'Account'), installBtn('foot-install'), el('a', {href:'#/login'}, 'Log in'), el('a', {href:'#/signup'}, 'Create an account'), el('a', {href:'#/invite'}, 'Accept an invite')),
+      el('div', null, el('h4', {'aria-level':'2'}, 'Company'), el('a', {href:'/about'}, 'About'), el('a', {href:'/contact'}, 'Contact'), el('a', {href:'/faqs'}, 'FAQs'), el('a', {href:'/privacy'}, 'Privacy'), el('a', {href:'/terms'}, 'Terms'))),
+      el('div', {class:'legal'}, el('span', null, 'iCelestial · icelestial.com'), el('span', null, '© 2026 iCelestial'))))];
 }
 function vPricing() {
   const seats = S.pricingSeats || 1;
@@ -175,7 +176,7 @@ function vPricing() {
   const go = p => S.user ? '#/app/upgrade' : '#/signup';
   const card = p => el('div', {class:'price-card' + (p.id === 'pro' ? ' feature' : '')},
     p.id === 'pro' ? el('span', {class:'pill crim', style:'align-self:flex-start'}, 'Most teams start here') : null,
-    el('h3', null, p.name), el('div', {class:'amt num'}, usd(p.usd)),
+    el('h3', {'aria-level':'2'}, p.name), el('div', {class:'amt num'}, usd(p.usd)),
     el('div', {class:'per'}, p.usd ? `per user a month · ${seats} user${seats > 1 ? 's' : ''} = ${usd(p.usd * seats)}/mo` : '1 user, always free'),
     el('div', null, p.line), el('ul', null, p.items.map(i => el('li', null, i))),
     el('a', {class:'btn' + (p.id === 'pro' ? ' primary' : ''), style:'justify-content:center;min-height:48px', href:go(p)}, p.usd ? (S.user ? `Upgrade to ${p.name}` : `Start free, then upgrade to ${p.name}`) : (S.user ? 'Open my workspace' : 'Create a free account')));
@@ -186,7 +187,7 @@ function vPricing() {
     ['Connect WhatsApp Business, Gmail, Instagram, Google Calendar, QuickBooks', N, Y, Y], ['Automated follow-ups and reminders', N, Y, Y],
     ['IRIS routes new work and escalates what needs you', N, N, Y], ['IRIS drafts replies and chases payments', N, N, Y],
     ['Custom workflows and the sports-league module', N, N, Y], ['AI subagents for sales and social', N, N, Y], ['Priority support', N, N, Y]];
-  const table = el('div', {class:'tbl-wrap compare'}, el('table', null,
+  const table = el('div', {class:'tbl-wrap compare', tabindex:'0', role:'region', 'aria-label':'Plan comparison'}, el('table', null,
     el('thead', null, el('tr', null, el('th', {scope:'col'}, 'Compare plans'), PLANS.map(p => el('th', {scope:'col', class:'c' + (p.id === 'pro' ? ' hl' : '')}, p.name)))),
     el('tbody', null, ROWS.map(r => el('tr', null, el('th', {scope:'row'}, r[0]), r.slice(1).map((v, i) => el('td', {class:'c' + (i === 1 ? ' hl' : '') + (v === N ? ' no' : '')}, v === N ? el('span', {'aria-label':'Not included'}, N) : v === Y ? el('span', {'aria-label':'Included'}, Y) : v)))))));
   const one = (title, price, note, href, cta) => el('div', {class:'oneoff-card'}, el('b', null, title), el('div', {class:'op num'}, price), el('span', null, note), href ? el('a', {href}, cta) : null);
@@ -197,7 +198,7 @@ function vPricing() {
         el('p', {class:'lede'}, 'Every new workspace starts with 14 days of the Business plan, free. After that, stay on Free or pay per user, monthly in US$.'),
         el('div', {class:'seats'}, el('span', null, 'How many people will use it?'), el('button', {type:'button', 'aria-label':'Fewer users', onclick:() => setSeats(seats - 1)}, '−'), el('b', {class:'num', 'aria-live':'polite'}, seats), el('button', {type:'button', 'aria-label':'More users', onclick:() => setSeats(seats + 1)}, '+'))),
       el('section', {class:'price-grid'}, PLANS.map(card)),
-      el('p', {class:'muted', style:'font-size:13px;margin:12px 0 0'}, 'Billed monthly in US$ through PayPal. Draft prices for testing before the January launch.'),
+      el('p', {class:'muted', style:'font-size:13px;margin:12px 0 0'}, 'Billed monthly in US$ through PayPal. Prices are confirmed at the January launch.'),
       el('section', {class:'pp-section'}, el('h2', null, 'Compare plans'), table),
       el('section', {class:'pp-section'}, el('h2', null, 'Services from our team'),
         el('p', {class:'sub'}, 'One-off work, priced separately from IRIS. Builds start with a 50% deposit, paid by PayPal (we send a payment link) or bank transfer (we send an invoice). ', el('a', {href:'#/services'}, 'See every service and add-on')),
@@ -225,9 +226,9 @@ function vBuild() {
   const chipRow = (opts, cur, set) => el('div', {class:'chips'}, opts.map(o => el('button', {class:'chip', type:'button', 'aria-pressed':String(o.v === cur), onclick:() => { set(o.v); save(); render(); }}, o.l)));
   const r = quoteRange(q);
   const left = el('div', null,
-    el('div', {class:'q'}, el('h3', null, '1. What are we building?'), chipRow(TYPES.map(t => ({v:t.id, l:t.label})), q.type, v => q.type = v)),
-    el('div', {class:'q'}, el('h3', null, '2. How many pages?'), chipRow(PAGES.map(p => ({v:p, l:`${p} pages`})), q.pages, v => q.pages = v)),
-    el('div', {class:'q'}, el('h3', null, '3. What should it do?'), el('div', {class:'chips'}, FEATURES.map(f => el('button', {class:'chip', type:'button', 'aria-pressed':String(q.features.includes(f.id)), onclick:() => { q.features = q.features.includes(f.id) ? q.features.filter(x => x !== f.id) : [...q.features, f.id]; save(); render(); }}, `${f.label} · ${jmd(f.p)}`)))));
+    el('div', {class:'q'}, el('h3', {'aria-level':'2'}, '1. What are we building?'), chipRow(TYPES.map(t => ({v:t.id, l:t.label})), q.type, v => q.type = v)),
+    el('div', {class:'q'}, el('h3', {'aria-level':'2'}, '2. How many pages?'), chipRow(PAGES.map(p => ({v:p, l:`${p} pages`})), q.pages, v => q.pages = v)),
+    el('div', {class:'q'}, el('h3', {'aria-level':'2'}, '3. What should it do?'), el('div', {class:'chips'}, FEATURES.map(f => el('button', {class:'chip', type:'button', 'aria-pressed':String(q.features.includes(f.id)), onclick:() => { q.features = q.features.includes(f.id) ? q.features.filter(x => x !== f.id) : [...q.features, f.id]; save(); render(); }}, `${f.label} · ${jmd(f.p)}`)))));
   const right = el('aside', {class:'panel quote'}, el('div', {class:'body'},
     el('div', {class:'muted'}, 'Your price range'), el('div', {class:'price num'}, `${jmd(r.lo)} – ${jmd(r.hi)}`), el('div', {class:'usd num'}, `${usdJ(r.lo)} – ${usdJ(r.hi)}`),
     el('ul', null, el('li', null, `${r.t.label} (${r.t.note})`), el('li', null, `${q.pages} pages`), q.features.length ? el('li', null, `${q.features.length} add-on${q.features.length > 1 ? 's' : ''}`) : null, el('li', null, '50% deposit to start, by PayPal or bank transfer')),
@@ -280,7 +281,7 @@ function vSignup() {
     el('label', null, 'Business name', el('input', {name:'business', required:true, placeholder:'Or your name if you are just starting'})),
     el('label', null, 'Email', el('input', {name:'email', type:'email', required:true, autocomplete:'email'})),
     el('label', null, 'Password', el('input', {name:'pw', type:'password', required:true, minlength:'8', autocomplete:'new-password'})),
-    el('label', {class:'checks2', style:'display:flex;gap:8px;align-items:flex-start'}, el('input', {type:'checkbox', name:'agree'}), el('span', null, 'I agree to the Terms and Privacy Policy (drafts for this prototype).')),
+    el('label', {class:'checks2', style:'display:flex;gap:8px;align-items:flex-start'}, el('input', {type:'checkbox', name:'agree'}), el('span', null, 'I agree to the Terms and Privacy Policy.')),
     el('button', {class:'btn primary', type:'submit', style:'justify-content:center;min-height:48px'}, 'Create my free account'));
   return el('div', null, siteNav(), el('div', {class:'auth'},
     el('div', {class:'progress-steps', 'aria-hidden':'true'}, el('i', {class:'on'}), el('i', {class:'on'}), el('i', {class:'on'})),
@@ -627,7 +628,7 @@ function pUpgrade() {
   return el('div', null, seatsRow,
     el('div', {class:'plans'}, PLANS.map(p => el('div', {class:'plan-card' + (S.plan === p.id ? ' pick' : '')}, el('h3', null, p.name), el('div', {class:'p num'}, usd(p.usd)), el('div', {class:'muted num'}, p.usd ? `per user a month · ${S.seats} user${S.seats > 1 ? 's' : ''} = ${usd(p.usd * S.seats)}/mo` : '1 user, always free'), el('div', null, p.line), el('ul', null, p.items.map(i => el('li', null, i))),
       S.plan === p.id ? el('span', {class:'tag ok', style:'align-self:flex-start;margin:0'}, 'Your plan') : p.id === 'free' ? null : el('button', {class:'btn' + (p.id === 'pro' ? ' primary' : ''), style:'min-height:48px', onclick:() => subscribe(p)}, `Subscribe with PayPal · ${usd(p.usd * S.seats)}/mo`)))),
-    el('p', {class:'muted', style:'margin-top:14px;font-size:13px'}, 'Draft prices for testing. For reference, HubSpot Starter lists US$20 per seat monthly, Zoho CRM Standard US$20 monthly, Pipedrive Lite US$14 billed annually.'));
+    el('p', {class:'muted', style:'margin-top:14px;font-size:13px'}, 'For reference, HubSpot Starter lists US$20 per seat monthly, Zoho CRM Standard US$20 monthly, Pipedrive Lite US$14 billed annually.'));
 }
 function subscribe(p) {
   if (L()) return L().subscribe(p, S.seats);
@@ -707,3 +708,6 @@ $('show-upsell').onclick = () => { if (!S.user) { toast('Create an account first
 if (L()) L().init({S, save, render, toast, el, openDrawer, closeDrawer, modal, siteNav, jmd, usdJ, usd, both, logo, stagesBar, quoteRange, TYPES, ago, now, today, hideUpsell, kpi, set:v => { S = v; } });
 else render();
 })();
+
+/* Skip link: move focus to the page content without changing the route hash. */
+(() => { const s = document.querySelector('.skip-link'); if (s) s.addEventListener('click', e => { e.preventDefault(); const r = document.getElementById('root'); r.focus(); r.scrollIntoView(); }); })();

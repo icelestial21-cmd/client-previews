@@ -129,7 +129,7 @@ window.ICEL_STORE = {
     const draw = () => { holder.textContent = ''; holder.append(catalogue(J, false, draw)); };
     draw();
     return el('div', null, J.siteNav(), el('div', { class:'wrap sv-page' },
-      el('header', { class:'sv-hero' }, el('h1', null, 'Services'), el('p', { class:'lede' }, 'Websites, stores, automation and brand work from the iCelestial team. Pick what you need, see the price range, and track the work in your IRIS workspace.')),
+      el('div', { class:'sv-hero' }, el('h1', null, 'Services'), el('p', { class:'lede' }, 'Websites, stores, automation and brand work from the iCelestial team. Pick what you need, see the price range, and track the work in your IRIS workspace.')),
       el('div', { class:'sv-doors' },
         el('a', { href:'#/start/build', class:'sv-door' }, el('b', null, 'Get a website price'), el('span', null, 'Three questions, a price range in a minute.')),
         el('a', { href:'#/pricing', class:'sv-door' }, el('b', null, 'Run your business in IRIS'), el('span', null, 'Your AI office: marketing, sales, operations, finance and HR. 14-day free trial.')),

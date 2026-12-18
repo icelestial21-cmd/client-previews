@@ -1,7 +1,7 @@
 /* iCelestial app service worker: makes icelestial.com installable and keeps the app shell available offline.
    Network first for everything (data must be fresh); the cache is only a fallback when there is no connection.
    Never touches sign-in, Supabase, WhatsApp or payment requests (they are cross-origin and pass straight through). */
-const CACHE = 'icel-app-20261216g';
+const CACHE = 'icel-app-20261218a';
 const SHELL = ['/', '/app.webmanifest', '/app-icon-192.png', '/app-icon-512.png', '/favicon.ico'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('icel-app-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
