@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>CSQ Sport Partners demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:hsl(195 10% 97%);--fg:hsl(197 65% 22%);--deep:hsl(197 65% 15%);--mut:hsl(197 22% 38%);--sec:hsl(195 15% 92%);--line:hsl(195 20% 88%);--red:hsl(2 78% 45%);--gold:hsl(35 97% 62%);--goldt:hsl(35 92% 30%);--sh:0 4px 24px -4px hsl(197 65% 22%/.1)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,sans-serif}
+h1,h2,h3{font-family:"Bebas Neue",sans-serif;font-weight:400;line-height:1.1;margin:0;letter-spacing:.01em}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1120px;margin:auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{display:flex;align-items:center;gap:8px 16px;padding-block:8px;flex-wrap:wrap}.bar img{height:44px}
+.demo{font-size:12px;font-weight:600;background:var(--sec);padding:3px 9px;border-radius:99px}
+nav{display:flex;gap:4px;margin-left:auto}nav button{border:0;background:none;padding:10px 12px;border-radius:9px;font-weight:600;font-size:14px;min-height:44px}
+nav button[aria-current=page]{background:var(--fg);color:#fff}
+main{padding-block:28px 64px}.head{margin-bottom:20px}.head h1{font-size:36px}.head p{margin:4px 0 0;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--sh)}
+.badges{display:flex;gap:5px;padding:12px 12px 0}.badge{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:var(--sec);border-radius:99px;padding:2px 8px}
+.cb{display:flex;gap:12px;padding:12px;width:100%;border:0;background:none;text-align:left}
+.cb img,.noimg{width:104px;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:var(--fg);flex:none}
+.noimg{display:grid;place-items:center;color:#fff;font:20px/1 "Bebas Neue";text-align:center;padding:6px}
+.cb h3{font-size:19px;margin-bottom:8px}.meta{font-size:12px;color:var(--mut);display:block;margin-top:3px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 12px 12px}.acts button{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:44px;font-size:12px;font-weight:500}.acts .d{background:var(--red);border-color:var(--red);color:#fff}
+.strip{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);background:hsl(35 97% 62%/.13);padding:8px 12px;font-size:12px;color:var(--mut)}
+.strip b{color:var(--fg);font-size:13px;overflow-wrap:anywhere}
+.logo{background:#fff;border:1px solid var(--line);border-radius:7px;display:grid;place-items:center;overflow:hidden;flex:none;width:52px;height:32px;padding:3px}
+.logo img{width:100%;height:100%;object-fit:contain}.logo span{font:17px/1 "Bebas Neue";color:var(--fg)}
+.logo.big{width:124px;height:72px;padding:8px;border-radius:10px}.logo.big span{font-size:34px}
+.hero{background:linear-gradient(135deg,var(--fg),var(--deep));color:#fff;padding:26px 0}
+.hero h1{font-size:clamp(30px,5vw,48px);margin:12px 0}.hero .badge{background:#ffffff26}.hero p{margin:4px 0;color:#ffffffd9;font-size:14px}
+.back{border:0;background:none;color:#fff;padding:8px 0;font-weight:600;font-size:14px;min-height:44px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:24px;padding-block:28px 64px;align-items:start}.two>*{min-width:0}
+.stack{display:grid;gap:22px}.panel{padding:22px}.panel h2{font-size:24px;margin-bottom:12px}.panel p{margin:0;color:var(--mut)}
+.poster{width:100%;max-height:480px;object-fit:contain;background:var(--deep);display:block}
+.pb{display:flex;align-items:center;gap:18px;padding:18px 20px;flex-wrap:wrap}.pb .t{flex:1;min-width:190px}.pb .t p{margin:0;font-size:14px;color:var(--mut)}.pb h2{font-size:26px;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;color:var(--fg);text-decoration:none}.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+.invite{border-style:dashed;box-shadow:none}
+.admin{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.admin>*{min-width:0}
+label,.lab{display:block;font-weight:600;font-size:13px;margin-bottom:5px}.f{margin-bottom:15px}
+.f input:not([type=checkbox]),.f select{width:100%;min-height:44px;border:1px solid hsl(195 20% 72%);border-radius:9px;padding:0 11px;background:#fff;font-size:16px}
+.f input[type=file]{padding:9px 11px;font-size:14px}.hint{font-size:12px;color:var(--mut);margin:5px 0 0!important}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row>*{min-width:0}.chk{display:flex;gap:9px;align-items:center;min-height:44px;margin:0;font-weight:500;font-size:14px}.chk input{width:20px;height:20px;accent-color:var(--fg)}
+.list{display:grid;gap:10px;margin-bottom:24px}.li{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}.li div:nth-child(2){flex:1;min-width:130px}.li small{color:var(--mut);display:block}
+.st{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--sec)}.st.on{background:hsl(150 45% 88%);color:hsl(155 70% 20%)}
+#msg{min-height:22px;font-size:14px;font-weight:600;margin:10px 0 0}#msg.bad{color:var(--red)}
+.pv{display:grid;gap:14px}.pv h2{font-size:22px}
+@media(max-width:800px){.two,.admin{grid-template-columns:1fr}nav{margin:0;width:100%}nav button{flex:1;padding:8px 4px}}
+</style></head><body>
+<header><div class="wrap bar"><img src="csq-logo.png" alt="Caribbean Sports Quest"><span class="demo">Demo, not the live site</span>
+<nav aria-label="Demo views"><button data-v="events">Events</button><button data-v="event">Event page</button><button data-v="admin">Admin</button></nav></div></header>
+<div id="app"></div>
+<script>
+const B='https://aidweetghxzrelqsdtir.supabase.co/storage/v1/object/public/event-media/083338cb-26d9-4fb5-a863-1adfa291c8ca/';
+const EV=[
+{t:'Real Equity All Jamaica Tennis Championship',s:'Tennis',k:'Tournament',w:'Dec 13 – 20, 2026',l:'Eric Bell Tennis Centre, Kingston',p:'Free entry',i:B+'1797801261734-sqs1u6.jpg'},
+{t:'Caribbean Open Tennis Championship',s:'Tennis',k:'Tournament',w:'Dec 5 – 12, 2026',l:'Liguanea Club, New Kingston',p:'See organizer',i:B+'1793727198052-293p4d.jpg'},
+{t:'The Round Hill Tennis Cup',s:'Tennis',k:'Competition',w:'Nov 19 – 23, 2026',l:'Round Hill Hotel and Villas, St. James',p:'See organizer',i:B+'1793742709975-yvwo6t.jpg'},
+{t:'2026 STETHS World Cup / Yard vs Foreign',s:'Football',k:'Competition',w:'Sat, Dec 26, 2026',l:'STETHS Sports Complex, Santa Cruz',p:'From JMD 500',i:B+'1796450118228-vgxcpe.jpg'},
+{t:'Sample Table Tennis Open',s:'Table Tennis',k:'Sample',w:'Date to be confirmed',l:'Kingston',p:'See organizer',i:''}];
+const SPORTS=['Tennis','Table Tennis','Beach Tennis','Wheelchair Tennis','Football','Cricket','Basketball','Netball','Track & Field'];
+const $=q=>document.querySelector(q),app=$('#app'),KEY='csq-sport-partners-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Jamaica'}).format(new Date());
+const seed=()=>({invite:false,list:[{id:1,sport:'Tennis',name:(new URLSearchParams(location.search).get('partner')||'Partner Name').slice(0,60),logo:'',url:'',from:'',to:'',on:true}]});
+let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch{}if(!db||!Array.isArray(db.list))db=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{return false}};
+const state=p=>!p.on?'Off':p.from&&today()<p.from?'Scheduled':p.to&&today()>p.to?'Ended':'Live';
+const partner=s=>db.list.find(p=>p.sport===s&&state(p)==='Live');
+const link=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch{return ''}};
+const logo=(p,big)=>`<div class="logo ${big?'big':''}">${p.logo?`<img src="${esc(p.logo)}" alt="${esc(p.name)} logo">`:`<span aria-hidden="true">${esc(p.name.trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?')}</span>`}</div>`;
+const strip=p=>p?`<div class="strip">${logo(p)}<span>Powered by <b>${esc(p.name||'Partner Name')}</b></span></div>`:'';
+const banner=p=>`<section class="card pb" aria-label="Sport partner">${logo(p,1)}<div class="t"><p>${esc(p.sport)} on CSQ</p><h2>Powered by ${esc(p.name||'Partner Name')}</h2></div>${link(p.url)?`<a class="btn" href="${esc(link(p.url))}" target="_blank" rel="noopener sponsored">Visit partner</a>`:''}</section>`;
+const pic=(e,c)=>e.i?`<img class="${c||''}" src="${e.i}" alt="${esc(e.t)} poster" loading="lazy">`:c?'':`<span class="noimg">${esc(e.s)}</span>`;
+const card=(e,n,p=partner(e.s))=>`<article class="card"><div class="badges"><span class="badge">${esc(e.s)}</span><span class="badge">${esc(e.k)}</span></div><button class="cb" data-e="${n}">${pic(e)}<span><h3>${esc(e.t)}</h3><span class="meta">${esc(e.l)}</span><span class="meta">${esc(e.w)}</span><span class="meta"><b>${esc(e.p)}</b></span></span></button><div class="acts"><button data-x>Stay</button><button data-x>Tickets</button><button class="d" data-e="${n}">Details</button></div>${strip(p)}</article>`;
+let view='events',cur=0,draft=null;
+function nav(){document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+function go(v){view=v;nav();({events,event,admin})[v]();scrollTo(0,0)}
+function events(){app.innerHTML=`<main class="wrap"><div class="head"><h1>Events</h1><p>Tennis events carry the Tennis partner. Football and Table Tennis have none, so nothing shows.</p></div><div class="grid">${EV.map((e,n)=>card(e,n)).join('')}</div></main>`}
+function event(){const e=EV[cur],p=partner(e.s);app.innerHTML=`<div class="hero"><div class="wrap"><button class="back" data-v="events">← All events</button><br><span class="badge">${esc(e.s)}</span><h1>${esc(e.t)}</h1><p>${esc(e.w)}</p><p>${esc(e.l)}</p></div></div><div class="wrap two"><div class="stack">${p?banner(p):db.invite?`<section class="card pb invite"><div class="t"><h2>Become the ${esc(e.s)} partner</h2><p>Put your brand on every ${esc(e.s)} event on CSQ.</p></div><button class="btn" data-x>Get in touch</button></section>`:''}${e.i?`<div class="card">${pic(e,'poster')}</div>`:''}<section class="card panel"><h2>About this event</h2><p>The organizer's description stays here, unchanged.</p></section><section class="card panel"><h2>Event sponsors</h2><p>The organizer's own sponsors stay in this separate section.</p></section></div><aside class="card panel"><h2>Tickets</h2><p style="margin-bottom:14px">${esc(e.p)}</p><button class="btn p" style="width:100%" data-x>Get tickets</button></aside></div>`}
+const blank=()=>({id:0,sport:'Tennis',name:'',logo:'',url:'',from:'',to:'',on:true});
+function admin(){draft??={...(db.list[0]||blank())};const d=draft;
+app.innerHTML=`<main class="wrap"><div class="head"><h1>Sport partners</h1><p>Set a partner once and it appears on every event for that sport.</p></div>
+<div class="list">${db.list.map(p=>`<div class="card li">${logo(p)}<div><b>${esc(p.name)}</b><small>${esc(p.sport)}</small></div><span class="st ${state(p)==='Live'?'on':''}">${state(p)}</span><button class="btn" data-ed="${p.id}">Edit</button><button class="btn" data-rm="${p.id}">Remove</button></div>`).join('')||'<p>No partners yet.</p>'}<div><button class="btn" data-new>Add a partner</button></div></div>
+<div class="admin"><form class="card panel" id="fm" novalidate><h2>${d.id?'Edit partner':'New partner'}</h2>
+<div class="f"><label for="sport">Sport</label><select id="sport">${SPORTS.map(s=>`<option ${s===d.sport?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+<div class="f"><label for="name">Partner name</label><input id="name" maxlength="60" value="${esc(d.name)}"></div>
+<div class="f"><label for="file">Logo</label><input type="file" id="file" accept="image/png,image/jpeg,image/webp"><p class="hint">PNG, JPG or WebP. A transparent PNG looks best.</p>${d.logo?'<button type="button" class="btn" id="nologo" style="margin-top:8px">Remove logo</button>':''}</div>
+<div class="f"><label for="url">Website (optional)</label><input id="url" type="url" placeholder="https://" value="${esc(d.url)}"></div>
+<div class="row"><div class="f"><label for="from">Starts</label><input type="date" id="from" value="${esc(d.from)}"></div><div class="f"><label for="to">Ends</label><input type="date" id="to" value="${esc(d.to)}"></div></div>
+<label class="chk"><input type="checkbox" id="on" ${d.on?'checked':''}>Show on the site</label><label class="chk"><input type="checkbox" id="inv" ${db.invite?'checked':''}>Invite partners on event pages for sports without one</label>
+<button class="btn p" style="margin-top:12px">Save partner</button><p id="msg" role="status"></p></form>
+<div class="pv"><h2>Event card</h2><div id="p1"></div><h2>Event page</h2><div id="p2"></div></div></div></main>`;prev()}
+function prev(){const e={...(EV.find(x=>x.s===draft.sport)||{t:'Sample '+draft.sport+' event',k:'Sample',w:'Date to be confirmed',l:'Venue',p:'See organizer',i:''}),s:draft.sport};$('#p1').innerHTML=card(e,Math.max(0,EV.findIndex(x=>x.s===draft.sport)),draft);$('#p1').querySelectorAll('button').forEach(b=>{b.tabIndex=-1;b.style.pointerEvents='none'});$('#p2').innerHTML=banner(draft)}
+const say=(t,bad)=>{const m=$('#msg');if(m){m.textContent=t;m.className=bad?'bad':''}};
+document.addEventListener('input',e=>{const i=e.target.id;if(['sport','name','url','from','to'].includes(i)){draft[i]=e.target.value;prev()}if(i==='on')draft.on=e.target.checked;if(i==='inv'){db.invite=e.target.checked;save()}});
+document.addEventListener('change',async e=>{if(e.target.id!=='file')return;const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type))return say('Use a PNG, JPG or WebP image.',1);const d=draft;try{const b=await createImageBitmap(f),k=Math.min(1,480/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,b.width*k);c.height=Math.max(1,b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);d.logo=c.toDataURL('image/png');if(view==='admin'&&d===draft){admin();say('Logo added. Save to put it on the events.')}}catch{say('That image could not be opened. Try another file.',1)}});
+document.addEventListener('submit',e=>{e.preventDefault();const d=draft;d.name=d.name.trim();if(!d.name)return say('Enter the partner name.',1);if(d.url&&!link(d.url))return say('Enter the full website address, starting with https://',1);if(d.from&&d.to&&d.to<d.from)return say('The end date is before the start date.',1);
+const clash=d.on&&db.list.find(p=>p.id!==d.id&&p.on&&p.sport===d.sport&&(!p.to||!d.from||p.to>=d.from)&&(!d.to||!p.from||d.to>=p.from));if(clash)return say(`${clash.name} already has ${d.sport} for those dates.`,1);
+if(d.id)db.list=db.list.map(p=>p.id===d.id?{...d}:p);else{d.id=Date.now();db.list.push({...d})}const ok=save();admin();say(ok?'Saved. Open Events to see it.':'Saved for this visit only. Your browser blocked storage.')});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;if(s.v)go(s.v);else if(s.e!=null){cur=+s.e;go('event')}else if('new'in s){draft=blank();admin();$('#name').focus()}else if(s.ed){draft={...db.list.find(p=>p.id==s.ed)};admin();$('#name').focus()}else if(s.rm){db.list=db.list.filter(p=>p.id!=s.rm);draft=null;save();admin()}else if(b.id==='nologo'){draft.logo='';admin()}else if('x'in s){if(b.textContent!=='Demo only'){const t=b.textContent;b.textContent='Demo only';setTimeout(()=>b.textContent=t,1200)}}});
+go('events');
+</script></body></html>
