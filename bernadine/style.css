@@ -13,7 +13,7 @@
 }
 /* ambient light follows her clock */
 [data-light=dawn]{--sky:#4a5590;--skylow:#8a6f9f;--photo:brightness(1.15) saturate(.9);--wash:linear-gradient(transparent 30%,rgba(255,170,130,.5) 62%,rgba(255,196,150,.25) 80%,transparent);--castle:.15;--bed:brightness(.95)}
-[data-light=day]{--sky:#4576b4;--skylow:#5f90ca;--photo:brightness(1.55) saturate(.8);--wash:linear-gradient(rgba(120,170,225,.1),rgba(214,232,250,.3) 60%,transparent);--castle:0;--bed:brightness(1.25) saturate(.85)}
+[data-light=day]{--sky:#4576b4;--skylow:#5f90ca;--photo:brightness(1.22) saturate(.85);--wash:linear-gradient(rgba(120,170,225,.1),rgba(214,232,250,.3) 60%,transparent);--castle:0;--bed:brightness(1.25) saturate(.85)}
 [data-light=dusk]{--sky:#243467;--skylow:#3d3a78;--wash:linear-gradient(transparent 35%,rgba(170,100,200,.32) 60%,transparent 85%)}
 [data-light=night]{--sky:#0a1532;--skylow:#0d1b3e;--photo:brightness(.72) saturate(1.15);--castle:.75;--bed:brightness(.55)}
 
@@ -111,7 +111,7 @@ textarea::placeholder{color:currentColor;opacity:.8;font-style:italic}
 
 /* the tribute, full bleed */
 .tribute{min-height:100svh;display:flex;align-items:flex-end;padding:40svh var(--pad) 48px;overflow:hidden}
-.frame{position:absolute;inset:0;z-index:1}
+.frame{position:absolute;inset:0;z-index:1;overflow:hidden}
 .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s,transform 14s linear}
 .frame img:nth-child(3){object-position:64% 50%}
 .frame img.on{opacity:1;transform:scale(1.07)}
