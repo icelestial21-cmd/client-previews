@@ -1,8 +1,8 @@
 /* ---------- settings ---------- */
 const NAME = "Bernadine";
 const WHATSAPP = "18764876913";            // where her wishes are sent
-const SOUNDTRACK = "";                     // e.g. "audio/ice-queen-soundtrack.mp3" (the finished 60s mix)
-const VOICE = {};                          // recorded lines, e.g. {q1:"audio/q1.mp3"}; ids are in say() calls
+const SOUNDTRACK = "audio/ice-queen-soundtrack.mp3"; // the finished 60s narration and score
+const VOICE = {hb: "audio/happy-birthday.mp3"};                          // recorded lines, e.g. {q1:"audio/q1.mp3"}; ids are in say() calls
 const DAY1 = [2026, 11, 27];               // 27 December 2026
 
 const $ = s => document.querySelector(s);
@@ -286,7 +286,7 @@ play.onclick = async () => {
   const run = playing = Date.now(); wake(); play.textContent = "Stop";
   if(SOUNDTRACK && sound){
     hush(); audio = new Audio(SOUNDTRACK); const a = audio; let at = -1;
-    await new Promise(done => { a.ontimeupdate = () => { if(playing !== run) return done(); let i = LINES.findLastIndex(l => l[0] <= a.currentTime); if(i > at){ put(at = i); if(i === 1 && !calm) drop(TIGER, 11200); } }; a.onended = done; a.onerror = done; a.play().catch(done); });
+    await new Promise(done => { a.ontimeupdate = () => { if(playing !== run) return done(); let i = LINES.findLastIndex(l => l[0] <= a.currentTime); if(i > at){ put(at = i); if(i === 1 && !calm) drop(TIGER, 11200); } }; a.onended = done; a.onpause = done; a.onerror = done; a.play().catch(done); });
   } else for(let i = 0; i < LINES.length && playing === run; i++){ put(i); if(i === 1 && !calm) drop(TIGER, 11200); if(!await say("t"+i, LINES[i][2])) break; await wait(350); }
   if(playing === run){ playing = 0; play.textContent = "Hear it again"; }
 };
