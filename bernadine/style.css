@@ -66,7 +66,7 @@ section{position:relative}
 .hero{height:100svh;min-height:560px;overflow:hidden;background:linear-gradient(var(--sky),var(--skylow) 60%);display:flex;flex-direction:column;align-items:center;text-align:center}
 .scene,.wash{position:absolute;inset:0}
 .scene{z-index:1;overflow:hidden}
-.photo{position:absolute;left:50%;bottom:-19svh;width:max(110vw,118svh);aspect-ratio:16/9;translate:calc(-51% + var(--px,0px)) var(--py,0px);background:url(img/castle.webp) center/100% 100%;filter:var(--photo);-webkit-mask:linear-gradient(transparent,#000 22%);mask:linear-gradient(transparent,#000 22%)}
+.photo{position:absolute;left:50%;bottom:-19svh;width:max(110vw,118svh);aspect-ratio:16/9;translate:calc(-51% + var(--px,0px)) var(--py,0px);background:url(img/castle-hd.webp) center/100% 100%;filter:var(--photo);-webkit-mask:linear-gradient(transparent,#000 22%);mask:linear-gradient(transparent,#000 22%)}
 .wash{background:var(--wash);mix-blend-mode:screen}
 .castleglow{position:absolute;left:50%;bottom:4svh;width:72svh;height:72svh;translate:calc(-50% + var(--px,0px)) var(--py,0px);background:radial-gradient(closest-side,rgba(125,195,255,.6),transparent);opacity:var(--castle);mix-blend-mode:screen;animation:breathe 7s ease-in-out infinite}
 @keyframes breathe{50%{scale:1.14}}
@@ -96,7 +96,7 @@ section{position:relative}
 
 /* two sides, glass over the valley */
 .wishes{overflow:hidden;padding:80px var(--pad)}
-.bed{position:absolute;inset:-24px;z-index:1;background:linear-gradient(var(--deep),transparent 20%,transparent 80%,var(--deep)),url(img/castle.webp) 50% 100%/cover;filter:var(--bed)}
+.bed{position:absolute;inset:-24px;z-index:1;background:linear-gradient(var(--deep),transparent 20%,transparent 80%,var(--deep)),url(img/castle-hd.webp) 50% 100%/cover;filter:var(--bed)}
 .halves{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1240px;margin:0 auto}
 .half{padding:clamp(32px,4vw,56px) clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:24px}
 .half h2{min-height:2em}

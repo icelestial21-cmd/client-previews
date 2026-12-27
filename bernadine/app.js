@@ -131,12 +131,13 @@ const frost = (() => {
 
 /* ---------- the questions ---------- */
 const ask = $("#ask"), q = $("#q"), before = $("#before"), answers = $("#answers"), well = $("#well");
+let asked = false; // no focus jump on the very first question
 async function show(id, question, options, lead = ""){
   ask.classList.add("out"); await wait(calm ? 0 : 260);
   before.hidden = !lead; before.textContent = lead; q.textContent = question; answers.replaceChildren();
   const picked = new Promise(res => options.forEach(o => { const b = document.createElement("button"); b.type = "button"; b.textContent = o; b.onclick = () => { wake(); res(o); }; answers.append(b); }));
   ask.classList.remove("out","pop"); void ask.offsetWidth; ask.classList.add("pop");
-  if(id !== "first") q.focus({preventScroll:true});
+  if(asked) q.focus({preventScroll:true});
   say(id, (lead ? lead + " " : "") + question);
   return picked;
 }
@@ -146,14 +147,14 @@ async function gate(){
   document.body.classList.add("gated"); $("#main").inert = true;
   const when = part === "morning" ? "this morning" : part === "afternoon" ? "this afternoon" : "this evening";
   const steps = [
-    ["first", isBirthday ? "Is today your birthday?" : "Was it your birthday on 27 December?", ""],
+    [isBirthday ? "first" : "firstlate", isBirthday ? "Is today your birthday?" : "Was it your birthday on 27 December?", ""],
     ["q2", `Is your name ${NAME}?`, "I thought so."],
     ["q3" + part, `Are you happy ${when}?`, "There you are."]
   ];
   for(let i = 0; i < 3;){
     const a = await show(steps[i][0], steps[i][1], ["Yes","No"], steps[i][2]);
-    if(a === "Yes"){ i++; if(i < 3) frost.melt(i); continue; }
-    frost.freeze(); await show("leave", LEAVE, ["Ask me again"]); i = 0; steps[0][0] = "again";
+    asked = true; if(a === "Yes"){ i++; if(i < 3) frost.melt(i); continue; }
+    frost.freeze(); await show("leave", LEAVE, ["Ask me again"]); i = 0; asked = true;
   }
   ask.classList.add("out"); ask.inert = true; $("#hint").classList.add("off"); await wait(300); ask.style.display = "none";
   well.textContent = "Well then."; well.classList.add("on");
@@ -292,7 +293,7 @@ play.onclick = async () => {
 };
 
 /* ---------- 365 windows ---------- */
-if(params.has("demo")) Object.assign(POEMS[0], {photo:"img/balcony.webp", caption:"Sample photo", notes:[{from:"Sample friend", text:"A friend's message will show here."}]});
+if(params.has("demo")) Object.assign(POEMS[0], {photo:"img/balcony-hd.webp", caption:"Sample photo", notes:[{from:"Sample friend", text:"A friend's message will show here."}]});
 if(today > 365) POEMS.push(SECRET);
 const byDay = new Map(POEMS.map(p => [p.day,p])), lit = POEMS.filter(p => p.day <= today).map(p => p.day).sort((a,b) => a-b);
 let shown = lit[lit.length-1];
