@@ -13,10 +13,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%2386aee0' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M16 3v26M4.7 9.5l22.6 13M4.7 22.5l22.6-13'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preload" href="fonts/gotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<noscript><style>#gate{display:none}</style></noscript>
+<link rel="stylesheet" href="style.css?v=2">
+
 </head>
 <body class="gated">
+<noscript><p style="padding:40px">This page needs JavaScript turned on.</p></noscript>
 
 <canvas id="snow" aria-hidden="true"></canvas>
 
@@ -24,8 +25,8 @@
 
 <div id="gate">
   <canvas id="frost" aria-hidden="true"></canvas>
-  <div class="ask" id="ask" role="dialog" aria-modal="true" aria-labelledby="q">
-    <p class="ask-before" id="before" hidden></p>
+  <div class="ask glass" id="ask" role="dialog" aria-modal="true" aria-labelledby="q">
+    <p id="before" hidden></p>
     <h1 id="q" tabindex="-1">Is today your birthday?</h1>
     <div class="answers" id="answers"></div>
   </div>
@@ -35,75 +36,104 @@
 
 <main id="main">
   <section class="hero" id="top">
-    <div class="scene" aria-hidden="true">
-      <div class="photo"></div>
-    </div>
-    <div class="hero-text">
-      <h2 class="huge" id="headline" tabindex="-1"><span>Happy Birthday,</span> <span>Bernadine</span></h2>
-    </div>
-    <a class="down" href="#wishes" id="down">
-      <span id="sub">Long live the Ice Queen.</span>
+    <div class="scene" aria-hidden="true"><div class="photo"></div><div class="wash"></div><div class="castleglow"></div></div>
+    <div class="hero-text"><h2 class="huge" id="headline" tabindex="-1"></h2></div>
+    <a class="down" href="#candle" id="down">
+      <span id="sub"></span>
       <svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1v36M3 28l9 9 9-9"/></svg>
     </a>
   </section>
 
+  <section class="candle" id="candle">
+    <div class="flamelight" aria-hidden="true"></div>
+    <div class="over">
+      <h2 id="wishline">Make a wish</h2>
+      <button class="taper" id="taper" type="button" aria-label="Put the candle out">
+        <svg viewBox="0 0 160 320" aria-hidden="true">
+          <defs>
+            <linearGradient id="wax" x1="0" x2="1"><stop offset="0" stop-color="#93b2dd"/><stop offset=".45" stop-color="#f4f8fd"/><stop offset="1" stop-color="#7d9ccc"/></linearGradient>
+            <linearGradient id="melt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffc875" stop-opacity=".9"/><stop offset="1" stop-color="#ffc875" stop-opacity="0"/></linearGradient>
+            <linearGradient id="fl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".55" stop-color="#ffdf9c"/><stop offset="1" stop-color="#fff6df"/></linearGradient>
+          </defs>
+          <path d="M30 262 52 246h56l22 16 12 34-26 20H44l-26-20Z" fill="#5f86bf"/>
+          <path d="M52 246h56l-10 28-16 42H70l-14-40Z" fill="#a9c5ea"/><path d="M108 246l22 16 12 34-26 20H82l16-42Z" fill="#7ba2d8"/>
+          <path d="M62 114q18-9 36 0v146q-18 8-36 0Z" fill="url(#wax)"/>
+          <path class="melt" d="M62 114q18-9 36 0v60H62Z" fill="url(#melt)"/>
+          <path d="M66 116c0 26 7 22 7 40 0 9-9 8-9-1Z" fill="#fff"/>
+          <path d="M80 112V96" stroke="#1c2747" stroke-width="3" stroke-linecap="round"/>
+          <g class="flame"><path d="M80 18c22 34 25 50 18 68-6 14-30 14-36 0-7-18-4-34 18-68Z" fill="url(#fl)"/><path d="M80 62c8 14 9 20 6 28-3 6-9 6-12 0-3-8-2-14 6-28Z" fill="#fff"/></g>
+          <path class="smoke" d="M80 92c-14-18 12-26 0-46s8-24 0-44" fill="none" stroke="#c9d8ee" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button class="btn" id="blow" type="button">Blow it out</button>
+      <p class="small" id="blownote" role="status">Uses your microphone to hear you blow. Nothing is recorded. You can also tap the flame.</p>
+    </div>
+  </section>
+
   <section class="wishes" id="wishes" aria-label="Your birthday wishes">
-    <form id="wishform">
+    <div class="bed" aria-hidden="true"></div>
+    <form id="wishform" class="over">
       <div class="halves">
-        <div class="half go">
+        <div class="half glass">
           <h2><label for="go">Where do you want to go?</label></h2>
-          <textarea id="go" rows="3" maxlength="400" placeholder="Name a place, or describe one"></textarea>
+          <textarea id="go" rows="2" maxlength="400" placeholder="Name a place, or describe one"></textarea>
           <div class="picks" data-for="go"></div>
         </div>
-        <div class="half gift">
+        <div class="half glass night">
           <h2><label for="gift">What would you love as a gift?</label></h2>
-          <textarea id="gift" rows="3" maxlength="400" placeholder="Big, small or silly"></textarea>
+          <textarea id="gift" rows="2" maxlength="400" placeholder="Big, small or silly"></textarea>
           <div class="picks" data-for="gift"></div>
         </div>
       </div>
       <div class="sendrow">
-        <button class="send" type="submit">Send them over</button>
-        <p id="sendnote" role="status">Opens WhatsApp with both answers written out for you.</p>
+        <button class="btn" type="submit">Send them over</button>
+        <p class="small" id="sendnote" role="status">Opens WhatsApp with both answers written out for you.</p>
       </div>
     </form>
   </section>
 
   <section class="tribute" id="tribute">
     <div class="frame" id="frame" aria-hidden="true">
-      <img src="img/castle.webp" alt="" class="on"><img src="img/balcony.webp" alt=""><img src="img/queen.webp" alt="">
+      <img src="img/castle.webp" alt=""><img src="img/balcony.webp" alt="" class="on"><img src="img/queen.webp" alt="">
     </div>
-    <div class="tribute-text">
+    <div class="over glass night words">
       <h2>The Ice Queen</h2>
-      <button class="play" id="play" type="button">Hear it</button>
       <p class="line" id="line">Some words, written for you.</p>
+      <button class="btn" id="play" type="button">Hear it</button>
+      <div class="who">
+        <p id="wholabel">Who are you today?</p>
+        <div class="picks" id="moods" role="group" aria-labelledby="wholabel"></div>
+      </div>
     </div>
   </section>
-
-  <a class="down poetry-down" href="#poetry">
-    <span>Poetry you may love</span>
-    <svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1v36M3 28l9 9 9-9"/></svg>
-  </a>
 
   <section class="poetry" id="poetry">
-    <header>
-      <h2>A window for every day</h2>
-      <p>The castle has 365 windows. One lights each day, and there is a poem behind it, until your next birthday.</p>
-      <p class="count" id="count"></p>
-    </header>
-    <article class="poem" id="poem" aria-live="polite" tabindex="-1"></article>
-    <div class="walk">
-      <button type="button" id="prev">Earlier poem</button>
-      <button type="button" id="read">Read it to me</button>
-      <button type="button" id="next">Later poem</button>
+    <div class="lamplight" aria-hidden="true"></div>
+    <div class="over">
+      <a class="down" href="#poem"><span>Poetry you may love</span><svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1v36M3 28l9 9 9-9"/></svg></a>
+      <article class="poem glass" id="poem" aria-live="polite" tabindex="-1"></article>
+      <div class="walk">
+        <button type="button" id="prev">Earlier</button>
+        <button type="button" id="read">Read it to me</button>
+        <button type="button" id="next">Later</button>
+      </div>
+      <div class="year glass night">
+        <p>Your next birthday is in</p>
+        <p class="left"><span id="left"></span> <small id="leftunit">days</small></p>
+        <div class="track" aria-hidden="true"><i id="done"></i></div>
+        <div class="ends"><span>27 Dec 2026</span><span>27 Dec 2027</span></div>
+        <p class="small">A castle window lights every day, with a poem behind it. <span id="count"></span></p>
+      </div>
     </div>
-    <div class="castle" id="castle" tabindex="0" role="group" aria-label="The castle, twelve towers of windows. Scroll sideways."></div>
-    <p class="dark" id="darknote" role="status">Tap a lit window to open its poem.</p>
+    <div class="castle over" id="castle" tabindex="0" role="group" aria-label="The castle, twelve towers of windows and one secret one. Scroll sideways."></div>
+    <div class="dark over"><p id="darknote" role="status">Tap a lit window to open its poem.</p>
+      <button type="button" id="tosecret">Find the secret window</button> <button type="button" id="again">Ask me the questions again</button></div>
   </section>
-
-  <footer><button type="button" id="again">Ask me the questions again</button></footer>
 </main>
 
-<script src="poems.js"></script>
-<script src="app.js"></script>
+<div id="fx" aria-hidden="true"></div>
+
+<script src="poems.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

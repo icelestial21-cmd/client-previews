@@ -1,7 +1,13 @@
 /* Bernadine's poems. Day 1 is 27 December 2026, day 365 is 26 December 2027.
    To add one, copy a block, put it at the end and give it the next day number.
    A blank string "" makes a gap between verses. A window stays dark until its
-   day arrives, so poems can be added early. */
+   day arrives, so poems can be added early.
+
+   Any block can also carry extras, shown under the poem:
+     photo:"photos/beach.jpg", caption:"Hellshire, March"
+     voice:"audio/day40.mp3"                                (a voice note)
+     notes:[{from:"Floyd", text:"Happy new year!", voice:"audio/floyd.mp3"}]
+   Put the files in the photos/ and audio/ folders beside this file. */
 const POEMS = [
 {day:1,title:"The Ice Queen",lines:["In a winter kingdom where snow drifts slow,","a name rises with quiet power: Ice Queen.","","She's B-Dash when she's bold,","Snowflake when she's soft,","Snow Tiger when she's fierce.","And sometimes, Princess, because even royalty","deserves a little affection.","","She stands on her own and chooses what's right.","I hope you win every battle.","","Long live the Ice Queen.","Happy Birthday, Princess!"]},
 {day:2,title:"The Day After",lines:["The candles are out and the cake is half gone.","The paper is folded, the ribbon is wound.","Nobody sings on the twenty-eighth,","so here is a small, late sound:","","you are still the one we were singing about."]},
@@ -18,3 +24,6 @@ const POEMS = [
 {day:13,title:"The Listener",lines:["You did not say it would be fine.","You did not say you knew.","You pulled a second chair up close","and that was what got through."]},
 {day:14,title:"Two Weeks In",lines:["Fourteen lit windows","and a castle full of evening.","","From the road it looks like someone is home.","From inside it looks like snow,","and the road,","and a long way still to shine."]}
 ];
+
+/* The secret window. It opens on 27 December 2027 and not before. */
+const SECRET = {day:366,title:"Round Again",lines:["You came back the long way,","through every window in the house.","","Three hundred and sixty-five small lights,","and you were in the room for each of them.","","Look behind you. The whole castle is on.","","Happy Birthday again, Bernadine."]};
