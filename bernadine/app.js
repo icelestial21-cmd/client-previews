@@ -2,7 +2,10 @@
 const NAME = "Bernadine";
 const WHATSAPP = "18764876913";            // where her wishes are sent
 const SOUNDTRACK = "audio/ice-queen-soundtrack.mp3"; // the finished 60s narration and score
-const VOICE = {hb: "audio/happy-birthday.mp3"};                          // recorded lines, e.g. {q1:"audio/q1.mp3"}; ids are in say() calls
+const VOICE = {hb: "audio/happy-birthday.mp3"};
+["first","firstlate","q2","q3morning","q3afternoon","q3evening","leave","well","wish","sent"].forEach(k => VOICE[k] = `audio/${k}.mp3`);
+["B-Dash","Snowflake","Snow Tiger","Princess"].forEach(k => VOICE["m-" + k] = `audio/m-${k.toLowerCase().replace(" ","-")}.mp3`);
+                         // recorded lines, e.g. {q1:"audio/q1.mp3"}; ids are in say() calls
 const DAY1 = [2026, 11, 27];               // 27 December 2026
 
 const $ = s => document.querySelector(s);
@@ -43,7 +46,7 @@ function say(id, text){
   return new Promise(done => {
     let over = false; const end = () => { if(!over){ over = true; done(mine === sayToken); } };
     if(!sound) return setTimeout(end, reading);
-    if(VOICE[id]){ audio = new Audio(VOICE[id]); audio.onended = end; audio.onerror = end; audio.play().catch(() => setTimeout(end, reading)); return; }
+    if(VOICE[id]){ audio = speaker; audio.src = VOICE[id]; audio.onended = end; audio.onerror = () => setTimeout(end, reading); audio.play().catch(() => setTimeout(end, reading)); return; }
     if(!("speechSynthesis" in window)) return setTimeout(end, reading);
     const u = new SpeechSynthesisUtterance(text); const v = bestVoice(); if(v) u.voice = v;
     u.lang = "en-GB"; u.rate = .88; u.pitch = .92;
@@ -54,7 +57,9 @@ function say(id, text){
   });
 }
 /* a small ice music box: Happy Birthday to You */
-function wake(){ if(!sound) return; try{ ac = ac || new (window.AudioContext || webkitAudioContext)(); ac.resume(); }catch(e){} }
+/* one reusable player, unlocked by her first tap, so phones let later lines play */
+const speaker = new Audio(); let unlocked = false;
+function wake(){ if(!sound) return; if(!unlocked){ unlocked = true; speaker.onended = speaker.onerror = null; speaker.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; speaker.play().catch(() => {}); } try{ ac = ac || new (window.AudioContext || webkitAudioContext)(); ac.resume(); }catch(e){} }
 function bell(freq, t, len, vol){
   [[1,1],[2.76,.32],[5.4,.12]].forEach(([m,a]) => {
     const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = freq * m;
@@ -338,6 +343,8 @@ $("#next").onclick = () => { hush(); openPoem(lit[lit.indexOf(shown)+1]); };
 $("#read").onclick = async () => { const b = $("#read"); if(reading){ hush(); reading = false; b.textContent = "Read it to me"; return; }
   playing = 0; play.textContent = "Hear it"; reading = true; b.textContent = "Stop reading"; const p = byDay.get(shown); if(await say("p"+shown, p.title + ". " + p.lines.join(" "))){ reading = false; b.textContent = "Read it to me"; } };
 openPoem(shown);
+
+if(sound) Object.values(VOICE).forEach(u => fetch(u).catch(() => {}));
 
 /* ---------- begin ----------
    On her birthday the questions are asked every visit. On other days they are
